@@ -24,6 +24,17 @@
       "app": "com.tencent.xin",
       "file": "packages/com.chen.wcmoments-1.0.json",
       "sha256": "801684445c9fd8d6d341f9dd7fa36540e1211f170621f74dac4f0cfc2ff56459"
+    },
+    {
+      "id": "com.chen.fanselect",
+      "name": "扇形选择",
+      "version": "1.0",
+      "author": "Chen",
+      "description": "长按边缘把手弹出扇形菜单，滑动选应用松手打开（未装机验证）",
+      "section": "System",
+      "only": "bar",
+      "file": "packages/com.chen.fanselect-1.0.json",
+      "sha256": "df5baa3777369fedea5015fd5e1741a40b3afe9ff57b6dccf4a34e3332a8c0d6"
     }
   ]
 }
