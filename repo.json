@@ -35,6 +35,17 @@
       "only": "bar",
       "file": "packages/com.chen.fanselect-1.2.json",
       "sha256": "e742a15399f2e3f4669feda4a09438199ae80a5fb46632be9e457004f3828865"
+    },
+    {
+      "id": "com.chen.appdatalite",
+      "name": "AppData Lite",
+      "version": "1.0",
+      "author": "Chen",
+      "description": "AppData适配版：隐藏图标角标（原生清缓存/拦截等JS做不了，未装机验证）",
+      "section": "System",
+      "only": "bar",
+      "file": "packages/com.chen.appdatalite-1.0.json",
+      "sha256": "f3a9b0e95e9f849ce4ca1b3e3b4581a9a07755648d66d45a48c7914e2dd4f7a4"
     }
   ]
 }
