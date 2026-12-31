@@ -1,0 +1,18 @@
+{
+  "name": "Chen插件源",
+  "description": "微信增强等插件（未装机验证）。注意：微信通道中断时插件跑不了，需等通道恢复后再装/启用。",
+  "icon": "icon.png",
+  "packages": [
+    {
+      "id": "com.chen.wechatenhance",
+      "name": "微信增强",
+      "version": "1.1",
+      "author": "Chen",
+      "description": "微信增强：防撤回等+悬浮按钮（未装机验证）",
+      "section": "Apps",
+      "app": "com.tencent.xin",
+      "file": "packages/com.chen.wechatenhance-1.1.json",
+      "sha256": "b470cc88389ca8cedd8280e7b1075133f3d198837355f12b4deb8088961cc739"
+    }
+  ]
+}
