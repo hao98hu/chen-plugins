@@ -1,0 +1,23 @@
+{
+ "id": "com.chen.appdatalite",
+ "name": "AppData Lite",
+ "version": "1.0",
+ "author": "Chen",
+ "description": "AppData适配版：隐藏图标角标（原生清缓存/拦截等JS做不了，未装机验证）",
+ "section": "System",
+ "only": "bar",
+ "prefs": [
+  {
+   "key": "hideBadges",
+   "title": "隐藏图标角标",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "说明",
+   "default": "原AppData是jinsb内置原生面板：上滑图标清缓存/清数据、改角标、隐藏图标、拦截打开/更新/卸载、验证锁、保持唤醒等。JS源插件无文件/原生桥，只能做隐藏角标这一项，其余需原生版。"
+  }
+ ],
+ "script": "// AppData Lite v1.0 - adapted from jinsb 2.1.1 built-in AppData (native, com.iosdump.jinsb.appdata).\n// Native panel (clear cache/data, block, auth, hide icon, etc.) needs native code; JS source can only do safe badge hiding.\n// Default off. Pattern copied from built-in NoPageDots: views + whenGone + onSwitch + every.\nfunction apply(on) {\n  try {\n    var hide = on && !!pref(\"hideBadges\");\n    for (const badge of views(\"SBIconBadgeView\")) {\n      try {\n        whenGone(badge, \"setHidden:\", 0);\n        if (badge.isHidden() !== hide) badge.setHidden_(hide);\n      } catch (e) {}\n    }\n  } catch (e) { log(\"appdata err\", String(e)); }\n}\nlet on = true;\napply(on);\ntry { onPrefs(() => apply(on)); } catch (e) {}\ntry { onSwitch(state => { on = state; apply(on); }); } catch (e) {}\ntry { every(5, () => apply(on)); } catch (e) {}\nlog(\"appdata lite v1.0 ready\");\n"
+}
