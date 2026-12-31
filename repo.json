@@ -13,6 +13,17 @@
       "app": "com.tencent.xin",
       "file": "packages/com.chen.wechatenhance-1.1.json",
       "sha256": "b470cc88389ca8cedd8280e7b1075133f3d198837355f12b4deb8088961cc739"
+    },
+    {
+      "id": "com.chen.wcmoments",
+      "name": "双列朋友圈",
+      "version": "1.0",
+      "author": "Chen",
+      "description": "朋友圈双列排版（适配WCMoments 0.6.54，未装机验证）",
+      "section": "Apps",
+      "app": "com.tencent.xin",
+      "file": "packages/com.chen.wcmoments-1.0.json",
+      "sha256": "801684445c9fd8d6d341f9dd7fa36540e1211f170621f74dac4f0cfc2ff56459"
     }
   ]
 }
