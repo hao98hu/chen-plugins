@@ -46,6 +46,16 @@
       "only": "bar",
       "file": "packages/com.chen.appdatalite-4.0.json",
       "sha256": "cba54b902bc013dac0a84ab5be82f0fbade4d516df8bba3d551603d526e7f82d"
+    },
+    {
+      "id": "com.chen.appdatazh",
+      "name": "AppData 汉化版",
+      "version": "1.1.1",
+      "author": "Jond_ie（汉化：Chen）",
+      "description": "长按应用图标或在图标上上滑，查看版本、文件夹和 Bundle ID，还可修改角标、清理缓存或跳转到应用设置。基于 Jond_ie 原版 1.1.1 汉化，灵感来自 Fouad Raheb 的 AppData（未装机验证）。",
+      "section": "主屏幕",
+      "file": "packages/com.chen.appdatazh-1.1.1.json",
+      "sha256": "4d6ae618de600da52457f5b74da97e78ea0f108683e5eb09b7cfdba3cf0a678e"
     }
   ]
 }
