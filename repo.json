@@ -39,13 +39,13 @@
     {
       "id": "com.chen.appdatalite",
       "name": "AppData",
-      "version": "2.0",
+      "version": "3.0",
       "author": "Chen",
-      "description": "AppData完整适配：面板/清缓存数据/角标/隐藏/拦截/验证锁/静音/唤醒等，默认全关（未装机验证）",
+      "description": "AppData移植v3.0：面板/清缓存数据/角标/隐藏/拦截/验证锁/静音/唤醒/下滑面板/占用信息/Offload候选/Immortal近似，默认全关（未装机验证）",
       "section": "System",
       "only": "bar",
-      "file": "packages/com.chen.appdatalite-2.0.json",
-      "sha256": "80aae4048ec42404c0e57f74425db1b9ad4b5f34945694776a2b72a0c2c7f053"
+      "file": "packages/com.chen.appdatalite-3.0.json",
+      "sha256": "bf55adf4673d29d6582a23d2aa50480c0dfa729ac01e5e340988ddea49df9161"
     }
   ]
 }
