@@ -38,14 +38,14 @@
     },
     {
       "id": "com.chen.appdatalite",
-      "name": "AppData Lite",
-      "version": "1.0",
+      "name": "AppData",
+      "version": "2.0",
       "author": "Chen",
-      "description": "AppData适配版：隐藏图标角标（原生清缓存/拦截等JS做不了，未装机验证）",
+      "description": "AppData完整适配：面板/清缓存数据/角标/隐藏/拦截/验证锁/静音/唤醒等，默认全关（未装机验证）",
       "section": "System",
       "only": "bar",
-      "file": "packages/com.chen.appdatalite-1.0.json",
-      "sha256": "f3a9b0e95e9f849ce4ca1b3e3b4581a9a07755648d66d45a48c7914e2dd4f7a4"
+      "file": "packages/com.chen.appdatalite-2.0.json",
+      "sha256": "80aae4048ec42404c0e57f74425db1b9ad4b5f34945694776a2b72a0c2c7f053"
     }
   ]
 }
