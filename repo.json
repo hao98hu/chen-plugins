@@ -28,13 +28,13 @@
     {
       "id": "com.chen.fanselect",
       "name": "扇形选择",
-      "version": "1.0",
+      "version": "1.1",
       "author": "Chen",
-      "description": "长按边缘把手弹出扇形菜单，滑动选应用松手打开（未装机验证）",
+      "description": "长按边缘把手弹出扇形菜单滑动选应用（v1.1稳版默认关，未装机验证）",
       "section": "System",
       "only": "bar",
-      "file": "packages/com.chen.fanselect-1.0.json",
-      "sha256": "df5baa3777369fedea5015fd5e1741a40b3afe9ff57b6dccf4a34e3332a8c0d6"
+      "file": "packages/com.chen.fanselect-1.1.json",
+      "sha256": "8baa3218981befcb8da51b04298fd35dda50805e9582822ff0d7cf8fea49b848"
     }
   ]
 }
