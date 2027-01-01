@@ -1,0 +1,74 @@
+name: Temp unzip Chen source 419
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip overwrite, verify 419, commit
+        run: |
+          set -euo pipefail
+          ZIP="chen-source-upload-20270101-1845.zip"
+          test -f "$ZIP"
+          rm -rf /tmp/chen-extract
+          mkdir -p /tmp/chen-extract
+          unzip -q "$ZIP" -d /tmp/chen-extract
+          SRC="/tmp/chen-extract"
+          if [ ! -f "$SRC/repo.json" ]; then
+            FOUND="$(find /tmp/chen-extract -maxdepth 3 -name repo.json -print -quit)"
+            test -n "$FOUND"
+            SRC="$(dirname "$FOUND")"
+          fi
+          echo "Source dir: $SRC"
+          ls -la "$SRC"
+          rm -rf "$SRC/.git" "$SRC/__MACOSX"
+          rm -f "$SRC/.DS_Store" "$SRC/$ZIP"
+          cp -a "$SRC"/. ./
+          rm -f "$ZIP"
+          rm -f .github/workflows/temp-unzip-20270101-1845.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          python3 - <<'PY'
+          import hashlib, json, os
+          with open('repo.json', encoding='utf-8') as f:
+              data = json.load(f)
+          pkgs = data['packages']
+          print(f"packages count: {len(pkgs)}")
+          assert len(pkgs) == 419, f"expected 419, got {len(pkgs)}"
+          ids = [p['id'] for p in pkgs]
+          print(f"unique ids: {len(set(ids))}")
+          assert len(set(ids)) == 419, 'duplicate ids'
+          missing = []
+          bad_sha = []
+          for p in pkgs:
+              for key in ('file', 'icon'):
+                  path = p.get(key)
+                  if path and not os.path.isfile(path):
+                      missing.append((p['id'], path))
+              path = p.get('file')
+              want = p.get('sha256')
+              if path and want and os.path.isfile(path):
+                  h = hashlib.sha256()
+                  with open(path, 'rb') as fh:
+                      for chunk in iter(lambda: fh.read(1048576), b''):
+                          h.update(chunk)
+                  if h.hexdigest() != want:
+                      bad_sha.append((p['id'], path))
+          print(f"missing files: {len(missing)} {missing[:20]}")
+          print(f"sha256 mismatches: {len(bad_sha)} {bad_sha[:20]}")
+          assert not missing, 'missing referenced files'
+          assert not bad_sha, 'sha256 mismatches'
+          print('VERIFIED: 419 packages, unique ids, all files/icons present, sha256 OK')
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          echo "Changed files: $(git diff --cached --name-only | wc -l)"
+          git diff --cached --stat | tail -n 5
+          git commit -m "Update Chen plugin source (419 entries)"
+          git push origin HEAD:main
