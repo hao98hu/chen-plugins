@@ -1,0 +1,91 @@
+{
+  "id": "com.chen.snowfallaidenzh",
+  "name": "锁屏飘雪（Aiden版） 汉化版",
+  "version": "1.0.0",
+  "author": "Aiden · 007over汉化（Chen整理）",
+  "description": "锁屏与主屏幕飘雪，可调雪花形状、颜色、密度、速度、风向与大小。与桌面飘雪类插件勿同时启用。基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "锁屏与通知",
+  "prefs": [
+    {
+      "key": "where",
+      "title": "飘雪位置",
+      "kind": "choice",
+      "options": [
+        "两者都",
+        "锁屏",
+        "主屏幕"
+      ],
+      "default": "两者都"
+    },
+    {
+      "key": "flake",
+      "title": "雪花形状",
+      "kind": "choice",
+      "options": [
+        "雪花",
+        "柔和圆点",
+        "星星"
+      ],
+      "default": "雪花"
+    },
+    {
+      "key": "colour",
+      "title": "颜色",
+      "kind": "choice",
+      "options": [
+        "白色",
+        "冰蓝",
+        "粉色",
+        "金色"
+      ],
+      "default": "白色"
+    },
+    {
+      "key": "rate",
+      "title": "每秒雪花数",
+      "kind": "slider",
+      "min": 4,
+      "max": 60,
+      "step": 1,
+      "default": 20
+    },
+    {
+      "key": "speed",
+      "title": "速度（%）",
+      "kind": "slider",
+      "min": 25,
+      "max": 250,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "wind",
+      "title": "风向（负数向左）",
+      "kind": "slider",
+      "min": -100,
+      "max": 100,
+      "step": 5,
+      "default": 0
+    },
+    {
+      "key": "size",
+      "title": "雪花大小（%）",
+      "kind": "slider",
+      "min": 25,
+      "max": 200,
+      "step": 5,
+      "default": 100
+    },
+    {
+      "key": "front",
+      "title": "主屏幕：在图标前方",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "改设置立即重绘雪花。关掉「在图标前方」可让主屏幕雪花落在图标后面。保持 jinsb 后台注入。"
+    }
+  ],
+  "script": "// 锁屏飘雪（Aiden版） 汉化版（基于 Aiden · 007over汉化（Chen整理） 原版 1.0.0，仅翻译界面文字，功能不变；未装机验证）\n// 汉化：choice 中文新值映射回原值，旧值直通（双值兼容）\ntry{var __zhO=pref;pref=function(k){var v=__zhO(k);var m={\"where\": {\"两者都\": \"Both\", \"锁屏\": \"Lock Screen\", \"主屏幕\": \"Home Screen\"}, \"flake\": {\"雪花\": \"Snowflake\", \"柔和圆点\": \"Soft Dot\", \"星星\": \"Star\"}, \"colour\": {\"白色\": \"White\", \"冰蓝\": \"Ice\", \"粉色\": \"Pink\", \"金色\": \"Gold\"}};return (m[k]&&m[k][v]!==undefined)?m[k][v]:v;};}catch(e){}\n// Snowfall for jinsb\n// Snow on the Lock Screen and the Home Screen, drawn with lightweight Core\n// Animation shape layers (no CAEmitterLayer and no bitmap contents, so it\n// stays visible and cheap through the jinsb bridge).\n// Settings: where, flake shape, colour, density, speed, wind, flake size and\n// whether Home Screen snow is in front of or behind the icons.\n//\n// This script runs inside the jinsb app (through its SpringBoard bridge), so\n// the app must stay injected in the background.\n\nconst TAG = \"Snowfall\";\nconst FLAKES = { \"Snowflake\": \"flake\", \"Soft Dot\": \"dot\", \"Star\": \"star\" };\nconst COLOURS = {\n  \"White\": [1, 1, 1],\n  \"Ice\": [0.78, 0.93, 1],\n  \"Pink\": [1, 0.79, 0.9],\n  \"Gold\": [1, 0.88, 0.6]\n};\n\nconst clamp = (v, a, b) => Math.min(b, Math.max(a, v));\nconst num = (key, fallback, low, high) => {\n  const raw = pref(key), value = Number(raw);\n  return clamp(raw === null || raw === undefined || !Number.isFinite(value) ? fallback : value, low, high);\n};\nconst read = (obj, key) => obj && obj.call(\"respondsToSelector:\", key) ? obj.call(key) : null;\nfunction safely(what, fn) {\n  try { return fn(); }\n  catch (e) { log(TAG + \":\", what, String(e)); return undefined; }\n}\n\nlet on = true, frontApp = null;\nlet current = null;                 // the mounted snow container while one is on screen\nlet windowRef = null, rootView = null, sceneHash = \"\";\nlet windowW = 0, windowH = 0;\nlet rng = 0x51f15e;\n\nfunction random() {\n  rng = (rng * 1664525 + 1013904223) >>> 0;\n  return rng / 4294967296;\n}\n\n// ---------------- flake geometry ----------------\n// A few shared paths per shape and size, so a screen of flakes only sends a\n// handful of UIBezierPath calls across the jinsb bridge instead of one set\n// of calls for every flake.\nconst PATH_BUCKETS = 6;\n\nfunction flakePath(r, offset) {\n  const curve = cls(\"UIBezierPath\").bezierPath();\n  for (let i = 0; i < 3; i++) {\n    const a = i * Math.PI / 3, dx = Math.cos(a) * r, dy = Math.sin(a) * r;\n    curve.moveToPoint_([offset - dx, offset - dy]);\n    curve.addLineToPoint_([offset + dx, offset + dy]);\n  }\n  for (let i = 0; i < 6; i++) {\n    const a = i * Math.PI / 3;\n    const bx = Math.cos(a) * r * 0.56, by = Math.sin(a) * r * 0.56;\n    for (const side of [-1, 1]) {\n      const ba = a + side * Math.PI / 3;\n      curve.moveToPoint_([offset + bx, offset + by]);\n      curve.addLineToPoint_([offset + bx + Math.cos(ba) * r * 0.4, offset + by + Math.sin(ba) * r * 0.4]);\n    }\n  }\n  return curve;\n}\n\nfunction starPath(r, offset) {\n  const curve = cls(\"UIBezierPath\").bezierPath();\n  const inner = r * 0.48;\n  for (let i = 0; i < 10; i++) {\n    const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 === 0 ? r : inner;\n    const p = [offset + Math.cos(a) * rr, offset + Math.sin(a) * rr];\n    if (i === 0) curve.moveToPoint_(p); else curve.addLineToPoint_(p);\n  }\n  curve.closePath();\n  return curve;\n}\n\nfunction flakePaths(shape, size) {\n  const buckets = [];\n  for (let i = 0; i < PATH_BUCKETS; i++) {\n    const r = (2.6 + (i + 0.5) / PATH_BUCKETS * 3.4) * size;\n    if (shape === \"dot\") {\n      const rr = r * 0.66;\n      buckets.push({ r, rr, path: null, width: 0 });\n      continue;\n    }\n    const pad = shape === \"star\" ? Math.max(1, r * 0.14) : Math.max(1, r * 0.25);\n    const half = (shape === \"star\" ? r * 1.08 : r) + pad;\n    const curve = shape === \"star\" ? starPath(r * 1.08, half) : flakePath(r, half);\n    buckets.push({\n      r, half, curve,\n      path: curve.CGPath(),\n      width: shape === \"star\" ? Math.max(0.3, r * 0.1) : Math.max(0.7, r * 0.17)\n    });\n  }\n  return buckets;\n}\n\nfunction flakeLayer(shape, cgColor, bucket) {\n  const layer = cls(\"CAShapeLayer\").layer();\n  if (shape === \"dot\") {\n    const rr = bucket.rr;\n    layer.setBounds_([0, 0, rr * 2, rr * 2]);\n    layer.setCornerRadius_(rr);\n    layer.setBackgroundColor_(cgColor);\n    return layer;\n  }\n  const size = bucket.half * 2;\n  layer.setBounds_([0, 0, size, size]);\n  layer.setPath_(bucket.path);\n  if (shape === \"star\") {\n    layer.setFillColor_(cgColor);\n    layer.setStrokeColor_(cgColor);\n    layer.setLineWidth_(bucket.width);\n    layer.setLineJoin_(\"round\");\n  } else {\n    layer.setFillColor_(null);\n    layer.setStrokeColor_(cgColor);\n    layer.setLineWidth_(bucket.width);\n    layer.setLineCap_(\"round\");\n    layer.setLineJoin_(\"round\");\n  }\n  return layer;\n}\n\nfunction loop(layer, keyPath, values, times, duration, offset) {\n  const motion = cls(\"CAKeyframeAnimation\").animationWithKeyPath_(keyPath);\n  motion.setDuration_(duration);\n  motion.setKeyTimes_(times);\n  motion.setValues_(values);\n  motion.setRepeatCount_(1e9);\n  motion.setTimeOffset_(offset);\n  motion.setRemovedOnCompletion_(false);\n  layer.addAnimation_forKey_(motion, keyPath);\n}\n\n// ---------------- one snow container ----------------\nfunction snowContainer(w, h) {\n  const container = cls(\"CALayer\").layer();\n  container.setFrame_([0, 0, w, h]);\n  container.setMasksToBounds_(true);\n\n  const shape = FLAKES[String(pref(\"flake\") || \"Snowflake\")] || \"flake\";\n  const rgb = COLOURS[String(pref(\"colour\") || \"White\")] || COLOURS.White;\n  const color = cls(\"UIColor\").colorWithRed_green_blue_alpha_(rgb[0], rgb[1], rgb[2], 1);\n  const cgColor = color.CGColor();\n  const speed = num(\"speed\", 100, 25, 250) / 100;\n  const wind = num(\"wind\", 0, -100, 100) / 100;\n  const size = num(\"size\", 100, 25, 200) / 100;\n  const count = Math.round(clamp(num(\"rate\", 20, 4, 60) * 3, 12, 150));\n  const margin = clamp(Math.max(w, h) * 0.06, 24, 56);\n  const travel = h + margin * 2;\n  const fallSpeed = 95 * speed;                 // points per second\n  const fallTime = clamp(travel / fallSpeed, 1.2, 60);\n  const buckets = flakePaths(shape, size);\n\n  rng = 0x51f15e;\n  for (let i = 0; i < count; i++) {\n    const bucket = buckets[Math.min(PATH_BUCKETS - 1, Math.floor(random() * PATH_BUCKETS))];\n    const r = bucket.r;\n    const layer = flakeLayer(shape, cgColor, bucket);\n    const dur = clamp(fallTime * (0.88 + random() * 0.24), 1.2, 65);\n    const phase = random();\n    const offset = phase * dur;\n    const midX = -margin + random() * (w + margin * 2);\n    const drift = wind * h * 0.85 * (0.75 + random() * 0.5);\n    const startX = midX - drift * 0.5;\n    const endX = midX + drift * 0.5;\n    const sway = (random() * 2 - 1) * (7 + r * 2.4);\n    const startY = -margin - r;\n    const endY = h + margin + r;\n\n    layer.setPosition_([startX, startY]);\n    loop(layer, \"position.y\", [startY, endY], [0, 1], dur, offset);\n    loop(layer, \"position.x\", [startX, midX + sway, endX], [0, 0.5, 1], dur, offset);\n\n    const alpha = 0.55 + random() * 0.45;\n    loop(layer, \"opacity\", [0, alpha, alpha * 0.88, 0], [0, 0.1, 0.9, 1], dur, offset);\n\n    if (shape !== \"dot\") {\n      const spinTime = dur * (0.75 + random() * 1.25);\n      const direction = random() < 0.5 ? -1 : 1;\n      loop(layer, \"transform.rotation.z\", [0, direction * Math.PI * 2], [0, 1],\n        spinTime, random() * spinTime);\n    }\n    container.addSublayer_(layer);\n  }\n  return container;\n}\n\nfunction removeCurrent() {\n  if (!current) return;\n  const layer = current.layer;\n  current = null;\n  safely(\"unmount\", () => layer.call(\"removeFromSuperlayer\"));\n}\n\nfunction hideWindow() {\n  if (windowRef) safely(\"hide window\", () => windowRef.setHidden_(true));\n}\n\n// ---------------- display / scene ----------------\nfunction sceneInfo() {\n  return safely(\"scene\", () => {\n    const app = cls(\"UIApplication\").sharedApplication();\n    if (!app) return null;\n    const scene = read(app, \"embeddedDisplayWindowScene\") ||\n      read(read(app, \"windowSceneManager\"), \"embeddedDisplayWindowScene\");\n    if (!scene) return null;\n    const b = scene.coordinateSpace().bounds();\n    return { scene, hash: String(scene.hash()), rect: [b[0], b[1], b[2], b[3]], w: b[2], h: b[3] };\n  }) || null;\n}\n\nfunction ensureWindow(info) {\n  if (!windowRef || sceneHash !== info.hash) {\n    removeCurrent();\n    if (windowRef) safely(\"old window\", () => windowRef.setHidden_(true));\n    windowRef = null; rootView = null; sceneHash = info.hash; windowW = 0; windowH = 0;\n\n    const win = cls(\"UIWindow\").alloc().initWithWindowScene_(info.scene);\n    win.setUserInteractionEnabled_(false);\n    win.setBackgroundColor_(cls(\"UIColor\").clearColor());\n    win.setWindowLevel_(100000);\n    win.setFrame_(info.rect);\n    const root = cls(\"UIView\").alloc().initWithFrame_(info.rect);\n    root.setUserInteractionEnabled_(false);\n    root.setBackgroundColor_(cls(\"UIColor\").clearColor());\n    win.addSubview_(root);\n    whenGone(win, \"setHidden:\", 1);\n    windowRef = win; rootView = root;\n  } else if (windowW !== info.w || windowH !== info.h) {\n    safely(\"resize window\", () => {\n      windowRef.setFrame_(info.rect);\n      rootView.setFrame_(info.rect);\n    });\n  }\n  windowW = info.w; windowH = info.h;\n  return rootView;\n}\n\nfunction homeHost() {\n  const v = safely(\"root view\", () => views(\"SBRootFolderView\"));\n  return v && v.length ? v[0] : null;\n}\n\nfunction clockLocked() {\n  return safely(\"lock state\", () => {\n    const c = cls(\"SBLockScreenManager\");\n    if (!c) return false;\n    const manager = read(c, \"sharedInstance\") || read(c, \"sharedInstanceForMainDisplay\");\n    return !!(manager && read(manager, \"isUILocked\"));\n  }) || false;\n}\n\nfunction layerSig(mode, w, h) {\n  return [\n    mode, pref(\"flake\"), pref(\"colour\"), pref(\"rate\"), pref(\"speed\"),\n    pref(\"wind\"), pref(\"size\"), Math.round(w), Math.round(h)\n  ].join(\"|\");\n}\n\n// ---------------- mount / sync ----------------\nfunction sync() {\n  if (!on) { removeCurrent(); hideWindow(); return; }\n  const where = String(pref(\"where\") || \"Both\");\n  const isLocked = clockLocked();\n\n  let kind = null;\n  if (isLocked) {\n    if (where !== \"Home Screen\") kind = \"lock\";\n  } else if (!frontApp) {\n    if (where !== \"Lock Screen\") kind = \"home\";\n  }\n  if (!kind) {\n    hideWindow();\n    if (current && current.mode === \"host\") removeCurrent();\n    return;\n  }\n\n  const behind = kind === \"home\" && !pref(\"front\");\n  const mode = behind ? \"host\" : \"window\";\n  let target = null, w = 0, h = 0, hostHash = \"\", root = null, host = null;\n\n  if (mode === \"host\") {\n    host = homeHost();\n    if (!host) { hideWindow(); return; }\n    const b = safely(\"host bounds\", () => host.bounds()) || [0, 0, 0, 0];\n    w = b[2]; h = b[3];\n    if (!(w > 0 && h > 0)) return;\n    hostHash = safely(\"host hash\", () => String(host.hash())) || \"\";\n    hideWindow();\n  } else {\n    const info = sceneInfo();\n    if (!info) { hideWindow(); return; }\n    root = safely(\"window\", () => ensureWindow(info));\n    if (!root) { hideWindow(); return; }\n    w = info.w; h = info.h;\n    hostHash = sceneHash;\n    if (!(w > 0 && h > 0)) { hideWindow(); return; }\n  }\n\n  const sig = layerSig(mode, w, h);\n  const same = current && current.mode === mode && current.hostHash === hostHash && current.sig === sig;\n  if (!same) {\n    removeCurrent();\n    const container = safely(\"snow layers\", () => snowContainer(w, h));\n    if (!container) return;\n    if (mode === \"host\") {\n      container.setZPosition_(-100);\n      safely(\"host attach\", () => host.layer().call(\"insertSublayer:atIndex:\", container, 0));\n      current = { mode, host, hostHash, sig, layer: container };\n    } else {\n      container.setZPosition_(10);\n      safely(\"window attach\", () => root.layer().addSublayer_(container));\n      current = { mode, host: null, hostHash, sig, layer: container };\n    }\n  }\n  if (mode === \"window\" && windowRef) safely(\"show window\", () => windowRef.setHidden_(false));\n}\n\n// ---------------- hooks and timers ----------------\nhook(\"SpringBoard\", \"frontDisplayDidChange:\", (self, orig, display) => {\n  try { orig(display); } catch (e) {}\n  try {\n    const has = display && display.call(\"respondsToSelector:\", \"bundleIdentifier\");\n    frontApp = has ? String(display.call(\"bundleIdentifier\")) : null;\n    sync();\n  } catch (e) { log(TAG + \":\", String(e)); }\n});\n\nhook(\"CSMainPageContentViewController\", \"viewDidAppear:\", (self, orig, animated) => {\n  try { orig(animated); } catch (e) {}\n  try { sync(); } catch (e) { log(TAG + \":\", String(e)); }\n});\n\nhook(\"CSMainPageContentViewController\", \"viewWillDisappear:\", (self, orig, animated) => {\n  try { orig(animated); } catch (e) {}\n  try { sync(); } catch (e) { log(TAG + \":\", String(e)); }\n});\n\n// Settings changed in the app: rebuild on the next pass.\nonPrefs(() => {\n  if (current) current.sig = \"\";\n  sync();\n});\n\nonSwitch(value => {\n  on = !!value;\n  if (!on) { removeCurrent(); hideWindow(); }\n  else sync();\n});\n\nafter(1, sync);\nevery(0.5, sync);\n"
+}

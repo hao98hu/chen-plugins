@@ -1,0 +1,27 @@
+{
+  "id": "com.chen.ccquickclosezh",
+  "name": "控制中心快速关闭 汉化版",
+  "version": "1.1.0",
+  "author": "BS · 007over汉化（Chen整理）",
+  "description": "在控制中心内长按即可关闭控制中心，带轻微振动。灵感来自 ichitaso 的 QuickCC，代码为新写。iOS 27 上「选完 Wi-Fi/蓝牙自动关闭」因 Apple 改名相关类已移除。GPL-3.0。基于原版 1.1.0 汉化，功能不变（未装机验证）。",
+  "section": "控制中心",
+  "prefs": [
+    {
+      "key": "longPress",
+      "title": "长按关闭",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "haptic",
+      "title": "振动",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "在控制中心内长按即可关闭。安装后注销主屏幕（Respring）再注入。"
+    }
+  ],
+  "script": "// 控制中心快速关闭 汉化版（基于 BS · 007over汉化（Chen整理） 原版 1.1.0，仅翻译界面文字，功能不变；未装机验证）\n// BSQuickCC for jinsb, iOS 27: a long press inside Control Center closes it at once, with a little haptic.\n// Idea: QuickCC by ichitaso; code is new. License: GPL-3.0, https://www.gnu.org/licenses/gpl-3.0.html\n// Note: iOS 27 renamed the old Control Center connectivity classes (CCUIConnectivityWifiViewController…), so \"close right after you pick a\n// Wi-Fi network / Bluetooth device\" is not in this version. The controller SBControlCenterController and -dismissAnimated: are still there.\nconst VERSION = \"1.1.0\";\nconst has = (o, s) => !!o && !!o.call(\"respondsToSelector:\", s);\nconst safely = fn => { try { return fn(); } catch (e) { log(\"BSQuickCC:\", String(e)); } };\n\nfunction buzz() {\n  if (pref(\"haptic\") === false) return;\n  safely(() => { const g = cls(\"UIImpactFeedbackGenerator\").alloc().call(\"initWithStyle:\", 1); g.impactOccurred(); });\n}\n\nlet ccc = null;   // the live SBControlCenterController\nfunction closeCC() {\n  safely(() => {\n    if (ccc && has(ccc, \"dismissAnimated:\") && (!has(ccc, \"isPresentedOrDismissing\") || ccc.call(\"isPresentedOrDismissing\"))) {\n      ccc.call(\"dismissAnimated:\", true); log(\"BSQuickCC: cerrado\");\n    }\n  });\n}\n\n// ---- long press inside Control Center closes it ----\nconst GT = \"SBFloatingDockController\", GA = \"_gestureRecognizerFailed:\", GN = \"bs.cc.close\";\nconst gtarget = cls(GT) && cls(GT).alloc();\nhook(GT, GA, (self, orig, g) => {\n  let name = \"\";\n  try { name = String(g.name() || \"\"); } catch (e) { name = \"\"; }\n  if (name !== GN) return orig();\n  safely(() => { if (g.call(\"state\") === 1 && pref(\"longPress\") !== false) { buzz(); closeCC(); } });   // 1 = began\n});\n\nconst okHook = hook(\"SBControlCenterController\", \"_willPresent\", (self, orig) => {\n  orig();\n  ccc = self;\n  if (pref(\"longPress\") === false || !gtarget) return;\n  safely(() => {\n    const vc = has(self, \"viewController\") ? self.viewController() : null;   // the overlay view controller holds the CC view\n    const v = vc && has(vc, \"view\") ? vc.view() : (has(self, \"view\") ? self.view() : null);\n    if (!v || !has(v, \"addGestureRecognizer:\")) return;\n    const list = safely(() => v.gestureRecognizers());\n    if (list && list.count) { for (let i = 0, n = list.count(); i < n; i++) { let nm = \"\"; try { nm = String(list.objectAtIndex_(i).name() || \"\"); } catch (e) {} if (nm === GN) return; } }   // already added\n    const g = cls(\"UILongPressGestureRecognizer\").alloc().call(\"initWithTarget:action:\", gtarget, GA);\n    g.setName_(GN);\n    g.call(\"setMinimumPressDuration:\", 0.4);\n    g.call(\"setCancelsTouchesInView:\", false);\n    v.addGestureRecognizer_(g);\n    whenGone(g, \"setEnabled:\", 0);\n    log(\"BSQuickCC: toque largo listo\");\n  });\n});\n\nlog(\"BSQuickCC\", VERSION, okHook === false ? \"no pudo enganchar el Centro de Control\" : \"ready\");\n"
+}

@@ -1,0 +1,29 @@
+{
+  "id": "com.chen.xxtlongpresszh",
+  "name": "XXTouch 长按触发 汉化版",
+  "version": "1.0",
+  "author": "mingzi88066 · 007over汉化（Chen整理）",
+  "description": "长按电源键/操作按钮时通过 XXTouch 本地接口停止并启动指定 Lua 脚本，无需弹选择菜单。移植自 XXTouchLongPressTrigger。需要安装 mingzi88066/jinsb 改造版 IPA（含 httpPost / fileList / readFile）。基于原版 1.0 汉化，功能不变（未装机验证）。",
+  "section": "效率与手势",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "启用",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "script",
+      "title": "脚本文件名（留空取第一个 .lua）",
+      "kind": "text",
+      "default": ""
+    },
+    {
+      "key": "port",
+      "title": "端口（0 = 自动读取 1ferver.conf）",
+      "kind": "text",
+      "default": "0"
+    }
+  ],
+  "script": "// XXTouch 长按触发 汉化版（基于 mingzi88066 · 007over汉化（Chen整理） 原版 1.0，仅翻译界面文字，功能不变；未装机验证）\n// XXTouch 长按触发 —— 移植自 XXTouchLongPressTrigger\n// 原版长按后弹出脚本选择菜单；JS 无法构造 UIAlertController 的按钮回调，\n// 改为按偏好设置直接执行指定脚本（留空则取脚本目录下第一个 .lua）。\n\nvar confPaths = [\n  \"/private/var/mobile/Media/1ferver/1ferver.conf\",\n  \"/var/mobile/Media/1ferver/1ferver.conf\"\n];\nvar scriptDirs = [\n  \"/private/var/mobile/Media/1ferver/lua/scripts\",\n  \"/var/mobile/Media/1ferver/lua/scripts\"\n];\nvar busy = false;\n\nfunction on() { return pref(\"enabled\") !== false && pref(\"enabled\") !== 0; }\nfunction port() {\n  var p = Number(pref(\"port\") || 0);\n  if (p > 0) return p;\n  for (var i = 0; i < confPaths.length; i++) {\n    var txt = readFile(confPaths[i]);\n    if (!txt) continue;\n    var m = txt.match(/\"port\"\\s*:\\s*(\\d+)/);\n    if (m) return Number(m[1]);\n  }\n  return 46952;\n}\nfunction scriptName() {\n  var want = pref(\"script\");\n  if (want && String(want).length) return String(want);\n  for (var i = 0; i < scriptDirs.length; i++) {\n    var list = fileList(scriptDirs[i]);\n    if (!Array.isArray(list)) continue;\n    var lua = list.filter(function (f) { return /\\.lua$/i.test(f); }).sort();\n    if (lua.length) return lua[0];\n  }\n  return \"\";\n}\nfunction post(path, body, cb) {\n  httpRequest(\"POST\", \"http://127.0.0.1:\" + port() + \"/\" + path, body || null, cb);\n}\nfunction trigger() {\n  if (busy || !on()) return false;\n  var name = scriptName();\n  if (!name) { log(\"XXTouchLongPress: no lua script found\"); return false; }\n  busy = true;\n  post(\"stop_script\", null, function () {\n    post(\"select_script_file\", { \"filename\": name }, function () {\n      post(\"launch_script_file\", null, function (r) {\n        log(\"XXTouchLongPress launched \" + name + \" status=\" + (r && r.status));\n        busy = false;\n      });\n    });\n  });\n  return true;\n}\n\nhook(\"SBLockHardwareButton\", \"longPress:\", function (self, orig, event) {\n  if (trigger()) return;\n  return orig(event);\n});\nhook(\"SBLockHardwareButtonActions\", \"performLongPressActions\", function (self, orig) {\n  if (trigger()) return;\n  return orig();\n});\nhook(\"ActionGestureHelper\", \"executeGesture:onButton:event:\", function (self, orig, gesture, button, event) {\n  if (gesture === \"long\" && on()) { trigger(); return true; }\n  return orig(gesture, button, event);\n});\nhook(\"SBRingerHardwareButton\", \"performActionsForButtonLongPress:\", function (self, orig, event) {\n  if (trigger()) return;\n  return orig(event);\n});\nlog(\"XXTouchLongPress installed\");\n"
+}

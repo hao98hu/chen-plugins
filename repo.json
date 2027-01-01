@@ -150,12 +150,12 @@
     {
       "id": "com.chen.ccblurrestorezh",
       "name": "控制中心模糊恢复 汉化版",
-      "version": "1.6.5",
+      "version": "1.7.11",
       "author": "Adnan · 007over汉化（Chen整理）",
-      "description": "关闭 Solarium（液态玻璃）后恢复深色半透明控制中心磁贴：淡化圆形按钮、模块容器和滑杆内的纯色背景，让真实模糊底衬透出，图标不变；可调磁贴圆角，拖动亮度/音量滑杆时圆角保持。（同类「控制中心样式」9 选 1，勿同时启用）基于原版 1.6.5 汉化，功能不变（未装机验证）。",
+      "description": "关闭 Solarium（液态玻璃）后恢复磨砂玻璃控制中心磁贴：深色奶白材质、仅亮度/音量滑杆周围发光、无边框，图标不变；可调磁贴圆角。（同类「控制中心样式」11 选 1，勿同时启用）。基于原版 1.7.11 汉化，功能不变（未装机验证）。",
       "section": "控制中心",
-      "file": "packages/com.chen.ccblurrestorezh-1.6.5.json",
-      "sha256": "0852b7ee7b56b26fa9a11f0b908f1972e411aeef03ea43a3ec44115351f4ee65",
+      "file": "packages/com.chen.ccblurrestorezh-1.7.11.json",
+      "sha256": "73484c3d34d55f6c5c7dd4129a831216d0cbd993e3827fe6e1dcf672a8444f8c",
       "icon": "icons/com.chen.ccblurrestorezh.png"
     },
     {
@@ -502,12 +502,12 @@
     {
       "id": "com.chen.heuredatezh",
       "name": "状态栏时间与日期 汉化版",
-      "version": "1.1.4",
+      "version": "1.1.5",
       "author": "YV5B0（汉化：Chen）",
-      "description": "在状态栏时间下方显示中文日期，各 App 中大小保持一致，可替代 2nd 与 2nd Clock Fix。（同类「状态栏时钟日期」7 选 1，勿同时启用）。基于原版 1.1.4 汉化，功能不变（未装机验证）。",
+      "description": "在状态栏时间下方显示中文日期，各 App 中大小保持一致，可替代 2nd 与 2nd Clock Fix。（同类「状态栏时钟日期」7 选 1，勿同时启用）。基于原版 1.1.5 汉化，功能不变（未装机验证）。",
       "section": "状态栏",
-      "file": "packages/com.chen.heuredatezh-1.1.4.json",
-      "sha256": "f0930c607d1324059c04c59e4abcd86dd0a614f23b5b1b5797f54526e087c1ef",
+      "file": "packages/com.chen.heuredatezh-1.1.5.json",
+      "sha256": "95e4fd4bf9b6877fa951802663cb7a4e7de6c149c7394821b39b3716c491c1e8",
       "icon": "icons/com.chen.heuredatezh.png"
     },
     {
@@ -601,12 +601,12 @@
     {
       "id": "com.chen.horlogezh",
       "name": "法语时钟 汉化版",
-      "version": "1.2.4",
+      "version": "1.2.5",
       "author": "YV5B0（汉化：Chen）",
-      "description": "锁屏显示中文日期、时间和电量，灵感来自 Lunajin（Skylo）。（同类「锁屏时钟」16 选 1，勿同时启用）。基于原版 1.2.4 汉化，功能不变（未装机验证）。",
+      "description": "锁屏显示中文日期、时间和电量，灵感来自 Lunajin（Skylo）。（同类「锁屏时钟」16 选 1，勿同时启用）。基于原版 1.2.5 汉化，功能不变（未装机验证）。",
       "section": "锁屏",
-      "file": "packages/com.chen.horlogezh-1.2.4.json",
-      "sha256": "972b33c5f4519be5f839dc863c7fb44f151483cc0d2d113aba826e4e673c43d4",
+      "file": "packages/com.chen.horlogezh-1.2.5.json",
+      "sha256": "65fad6cea2eb762b33956562c0372f431a1a027ae82b2039b3813a2f2291d554",
       "icon": "icons/com.chen.horlogezh.png"
     },
     {
@@ -1089,13 +1089,13 @@
     {
       "id": "com.chen.nethudpluszh",
       "name": "网速样式增强 汉化版",
-      "version": "1.1",
+      "version": "1.2",
       "author": "Leslie & Muse · 007over汉化（Chen整理）",
-      "description": "给内置 NetHUD 网速加上下行单独颜色、左右/上下位置、字号、粗细、透明度和背景。需先开启内置 NetHUD。（同类「网速 NetHUD」4 选 1，勿同时启用）。基于原版 1.1 汉化，功能不变（未装机验证）。",
+      "description": "给内置 NetHUD 网速加上下行单独颜色、左右/上下位置、字号、粗细、透明度和背景。需先开启内置 NetHUD。（同类「网速 NetHUD」4 选 1，勿同时启用）。基于原版 1.2 汉化，功能不变（未装机验证）。",
       "section": "状态栏与灵动岛",
       "only": "bar",
-      "file": "packages/com.chen.nethudpluszh-1.1.json",
-      "sha256": "bec11d75bf6196aaa2098f34afbcaaf4b850e9a6c5983b2ff4b84c16effeddb8",
+      "file": "packages/com.chen.nethudpluszh-1.2.json",
+      "sha256": "a4e1de573348344bce5a4d8370b965fc28cb869f9fc354e2b25c2fd8ee4b4f01",
       "icon": "icons/com.chen.nethudpluszh.png"
     },
     {
@@ -1327,7 +1327,7 @@
       "description": "把系统状态胶囊从灵动岛上隐藏：录屏、定位、热点、蓝牙、面容、麦克风、充电、AirPods。移植自 ZhenLingDongDao 的 LimeDisableEvents（通知上岛部分需要运行时新建类与手势回调，超出 jinsb 能力，未包含）。基于原版 1.0 汉化，功能不变（未装机验证）。",
       "section": "状态栏与灵动岛",
       "file": "packages/com.chen.limedisablezh-1.0.json",
-      "sha256": "184ba811c4f0a871d772aabe2b541cd6c1f32d74bd5c9e702b68d8b281f2907e",
+      "sha256": "3da3f09a52388c26e4b2183c2939e5cdc4be1d4dfa0b271660a46d132045c183",
       "icon": "icons/com.chen.limedisablezh.png"
     },
     {
@@ -1588,12 +1588,12 @@
     {
       "id": "com.chen.bloomzh",
       "name": "通知光晕花开 汉化版",
-      "version": "2.1.1",
+      "version": "2.1.2",
       "author": "Aiden · 007over汉化（Chen整理）",
-      "description": "每条通知到达时，摄像头周围出现半透明气泡、展开花瓣或光晕。基于原版 2.1.1 汉化，功能不变（未装机验证）。",
+      "description": "每条通知到达时，摄像头周围出现半透明气泡、展开花瓣或光晕。基于原版 2.1.2 汉化，功能不变（未装机验证）。",
       "section": "锁屏与通知",
-      "file": "packages/com.chen.bloomzh-2.1.1.json",
-      "sha256": "bb599cf8ac7afcc8d393749bfb6bc22b791c836c64b04701859bbbff58f5268e",
+      "file": "packages/com.chen.bloomzh-2.1.2.json",
+      "sha256": "65ba463312255d33cffc0d9eb387e26e5480862a541b21cebee65d90ec84c53a",
       "icon": "icons/com.chen.bloomzh.png"
     },
     {
@@ -2128,12 +2128,12 @@
     {
       "id": "com.chen.badgehiderzh",
       "name": "隐藏/玻璃角标 汉化版",
-      "version": "1.2",
+      "version": "1.8",
       "author": "Afnas · 007over汉化（Chen整理）",
-      "description": "隐藏主屏幕图标角标，或改成玻璃/紫色/蓝色/黑色角标样式。（同类「隐藏角标」4 选 1，勿同时启用）。基于原版 1.2 汉化，功能不变（未装机验证）。",
+      "description": "隐藏主屏幕图标角标，或改成带数字的玻璃/紫色/蓝色/黑色角标样式。（同类「隐藏角标」4 选 1，勿同时启用）。基于原版 1.8 汉化，功能不变（未装机验证）。",
       "section": "主屏幕",
-      "file": "packages/com.chen.badgehiderzh-1.2.json",
-      "sha256": "b642015734da1909a8546c24ea4a9d1031b4c9df974f0ea126916bfbcbe69938",
+      "file": "packages/com.chen.badgehiderzh-1.8.json",
+      "sha256": "e321359919911a764a1c06824bf07ab5904406fb88f81d2b8894a69d234d2277",
       "icon": "icons/com.chen.badgehiderzh.png"
     },
     {
@@ -2283,23 +2283,23 @@
     {
       "id": "com.chen.paddockgohuzh",
       "name": "iPad 风格程序坞 汉化版",
-      "version": "0.1",
+      "version": "0.3",
       "author": "gohu · 007over汉化（Chen整理）",
-      "description": "⚠️实验性 · 实验性：在 iPhone 上使用 iPad 风格的 Dock。（同类「Dock 布局扩容」14 选 1，勿同时启用）。基于原版 0.1 汉化，功能不变（未装机验证）。",
+      "description": "⚠️实验性 · 实验性：在 iPhone 上使用 iPad 风格的 Dock。（同类「Dock 布局扩容」14 选 1，勿同时启用）。基于原版 0.3 汉化，功能不变（未装机验证）。",
       "section": "程序坞与多任务",
-      "file": "packages/com.chen.paddockgohuzh-0.1.json",
-      "sha256": "07cc3bf37352d62fc59339e4f68a8942a2fbe903b541cf6539939c96550776bc",
+      "file": "packages/com.chen.paddockgohuzh-0.3.json",
+      "sha256": "7519ee7eec3e1446ee5d2cfb55f7bae8f203dc0978ca0d4bcebd63a011f877f2",
       "icon": "icons/com.chen.paddockgohuzh.png"
     },
     {
       "id": "com.chen.paddockorukazh",
       "name": "iPad 悬浮程序坞 汉化版",
-      "version": "0.1.6",
+      "version": "0.1.7",
       "author": "Jamie · 007over汉化（Chen整理）",
-      "description": "在 iPhone 上使用 iPad 的悬浮 Dock，主屏幕和 App 内都能用。提前松手也会留住 Dock。（同类「Dock 布局扩容」14 选 1，勿同时启用）。基于原版 0.1.6 汉化，功能不变（未装机验证）。",
+      "description": "在 iPhone 上使用 iPad 的悬浮 Dock，主屏幕和 App 内都能用。提前松手也会留住 Dock。（同类「Dock 布局扩容」14 选 1，勿同时启用）。基于原版 0.1.7 汉化，功能不变（未装机验证）。",
       "section": "程序坞与多任务",
-      "file": "packages/com.chen.paddockorukazh-0.1.6.json",
-      "sha256": "2c623fb28ba540f772c756cbe0cb2af8591fc9913aaa8db51b1c0e13d0cd9d34",
+      "file": "packages/com.chen.paddockorukazh-0.1.7.json",
+      "sha256": "f1d1d4dcbd6512d5ff466cc0f4e006868d53d1d218217cec79f31d6b24a742dc",
       "icon": "icons/com.chen.paddockorukazh.png"
     },
     {
@@ -3536,13 +3536,13 @@
     {
       "id": "com.chen.spotifylyricszh",
       "name": "Spotify 歌词增强 汉化版",
-      "version": "0.0.7-js.3",
+      "version": "0.0.7-js.9",
       "author": "ByteValley · 007over汉化（Chen整理）",
-      "description": "从 QQ 音乐、网易云、酷狗、LRCLIB 匹配同步歌词，显示在锁屏、控制中心的播放信息或通知里。支持多语言翻译、简繁转换，以及粤语（粤拼）、闽南语（台罗）发音。基于原版 0.0.7-js.3 汉化，功能不变（未装机验证）。",
+      "description": "从 QQ 音乐、网易云、酷狗、LRCLIB 匹配同步歌词，显示在锁屏、控制中心的播放信息或通知里。支持多语言翻译、简繁转换，以及粤语（粤拼）、闽南语（台罗）发音。基于原版 0.0.7-js.9 汉化，功能不变（未装机验证）。",
       "section": "应用增强 · 其他应用",
       "app": "com.spotify.client",
-      "file": "packages/com.chen.spotifylyricszh-0.0.7-js.3.json",
-      "sha256": "061f36839f631b680c362a111ceaeb4d883dbf33d9768ef3743ced1fd347b7f3",
+      "file": "packages/com.chen.spotifylyricszh-0.0.7-js.9.json",
+      "sha256": "d496a1313dae854ecacd863cf7bfe5f3dd3e0791048fa17fedb46c98343a0d7e",
       "icon": "icons/com.chen.spotifylyricszh.png"
     },
     {
@@ -3752,13 +3752,13 @@
     {
       "id": "com.chen.wechatliteboshaozh",
       "name": "微信增强 Lite 汉化版",
-      "version": "0.3",
+      "version": "1.0",
       "author": "boshao1996 · 007over汉化（Chen整理）",
-      "description": "5 个功能：防撤回（默认关，待核）、广告净化、头像圆角、全局圆角、发送文字红色。类名多为候选，注入后看 jinsb 日志核对哪项生效。基于原版 0.3 汉化，功能不变（未装机验证）。",
+      "description": "防撤回（聊天内红字时间提示，点击跳转）+全局头像圆角+去广告（朋友圈/小程序/视频号）默认开；头像下方时间默认关。基于原版 1.0 汉化，功能不变（未装机验证）。",
       "section": "应用增强 · 微信",
       "app": "com.tencent.xin",
-      "file": "packages/com.chen.wechatliteboshaozh-0.3.json",
-      "sha256": "4ebef65fd6829f21e09e5f5d1c0da2dfcd292d78b3643486a3c3007bef313893",
+      "file": "packages/com.chen.wechatliteboshaozh-1.0.json",
+      "sha256": "139625120c236ee3b743d81860d3cbeda934ce92a63bcd7e0084e7f8cb9b5d02",
       "icon": "icons/com.chen.wechatliteboshaozh.png"
     },
     {
@@ -3914,12 +3914,12 @@
     {
       "id": "com.chen.doubletaplockxiaodoubaozh",
       "name": "双击锁屏（小豆包版） 汉化版",
-      "version": "1.0.3",
+      "version": "2.0.0",
       "author": "小豆包 · 007over汉化（Chen整理）",
-      "description": "双击主屏幕空白处锁屏，不用按侧边键。（同类「双击/敲击锁屏」6 选 1，勿同时启用）基于原版 1.0.3 汉化，功能不变（未装机验证）。",
+      "description": "双击主屏幕空白处锁屏，不用按侧边键。（同类「双击/敲击锁屏」6 选 1，勿同时启用）。基于原版 2.0.0 汉化，功能不变（未装机验证）。",
       "section": "效率与手势",
-      "file": "packages/com.chen.doubletaplockxiaodoubaozh-1.0.3.json",
-      "sha256": "3abf864ea42881beee1c953381d4264b2be26e46915410fb7e15169c32a59495",
+      "file": "packages/com.chen.doubletaplockxiaodoubaozh-2.0.0.json",
+      "sha256": "3a17de1d9fcb5ceebf03035d95bb900325dbebcd2dd959a2d196998ce9cd5a08",
       "icon": "icons/com.chen.doubletaplockxiaodoubaozh.png"
     },
     {
@@ -4468,12 +4468,12 @@
     {
       "id": "com.chen.chromazh",
       "name": "彩色边缘流光 汉化版",
-      "version": "0.1.0",
+      "version": "0.1.3",
       "author": "Jamie · 007over汉化（Chen整理）",
-      "description": "让屏幕边缘与底部小白条流动彩色渐变，支持自定义配色、宽度、内缩、柔光与独立速度。基于原版 0.1.0 汉化，功能不变（未装机验证）。",
+      "description": "让屏幕边缘与底部小白条流动彩色渐变，支持自定义配色、宽度、内缩、柔光与独立速度，可设置锁屏是否显示、App 内/低电量模式停止流动。基于原版 0.1.3 汉化，功能不变（未装机验证）。",
       "section": "外观动画",
-      "file": "packages/com.chen.chromazh-0.1.0.json",
-      "sha256": "790b61ce107f093f0198f1dde58259f36c08b7b0bd833b6c828d39a6ab2e4f67",
+      "file": "packages/com.chen.chromazh-0.1.3.json",
+      "sha256": "c94b05992548d7bd4e372ab57a7e170f9d3c8d2f524719d1889040cc24354d0c",
       "icon": "icons/com.chen.chromazh.png"
     },
     {
@@ -4534,12 +4534,12 @@
     {
       "id": "com.chen.goosezh",
       "name": "桌面大鹅 汉化版",
-      "version": "0.1.0",
+      "version": "0.1.2",
       "author": "Jamie · 007over汉化（Chen整理）",
-      "description": "让几只爱闹事的大鹅在主屏幕与 App 上闲逛，会歪头张望、偶尔暴冲、大叫 HONK、留下泥巴脚印，还会叼小纸条出来。完全不挡触控。基于原版 0.1.0 汉化，功能不变（未装机验证）。",
+      "description": "让几只爱闹事的大鹅在主屏幕与 App 上闲逛，会歪头张望、偶尔暴冲、大叫 HONK、留下泥巴脚印，还会叼小纸条出来。完全不挡触控。可设置活动/休息节奏与进 App 后消失。基于原版 0.1.2 汉化，功能不变（未装机验证）。",
       "section": "趣味娱乐",
-      "file": "packages/com.chen.goosezh-0.1.0.json",
-      "sha256": "d6ed6dbc32a4086f766aa70b6604d2bd7270a751ecf0cc61f6de6b851662d164",
+      "file": "packages/com.chen.goosezh-0.1.2.json",
+      "sha256": "788ffc4aebedca5ef994f82ab9b69bc85b57eddfcbc77f9ef04c0c58f6e4aadd",
       "icon": "icons/com.chen.goosezh.png"
     },
     {
@@ -4556,12 +4556,12 @@
     {
       "id": "com.chen.live2dpetzh",
       "name": "透明桌宠 Live2D 汉化版",
-      "version": "0.4.2",
+      "version": "0.5.0",
       "author": "ting · 007over汉化（Chen整理）",
-      "description": "将 anon.zip、soyo.zip 放在 jinsb/live2d。常驻模式请点主屏幕的选档按钮。预载另一位后，可选官方剧本或 41 篇自订 AI 语音短剧。基于原版 0.4.2 汉化，功能不变（未装机验证）。",
+      "description": "⚠️注意 · 主屏幕 Live2D 桌宠（千早爱音/长崎爽世），模型从 GitHub 自动下载加载（联网），字幕可切换繁体中文/英文。可选官方剧本或自订剧本双人对话。基于原版 0.5.0 汉化，功能不变（未装机验证）。",
       "section": "趣味娱乐",
-      "file": "packages/com.chen.live2dpetzh-0.4.2.json",
-      "sha256": "63c1250498067532b57a293dba9fb738722f55a413264c51aa8e8a88715b8943",
+      "file": "packages/com.chen.live2dpetzh-0.5.0.json",
+      "sha256": "719e5c4eea2ef446c4a26b8ad03dc71513d994562071383fab3cae4d42920ebc",
       "icon": "icons/com.chen.live2dpetzh.png"
     },
     {
@@ -4633,12 +4633,12 @@
     {
       "id": "com.chen.ccquickclosezh",
       "name": "控制中心快速关闭 汉化版",
-      "version": "1.0.0",
+      "version": "1.1.0",
       "author": "BS · 007over汉化（Chen整理）",
-      "description": "在控制中心展开菜单里选完 Wi-Fi 网络或蓝牙设备后自动关闭控制中心；在控制中心内长按也可关闭。灵感来自 ichitaso 的 QuickCC，代码为新写。GPL-3.0。基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+      "description": "在控制中心内长按即可关闭控制中心，带轻微振动。灵感来自 ichitaso 的 QuickCC，代码为新写。iOS 27 上「选完 Wi-Fi/蓝牙自动关闭」因 Apple 改名相关类已移除。GPL-3.0。基于原版 1.1.0 汉化，功能不变（未装机验证）。",
       "section": "控制中心",
-      "file": "packages/com.chen.ccquickclosezh-1.0.0.json",
-      "sha256": "89c455d5f9049e66b84b366a675ad8c0a38b19658946c2c92f6987482d00b862",
+      "file": "packages/com.chen.ccquickclosezh-1.1.0.json",
+      "sha256": "a7f82d21a1d301babb79521615703d6cd9ad73150f8d537ab48499b119cf78de",
       "icon": "icons/com.chen.ccquickclosezh.png"
     },
     {
@@ -4688,24 +4688,24 @@
     {
       "id": "com.chen.classiccc16zh",
       "name": "iOS 16 风格控制中心 汉化版",
-      "version": "1.0.2",
+      "version": "1.0.4",
       "author": "urzex-cool · 007over汉化（Chen整理）",
-      "description": "iOS 16 风格控制中心（iOS 27.0–27.2.x）：模块磁贴与按钮变回圆角方形，去掉液态玻璃边框与高光，模块下加深色磨砂模糊。只改现有控制中心视图、不加覆盖窗口，不挡屏幕。（同类「控制中心样式」11 选 1，勿同时启用）基于原版 1.0.2 汉化，功能不变（未装机验证）。",
+      "description": "iOS 16 风格控制中心（iOS 27.0–27.2.x）：模块磁贴与按钮变回圆角方形，去掉液态玻璃边框与高光，模块下加深色磨砂模糊。只改现有控制中心视图、不加覆盖窗口，不挡屏幕。（同类「控制中心样式」11 选 1，勿同时启用）。基于原版 1.0.4 汉化，功能不变（未装机验证）。",
       "section": "控制中心",
-      "file": "packages/com.chen.classiccc16zh-1.0.2.json",
-      "sha256": "ae840bb011114d4bfd4842fe0931c2c467be89a0a27ef6220bb65bc430e1d161",
+      "file": "packages/com.chen.classiccc16zh-1.0.4.json",
+      "sha256": "c8d858ad6f785255483ffbd45f767539a38a1386ba62f027454763518df5071d",
       "icon": "icons/com.chen.classiccc16zh.png"
     },
     {
       "id": "com.chen.wechatantigroupzh",
       "name": "微信防拉群 汉化版",
-      "version": "1.0.2",
+      "version": "1.0.3",
       "author": "QQ127（Chen整理）",
-      "description": "别人把你拉进群后自动退群（秒退）。微信没有可用的“禁止被拉群”接口，无法阻止服务端先把你加进去，只能检测到入群提示后立刻退出。基于原版 1.0.2 同步，功能不变（未装机验证）。",
+      "description": "别人把你拉进群后自动退群（秒退）。微信没有可用的“禁止被拉群”接口，无法阻止服务端先把你加进去，只能检测到入群提示后立刻退出。基于原版 1.0.3 汉化，功能不变（未装机验证）。",
       "section": "应用增强 · 微信",
       "app": "com.tencent.xin",
-      "file": "packages/com.chen.wechatantigroupzh-1.0.2.json",
-      "sha256": "612f6805bcd58e121962780462086e8aa3866726317f0bd2da0a36fad53528f1",
+      "file": "packages/com.chen.wechatantigroupzh-1.0.3.json",
+      "sha256": "57fcd617835c50e84d2726e76b7826e4457effa91ffa4796fb0872f542ed614d",
       "icon": "icons/com.chen.wechatantigroupzh.png"
     },
     {
@@ -4835,13 +4835,13 @@
     {
       "id": "com.chen.duobarjszh",
       "name": "Duo 状态栏 汉化版",
-      "version": "1.4",
+      "version": "2.7",
       "author": "Leslie & Muse（基于 34306/DuoBar，Chen整理）",
-      "description": "iPhone Duo 同款三合一状态栏：顶部电量数字、充电绿环、Wi-Fi、蜂窝圆点。模板图片引擎，原生级响应。（与 DuoBar 同类，勿同时启用）。基于原版 1.4 同步，功能不变（未装机验证）。",
+      "description": "DuoBar Ring 原版（Lober26）+ 原图标闪现修复版：iPhone Duo 同款状态栏圆环，可跟随灵动岛、锁定位置、显示电量百分比。（与 DuoBar 同类，勿同时启用）。基于原版 2.7 汉化，功能不变（未装机验证）。",
       "section": "状态栏与灵动岛",
       "only": "bar",
-      "file": "packages/com.chen.duobarjszh-1.4.json",
-      "sha256": "0cae6d0f4ccf990ddcccb5d581becb29e649b01f04f36b5bee56f97715e32fe8",
+      "file": "packages/com.chen.duobarjszh-2.7.json",
+      "sha256": "9156f054d0fb3c89d24b990d82f7510a7e3aead9ee3fc3a2862d594c5abbe99d",
       "icon": "icons/com.chen.duobarjszh.png"
     },
     {
@@ -4913,23 +4913,23 @@
     {
       "id": "com.chen.toutfermerzh",
       "name": "一键关闭全部应用（YV5B0版） 汉化版",
-      "version": "1.2.2",
+      "version": "1.7",
       "author": "YV5B0 · 007over汉化（Chen整理）",
-      "description": "在应用切换器里放一个液态玻璃按钮，一键关闭全部应用（可保留正在播放音乐的应用与 jinsb/Cyanide）；按钮可换圆形垃圾桶样式，位置可选左下/右下。基于原版 1.2.2 汉化，功能不变（未装机验证）。",
+      "description": "⚠️注意 · 在应用切换器里放一个圆形玻璃垃圾桶按钮，一键关闭全部应用；正在播放音乐的应用、jinsb 与 Cyanide 始终保留。可填写不关闭的应用名单，按钮样式与位置可选。基于原版 1.7 汉化，功能不变（未装机验证）。",
       "section": "程序坞与多任务",
-      "file": "packages/com.chen.toutfermerzh-1.2.2.json",
-      "sha256": "2d0c21ad681418a62dc5c01ec5c1d65346d0632f9d2781b53f434fc1f9360bd3",
+      "file": "packages/com.chen.toutfermerzh-1.7.json",
+      "sha256": "c5000e3bbacfa44533d11e12add013b9f25593716b4b85795b1aeb501160421d",
       "icon": "icons/com.chen.toutfermerzh.png"
     },
     {
       "id": "com.chen.dockbouncezh",
       "name": "Dock 图标跳动 汉化版",
-      "version": "1.1",
+      "version": "1.3",
       "author": "YV5B0 · 007over汉化（Chen整理）",
-      "description": "程序坞里的 App 收到通知时图标会跳动，直到你打开它（也可设定跳 5 次/10 次后停）。基于原版 1.1 汉化，功能不变（未装机验证）。",
+      "description": "程序坞里的 App 收到通知时图标会跳动，直到你打开它（也可设定跳 5 次/10 次后停）；支持 iPad Dock（含最近应用）。基于原版 1.3 汉化，功能不变（未装机验证）。",
       "section": "程序坞与多任务",
-      "file": "packages/com.chen.dockbouncezh-1.1.json",
-      "sha256": "2485089024ac34bf83b556cc9d010c0e63e5da73dc84ff78092291ab81495e37",
+      "file": "packages/com.chen.dockbouncezh-1.3.json",
+      "sha256": "4a11384caccd08d7c209d083400e0916c89175084a65c1bd1fddd12af4bccb0f",
       "icon": "icons/com.chen.dockbouncezh.png"
     },
     {
@@ -5008,6 +5008,319 @@
       "file": "packages/com.chen.iconislandzh-1.0.0.json",
       "sha256": "663475d4fa38fc4cf548a2a11e561f24e323cc609da77955ccddaa1922cdc703",
       "icon": "icons/com.chen.iconislandzh.png"
+    },
+    {
+      "id": "com.chen.glassislandurzexzh",
+      "name": "玻璃灵动岛（urzex版） 汉化版",
+      "version": "1.2.3",
+      "author": "urzex-cool · 007over汉化（Chen整理）",
+      "description": "iOS 27.0–27.2.x 磨砂玻璃风格灵动岛：展开的岛带半透明模糊与细描边，通知横幅变成岛内顶部紧凑胶囊，岛与通知轮廓按 App 颜色发光约 3.5 秒。不建自己的窗口，只改现有岛与横幅视图，原生点按、滑动关闭、展开快速回复照常。基于原版 1.2.3 汉化，功能不变（未装机验证）。",
+      "section": "状态栏与灵动岛",
+      "file": "packages/com.chen.glassislandurzexzh-1.2.3.json",
+      "sha256": "a1d004868e37fb2fff9d4e3d4780b79ad126e17cc03d17688aaa38e00c4baf8f",
+      "icon": "icons/com.chen.glassislandurzexzh.png"
+    },
+    {
+      "id": "com.chen.islandlyricszh",
+      "name": "灵动岛歌词 汉化版",
+      "version": "0.22.0",
+      "author": "QQ127 · 007over汉化（Chen整理）",
+      "description": "系统级灵动岛歌词 0.22.0：液态玻璃保留原黑色灵动岛，隐藏系统黑色外框/阴影，让玻璃自身边框显示；透明度越大越透明。基于原版 0.22.0 汉化，功能不变（未装机验证）。",
+      "section": "状态栏与灵动岛",
+      "file": "packages/com.chen.islandlyricszh-0.22.0.json",
+      "sha256": "3174b7f69f3cbf4d2b77116c8ea9b344f71b28ddf7dc196fc02997d7756cfeb0",
+      "icon": "icons/com.chen.islandlyricszh.png"
+    },
+    {
+      "id": "com.chen.locklyricszh",
+      "name": "锁屏歌词 汉化版",
+      "version": "0.9.1",
+      "author": "cla33ic · 007over汉化（Chen整理）",
+      "description": "⚠️实验性 · Beta：在锁屏上逐行同步显示当前歌曲歌词；作者称尚未在真机或真实音乐 App 上测试。可选从 lrclib.net 联网获取歌词（默认关）。基于原版 0.9.1 汉化，功能不变（未装机验证）。",
+      "section": "锁屏与通知",
+      "file": "packages/com.chen.locklyricszh-0.9.1.json",
+      "sha256": "2f38340f5f444217d8fbaef44c2f44c6b7551a710d6a9ae7ed13aa21a09c74f7",
+      "icon": "icons/com.chen.locklyricszh.png"
+    },
+    {
+      "id": "com.chen.notifyautoallowzh",
+      "name": "通知自动允许 汉化版",
+      "version": "1.0",
+      "author": "mingzi88066 · 007over汉化（Chen整理）",
+      "description": "让 SpringBoard 把未决定/被拒绝的通知授权状态视为已允许，避免首次请求时的授权弹窗并正常显示横幅。移植自 NotificationAutoAllow-roothide 与 AllowNotification 的状态拦截部分。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "锁屏与通知",
+      "file": "packages/com.chen.notifyautoallowzh-1.0.json",
+      "sha256": "27cf5e9884dbfcaf42ab9e6c5bac2edc53e0f87a4e7deae283a95e96dcfe3cfc",
+      "icon": "icons/com.chen.notifyautoallowzh.png"
+    },
+    {
+      "id": "com.chen.snowfallaidenzh",
+      "name": "锁屏飘雪（Aiden版） 汉化版",
+      "version": "1.0.0",
+      "author": "Aiden · 007over汉化（Chen整理）",
+      "description": "锁屏与主屏幕飘雪，可调雪花形状、颜色、密度、速度、风向与大小。与桌面飘雪类插件勿同时启用。基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+      "section": "锁屏与通知",
+      "file": "packages/com.chen.snowfallaidenzh-1.0.0.json",
+      "sha256": "5ee614bfe933e1db61d592570ba24d65bd30472ae1683decb4e053fc1a324495",
+      "icon": "icons/com.chen.snowfallaidenzh.png"
+    },
+    {
+      "id": "com.chen.atriahomezh",
+      "name": "Atria 主屏幕精简 汉化版",
+      "version": "1.0",
+      "author": "mingzi88066 · 007over汉化（Chen整理）",
+      "description": "Atria 主屏幕定制的 jinsb 精简版：隐藏页点、隐藏图标标签、隐藏文件夹图标背景、图标缩放。移植自 Atria-iOS17-CN 的核心视图 hook。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "主屏幕",
+      "file": "packages/com.chen.atriahomezh-1.0.json",
+      "sha256": "9421feb584d73b04817734161fa8244625684b9d1fcb239436820db0efc83a2d",
+      "icon": "icons/com.chen.atriahomezh.png"
+    },
+    {
+      "id": "com.chen.foldergridzh",
+      "name": "文件夹图标网格 汉化版",
+      "version": "1.0",
+      "author": "mingzi88066 · 007over汉化（Chen整理）",
+      "description": "把主屏幕文件夹图标里的小图标网格改为 N×N，并可调节小图标尺寸、间距与展开文件夹大小。移植自 FolderGrid。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "主屏幕",
+      "file": "packages/com.chen.foldergridzh-1.0.json",
+      "sha256": "deecf9b3743ec49d54a3e5b8f5c57037991402d2da067f55476dd688977690c0",
+      "icon": "icons/com.chen.foldergridzh.png"
+    },
+    {
+      "id": "com.chen.labelbadgezh",
+      "name": "标签角标 汉化版",
+      "version": "1.0",
+      "author": "YV5B0 · 007over汉化（Chen整理）",
+      "description": "把图标角标换成图标下方一枚彩色标签，如「3 条消息」「1 通来电」。灵感来自 CozyBadges（NoisyFlake）。与隐藏/玻璃角标类插件勿同时启用。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "主屏幕",
+      "file": "packages/com.chen.labelbadgezh-1.0.json",
+      "sha256": "aa23ee646c9c3889d4bf40dcc3b2926547efa77bbe130b3eb9cb7443263740a2",
+      "icon": "icons/com.chen.labelbadgezh.png"
+    },
+    {
+      "id": "com.chen.floatingdockmingzizh",
+      "name": "悬浮 iPad Dock（mingzi版） 汉化版",
+      "version": "1.0",
+      "author": "mingzi88066 · 007over汉化（Chen整理）",
+      "description": "在 iPhone 上启用 SpringBoard 自带的 iPad 式悬浮 Dock（含 App Library 按钮）。打开开关即启用，关闭开关还原原生 Dock；若有异常，注销（respring）必定恢复。移植自 Cyanide 的 floatingdock。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "程序坞与多任务",
+      "file": "packages/com.chen.floatingdockmingzizh-1.0.json",
+      "sha256": "7805defbb1bd694fcf75fd8b5a75ec0465f0016a7d30dfa3178a0d8e2f99468c",
+      "icon": "icons/com.chen.floatingdockmingzizh.png"
+    },
+    {
+      "id": "com.chen.ipaddockxiaodoubaozh",
+      "name": "iPad 程序坞（小豆包版） 汉化版",
+      "version": "1.0.1",
+      "author": "小豆包 · 007over汉化（Chen整理）",
+      "description": "iPad浮动程序坞，开启后注销再注入生效。基于原版 1.0.1 汉化，功能不变（未装机验证）。",
+      "section": "程序坞与多任务",
+      "file": "packages/com.chen.ipaddockxiaodoubaozh-1.0.1.json",
+      "sha256": "f10aa9831fe36ddd41e07b5bd1742d7a6eadfced27345e3cb9a2bcaadf40c2a6",
+      "icon": "icons/com.chen.ipaddockxiaodoubaozh.png"
+    },
+    {
+      "id": "com.chen.ipaddockyv5b0zh",
+      "name": "iPad 程序坞（YV5B0版） 汉化版",
+      "version": "1.8",
+      "author": "kolbicz、Banana；jinsb 移植 YV5B0 · 007over汉化（Chen整理）",
+      "description": "在 iPhone 上用 iPad 的 Dock，带最近应用。Dock 里的 App 资源库已禁用（无法使用）。移植自 Cyanide-terminus。基于原版 1.8 汉化，功能不变（未装机验证）。",
+      "section": "程序坞与多任务",
+      "file": "packages/com.chen.ipaddockyv5b0zh-1.8.json",
+      "sha256": "07336e6af8b09214a749276f523eb3b040a6a16a819e389d23dba08c1e37aabe",
+      "icon": "icons/com.chen.ipaddockyv5b0zh.png"
+    },
+    {
+      "id": "com.chen.escanunoadzh",
+      "name": "易视看去广告 汉化版",
+      "version": "1.0",
+      "author": "mingzi88066 · 007over汉化（Chen整理）",
+      "description": "拦截易视看（ESCanu）的开屏广告、弹窗广告与第三方广告 SDK 展示入口。移植自 escanu-noad。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "应用增强 · 其他应用",
+      "app": "com.lieju.escanu",
+      "file": "packages/com.chen.escanunoadzh-1.0.json",
+      "sha256": "a85790d239d8d587a236fff235460a763a6717779babb1c3ed66c9c74a3fd136",
+      "icon": "icons/com.chen.escanunoadzh.png"
+    },
+    {
+      "id": "com.chen.pearnoadzh",
+      "name": "创维智慧云去广告 汉化版",
+      "version": "1.0",
+      "author": "mingzi88066 · 007over汉化（Chen整理）",
+      "description": "去除创维智慧云的开屏、Banner、插屏广告及广告落地页/电商跳转。移植自 Pear。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "应用增强 · 其他应用",
+      "app": "com.skyworthdigital.picamera",
+      "file": "packages/com.chen.pearnoadzh-1.0.json",
+      "sha256": "2b8fe0c2da9153fe4a4dc53c2ad17bbc7a7c869030ec20483910b25922038bd5",
+      "icon": "icons/com.chen.pearnoadzh.png"
+    },
+    {
+      "id": "com.chen.powerappzh",
+      "name": "PowerApp 简体中文 汉化版",
+      "version": "1.0",
+      "author": "mingzi88066 · 007over汉化（Chen整理）",
+      "description": "PowerApp 界面简体中文化并抑制首次启动欢迎弹窗。移植自 PowerAppZh。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "应用增强 · 其他应用",
+      "app": "com.dave1482.PowerApp",
+      "file": "packages/com.chen.powerappzh-1.0.json",
+      "sha256": "a662f00b630da1a62d303501e715adbf60af3c80b42fc5d771f6e2a23ff3ec11",
+      "icon": "icons/com.chen.powerappzh.png"
+    },
+    {
+      "id": "com.chen.weifengnoadzh",
+      "name": "威锋去广告 汉化版",
+      "version": "1.0",
+      "author": "mingzi88066 · 007over汉化（Chen整理）",
+      "description": "拦截威锋论坛客户端的开屏、插屏广告与广告代理页弹出。移植自 weifeng-noad。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "应用增强 · 其他应用",
+      "app": "com.feng.New.WPForumClient",
+      "file": "packages/com.chen.weifengnoadzh-1.0.json",
+      "sha256": "12fadcd140a06bc9f1757b69dea11cfcd578fb9d5afd4181d0449fc9e0ba0fb0",
+      "icon": "icons/com.chen.weifengnoadzh.png"
+    },
+    {
+      "id": "com.chen.sinavisopegarzh",
+      "name": "免粘贴确认 汉化版",
+      "version": "1.0.0",
+      "author": "BS · 007over汉化（Chen整理）",
+      "description": "⚠️注意 · 主屏幕读取剪贴板时 iOS 会弹「允许粘贴」，本插件在弹窗出现前自动点「允许」，不再打断你；可配合任意剪贴板插件。自动放行粘贴确认，请知悉隐私影响。基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+      "section": "隐私与隐藏",
+      "file": "packages/com.chen.sinavisopegarzh-1.0.0.json",
+      "sha256": "9e14de9d85ddbbf63b4d27a14e52678d029030dc57f1b8c7ee0385b45ce45154",
+      "icon": "icons/com.chen.sinavisopegarzh.png"
+    },
+    {
+      "id": "com.chen.wbmenuzh",
+      "name": "文本菜单精简 汉化版",
+      "version": "1.0",
+      "author": "mingzi88066 · 007over汉化（Chen整理）",
+      "description": "精简文本长按编辑菜单，只保留复制/粘贴/全选/翻译，去掉自动填充、格式、添加链接、共享、搜索网页等项。移植自 wb。需要安装 mingzi88066/jinsb 改造版 IPA（含 local() API）。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "效率与手势",
+      "file": "packages/com.chen.wbmenuzh-1.0.json",
+      "sha256": "23ecd854f7a88082c467ca8dbcd991be0b29f90e9c572233d566e7814898da7b",
+      "icon": "icons/com.chen.wbmenuzh.png"
+    },
+    {
+      "id": "com.chen.xxtlongpresszh",
+      "name": "XXTouch 长按触发 汉化版",
+      "version": "1.0",
+      "author": "mingzi88066 · 007over汉化（Chen整理）",
+      "description": "长按电源键/操作按钮时通过 XXTouch 本地接口停止并启动指定 Lua 脚本，无需弹选择菜单。移植自 XXTouchLongPressTrigger。需要安装 mingzi88066/jinsb 改造版 IPA（含 httpPost / fileList / readFile）。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "效率与手势",
+      "file": "packages/com.chen.xxtlongpresszh-1.0.json",
+      "sha256": "2d70ad5988e8d9789d2c657aac77d4afc91713b64c5f77b85297e38b05ebef26",
+      "icon": "icons/com.chen.xxtlongpresszh.png"
+    },
+    {
+      "id": "com.chen.volumebarzh",
+      "name": "音量条美化 汉化版",
+      "version": "1.0",
+      "author": "jxyytf · 007over汉化（Chen整理）",
+      "description": "自定义 iOS 音量条的颜色、形状与左右位置，仍可拖动调节。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "系统工具",
+      "file": "packages/com.chen.volumebarzh-1.0.json",
+      "sha256": "1e4816442331fc08d8e6048d34efb47d57b1524199a1ec2fe413a139d11cefae",
+      "icon": "icons/com.chen.volumebarzh.png"
+    },
+    {
+      "id": "com.chen.wbnetlogzh",
+      "name": "网络请求日志 汉化版",
+      "version": "1.0",
+      "author": "mingzi88066 · 007over汉化（Chen整理）",
+      "description": "⚠️注意 · 记录目标 App 的 NSURLSession / NSURLConnection 请求 URL、方法、请求头与请求体到本地日志文件。移植自 WBNetLog。需要安装 mingzi88066/jinsb 改造版 IPA（含 appendFile 与 app 通配支持）。日志含敏感请求信息，请自行保管。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "系统工具",
+      "app": "*",
+      "file": "packages/com.chen.wbnetlogzh-1.0.json",
+      "sha256": "3be10148ead9ab3b526eeeaf3ab3310d5abf291e6e0f4b7629bbdbc6c7d0d638",
+      "icon": "icons/com.chen.wbnetlogzh.png"
+    },
+    {
+      "id": "com.chen.hidehomebarxiaodoubaozh",
+      "name": "隐藏底部横条（小豆包版） 汉化版",
+      "version": "1.0.0",
+      "author": "小豆包 · 007over汉化（Chen整理）",
+      "description": "隐藏底部横条（Home指示条），重启/注销后恢复。基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+      "section": "系统工具",
+      "file": "packages/com.chen.hidehomebarxiaodoubaozh-1.0.0.json",
+      "sha256": "87c40e89e0643eb7ff53922f686214c28510ab1abff570be5f16721c58923924",
+      "icon": "icons/com.chen.hidehomebarxiaodoubaozh.png"
+    },
+    {
+      "id": "com.chen.edgeglowzh",
+      "name": "边缘流光 汉化版",
+      "version": "1.0",
+      "author": "jxyytf · 007over汉化（Chen整理）",
+      "description": "通知、充电、低电量与切歌时，屏幕边缘流过一道光效。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "外观动画",
+      "file": "packages/com.chen.edgeglowzh-1.0.json",
+      "sha256": "abb9f78d19e0d5ee8fe278057ede624cb74259e1949f60f8051e1362a37d3b10",
+      "icon": "icons/com.chen.edgeglowzh.png"
+    },
+    {
+      "id": "com.chen.islandexitzh",
+      "name": "退出收进灵动岛 汉化版",
+      "version": "1.0.0",
+      "author": "Muse 为阿杰制作 · 007over汉化（Chen整理）",
+      "description": "⚠️实验性 · 未真机验证：App 退出回桌面时播放全屏框向灵动岛收缩消失的覆盖层动画，像收进灵动岛。改不了系统转场落点，这是覆盖层假动画；触发靠轮询前台 App，可能延迟或漏触发。注入 SpringBoard，设置里拨测试预览先看效果。日志搜 IslandExit。基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+      "section": "外观动画",
+      "file": "packages/com.chen.islandexitzh-1.0.0.json",
+      "sha256": "3d8abe63808e9ea24532816dc9d88ba9c7f2fbabed8e011e16f74ecbace59117",
+      "icon": "icons/com.chen.islandexitzh.png"
+    },
+    {
+      "id": "com.chen.bonneanneezh",
+      "name": "2027 新年快乐 汉化版",
+      "version": "1.0",
+      "author": "YV5B0 · 007over汉化（Chen整理）",
+      "description": "感谢使用我的插件！安装即享纸屑彩带雨，2027 新年快乐！。基于原版 1.0 汉化，功能不变（未装机验证）。",
+      "section": "趣味娱乐",
+      "file": "packages/com.chen.bonneanneezh-1.0.json",
+      "sha256": "9797606202416e3ab73b4e9b73d752168e2289057b83c65bad5b6f17775aa8fc",
+      "icon": "icons/com.chen.bonneanneezh.png"
+    },
+    {
+      "id": "com.chen.chatheadszh",
+      "name": "悬浮聊天 汉化版",
+      "version": "1.8.7",
+      "author": "Trần Hữu Long（汉化：Chen）",
+      "description": "一个悬浮在所有 App 之上的应用气泡。点击气泡打开悬浮窗，列出设备上的所有 App；选中某个 App 后以聊天头像式悬浮窗打开（四角圆角、拖角可改大小、可横屏、可用实体键盘输入并自动避开键盘）。基于原版 1.8.7 汉化，功能不变（未装机验证）。",
+      "section": "悬浮窗",
+      "file": "packages/com.chen.chatheadszh-1.8.7.json",
+      "sha256": "70f0c40eff0e4225807569e8149d8a03d13f592e6aa850b9dbcf79b1c7c233f2",
+      "icon": "icons/com.chen.chatheadszh.png"
+    },
+    {
+      "id": "com.chen.neteaselyricszh",
+      "name": "网易云歌词源 汉化版",
+      "version": "0.1.0",
+      "author": "QQ127（Chen整理）",
+      "description": "从网易云音乐读取当前歌词的探测版：把网易云当前高亮歌词写入 jinsb 日志，供后续灵动岛显示使用。基于原版 0.1.0 汉化，功能不变（未装机验证）。",
+      "section": "状态栏与灵动岛",
+      "file": "packages/com.chen.neteaselyricszh-0.1.0.json",
+      "sha256": "54a51a7b23cffa3941c6897a2c6d1a51129a8882da563115852a8dfb7f2f7aa4",
+      "icon": "icons/com.chen.neteaselyricszh.png"
+    },
+    {
+      "id": "com.chen.qqmusiclyricszh",
+      "name": "QQ音乐歌词源 汉化版",
+      "version": "0.2.0",
+      "author": "QQ127（Chen整理）",
+      "description": "QQ 音乐歌词源探测版 0.2：增加 hook 触发、管理器访问和 App 自身正在播放字段的诊断，仍只写日志。基于原版 0.2.0 汉化，功能不变（未装机验证）。",
+      "section": "状态栏与灵动岛",
+      "file": "packages/com.chen.qqmusiclyricszh-0.2.0.json",
+      "sha256": "bace970101a00b42e32857e5f203934938c3f115c04408ce79741b2cf6665568",
+      "icon": "icons/com.chen.qqmusiclyricszh.png"
+    },
+    {
+      "id": "com.chen.glassislandlichtzh",
+      "name": "灵动岛玻璃背景（Licht版） 汉化版",
+      "version": "0.1.1",
+      "author": "Licht（汉化：Chen）",
+      "description": "展开的灵动岛控件背景由黑色渐变为玻璃效果。实验性，仅在 iOS 27.0 测试过。基于原版 0.1.1 汉化，功能不变（未装机验证）。",
+      "section": "灵动岛",
+      "file": "packages/com.chen.glassislandlichtzh-0.1.1.json",
+      "sha256": "d92506dbd798730b737f070466f52ae9ff9911f5e14307046737d86f9604cad2",
+      "icon": "icons/com.chen.glassislandlichtzh.png"
     }
   ]
 }

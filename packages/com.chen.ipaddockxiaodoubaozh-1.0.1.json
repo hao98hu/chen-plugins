@@ -1,0 +1,15 @@
+{
+  "id": "com.chen.ipaddockxiaodoubaozh",
+  "name": "iPad 程序坞（小豆包版） 汉化版",
+  "version": "1.0.1",
+  "author": "小豆包 · 007over汉化（Chen整理）",
+  "description": "iPad浮动程序坞，开启后注销再注入生效。基于原版 1.0.1 汉化，功能不变（未装机验证）。",
+  "section": "程序坞与多任务",
+  "prefs": [
+    {
+      "kind": "note",
+      "title": "开启后注销，再注入。"
+    }
+  ],
+  "script": "// iPad 程序坞（小豆包版） 汉化版（基于 小豆包 · 007over汉化（Chen整理） 原版 1.0.1，仅翻译界面文字，功能不变；未装机验证）\n// iPad程序坞 v1.0.1 - class-method gates via always()\ntry{always(\"+SBFloatingDockController\",\"isFloatingDockSupported\",1);log(\"iPad程序坞 gate1 on\");}catch(e){log(\"iPad程序坞 gate1\",String(e));}\ntry{always(\"+SBFloatingDockController\",\"isFloatingDockUtilitiesSupported\",1);log(\"iPad程序坞 gate2 on\");}catch(e){log(\"iPad程序坞 gate2\",String(e));}\n"
+}

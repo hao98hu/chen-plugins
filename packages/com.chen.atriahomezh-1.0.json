@@ -1,0 +1,47 @@
+{
+  "id": "com.chen.atriahomezh",
+  "name": "Atria 主屏幕精简 汉化版",
+  "version": "1.0",
+  "author": "mingzi88066 · 007over汉化（Chen整理）",
+  "description": "Atria 主屏幕定制的 jinsb 精简版：隐藏页点、隐藏图标标签、隐藏文件夹图标背景、图标缩放。移植自 Atria-iOS17-CN 的核心视图 hook。基于原版 1.0 汉化，功能不变（未装机验证）。",
+  "section": "主屏幕",
+  "prefs": [
+    {
+      "key": "hidePageDots",
+      "title": "隐藏页面指示点",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "hideLabels",
+      "title": "隐藏主屏图标标签",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "hideFolderBG",
+      "title": "隐藏文件夹图标背景",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "iconScale",
+      "title": "图标缩放 (1.0 = 原样)",
+      "kind": "text",
+      "default": "1.0"
+    },
+    {
+      "key": "hideDockBG",
+      "title": "隐藏 Dock 背景（与 DockFade 互斥）",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "hideBadges",
+      "title": "隐藏角标（与 NoBadges 互斥）",
+      "kind": "switch",
+      "default": false
+    }
+  ],
+  "script": "// Atria 主屏幕精简 汉化版（基于 mingzi88066 · 007over汉化（Chen整理） 原版 1.0，仅翻译界面文字，功能不变；未装机验证）\n// Atria 主屏幕精简 —— 移植自 Atria-iOS17-CN 的核心视图 hook\nfunction flag(k) { return pref(k) === true || pref(k) === 1 || pref(k) === \"1\"; }\n\nhook(\"SBIconListPageControl\", \"setHidden:\", function (self, orig, hidden) {\n  return orig(flag(\"hidePageDots\") ? true : hidden);\n});\nhook(\"SBIconView\", \"setAllowsLabelArea:\", function (self, orig, allows) {\n  return orig(flag(\"hideLabels\") ? false : allows);\n});\nhook(\"SBIconView\", \"iconContentScale\", function (self, orig) {\n  var s = Number(pref(\"iconScale\") || 1);\n  if (isFinite(s) && s > 0.3 && s <= 2) return s;\n  return orig();\n});\nhook(\"SBFolderIconImageView\", \"setBackgroundView:\", function (self, orig, view) {\n  if (flag(\"hideFolderBG\")) {\n    var UIView = cls(\"UIView\");\n    if (UIView) return orig(UIView.call(\"alloc\").call(\"init\"));\n  }\n  return orig(view);\n});\nhook(\"SBDockView\", \"setBackgroundAlpha:\", function (self, orig, alpha) {\n  return orig(flag(\"hideDockBG\") ? 0 : alpha);\n});\nhook(\"SBIconBadgeView\", \"setAlpha:\", function (self, orig, alpha) {\n  return orig(flag(\"hideBadges\") ? 0 : alpha);\n});\nlog(\"AtriaHomeLite installed\");\n"
+}

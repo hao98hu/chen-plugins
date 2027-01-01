@@ -1,0 +1,15 @@
+{
+  "id": "com.chen.hidehomebarxiaodoubaozh",
+  "name": "隐藏底部横条（小豆包版） 汉化版",
+  "version": "1.0.0",
+  "author": "小豆包 · 007over汉化（Chen整理）",
+  "description": "隐藏底部横条（Home指示条），重启/注销后恢复。基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "系统工具",
+  "prefs": [
+    {
+      "kind": "note",
+      "title": "隐藏底部横条（Home指示条），重启/注销后恢复。"
+    }
+  ],
+  "script": "// 隐藏底部横条（小豆包版） 汉化版（基于 小豆包 · 007over汉化（Chen整理） 原版 1.0.0，仅翻译界面文字，功能不变；未装机验证）\n// 隐藏底部横条 - kolbicz Cyanide hide_home_bar logic: MTLumaDodgePillSettings heights=0\ntry{const s=cls(\"MTLumaDodgePillSettings\").sharedInstance();s.setPhoneHeight_(0);s.setPadHeight_(0);log(\"隐藏底部横条 on\");}catch(e){log(\"隐藏底部横条 error\",String(e));}\n"
+}
