@@ -1146,12 +1146,12 @@
   {
    "id": "com.chen.notislandf1zzh",
    "name": "灵动岛通知（F1Z 版） 汉化版",
-   "version": "1.0.3",
+   "version": "1.0.6",
    "author": "F1Z · 007over汉化（Chen整理）",
-   "description": "在灵动岛中显示通知：左侧应用图标、右侧应用名，展开时显示标题和内容。点击可打开该通知。（与 YangJiiii 版灵动岛通知功能相同，二选一）。基于原版 1.0.3 汉化，功能不变（未装机验证）。",
+   "description": "在灵动岛中显示通知：左侧应用图标、右侧应用名，展开时显示标题和内容。点击可打开该通知。（与 YangJiiii 版灵动岛通知功能相同，二选一）基于原版 1.0.6 汉化，功能不变（未装机验证）。",
    "section": "状态栏与灵动岛",
-   "file": "packages/com.chen.notislandf1zzh-1.0.3.json",
-   "sha256": "865b1cd41d7255559d931eeb8078b2ad49bcece68aeec6112d854323d6e418c7",
+   "file": "packages/com.chen.notislandf1zzh-1.0.6.json",
+   "sha256": "61b39f4326f4cee892180b7db8f5b42b576096b1d15e17b19a09612daac64050",
    "icon": "icons/com.chen.notislandf1zzh.png"
   },
   {
@@ -3536,13 +3536,13 @@
   {
    "id": "com.chen.spotifylyricszh",
    "name": "Spotify 歌词增强 汉化版",
-   "version": "0.0.6",
+   "version": "0.0.7-js.3",
    "author": "ByteValley · 007over汉化（Chen整理）",
-   "description": "从 QQ 音乐、网易云、酷狗、LRCLIB 匹配同步歌词，显示在锁屏、控制中心的播放信息或通知里。支持多语言翻译、简繁转换，以及粤语（粤拼）、闽南语（台罗）发音。基于原版 0.0.6 汉化，功能不变（未装机验证）。",
+   "description": "从 QQ 音乐、网易云、酷狗、LRCLIB 匹配同步歌词，显示在锁屏、控制中心的播放信息或通知里。支持多语言翻译、简繁转换，以及粤语（粤拼）、闽南语（台罗）发音。基于原版 0.0.7-js.3 汉化，功能不变（未装机验证）。",
    "section": "应用增强 · 其他应用",
    "app": "com.spotify.client",
-   "file": "packages/com.chen.spotifylyricszh-0.0.6.json",
-   "sha256": "7b339f6373ac6eea7d30a714a41654a8d3152f00b481dedaf6eeec5f5200affb",
+   "file": "packages/com.chen.spotifylyricszh-0.0.7-js.3.json",
+   "sha256": "061f36839f631b680c362a111ceaeb4d883dbf33d9768ef3743ced1fd347b7f3",
    "icon": "icons/com.chen.spotifylyricszh.png"
   },
   {
@@ -3788,13 +3788,13 @@
   {
    "id": "com.chen.antirevokeyyzh",
    "name": "微信消息防撤回（带提示） 汉化版",
-   "version": "2.9",
+   "version": "3.1",
    "author": "YY · 007over汉化（Chen整理）",
-   "description": "对方撤回保留并提示「对方撤回了一条消息」，只在本机显示。自己撤回不提示、正常撤回可重新编辑。2.9 修重新编辑需退聊天问题，基于2.7。（同类「微信防撤回」4 选 1，勿同时启用）基于原版 2.9 汉化，功能不变（未装机验证）。",
+   "description": "驻留版：关掉 jinsb 后仍防撤回。自己撤回临时放行、重新编辑可用；对方撤回保留原消息，提示在能走主线程时显示。（同类「微信防撤回」5 选 1，勿同时启用）基于原版 3.1 汉化，功能不变（未装机验证）。",
    "section": "应用增强 · 微信",
    "app": "com.tencent.xin",
-   "file": "packages/com.chen.antirevokeyyzh-2.9.json",
-   "sha256": "b71eefd015d61dda26eb300c4b55250caa225c87f76d01fd33fe4893ad396afa",
+   "file": "packages/com.chen.antirevokeyyzh-3.1.json",
+   "sha256": "f4e8e7807c6925a93b5bc241f13e61edd7d8074ca13188a297869221f6fabbd5",
    "icon": "icons/com.chen.antirevokeyyzh.png"
   },
   {
@@ -3881,12 +3881,12 @@
   {
    "id": "com.chen.splitscreenzh",
    "name": "上下分屏 汉化版",
-   "version": "2.0.0",
+   "version": "2.0.3",
    "author": "JinsbSplitScreen · port for jinsb、urzex-cool · 007over汉化（Chen整理）",
-   "description": "上下分屏两个独立窗口（iOS 27.0–27.2.x）：按 bundle id 承载两个 App，各占一个圆角窗格悬浮于主屏幕之上，不依赖 MilkyWay。拖动深色分隔条调大小（吸附 30/50/70），双击回 50/50，长按出菜单（交换、替换上/下窗口、重置、收起上/下窗口）；含已装 App 选择器与收起恢复胶囊，会话跨注销保留。基于原版 2.0.0 汉化，功能不变（未装机验证）。",
+   "description": "上下分屏两个独立窗口（iOS 27.0–27.2.x）：按 bundle id 承载两个 App，各占一个圆角窗格悬浮于主屏幕之上，不依赖 MilkyWay。拖动深色分隔条调大小（吸附 30/50/70），双击回 50/50，长按出菜单（交换、替换上/下窗口、重置、收起上/下窗口）；含已装 App 选择器与收起恢复胶囊，会话跨注销保留。基于原版 2.0.3 汉化，功能不变（未装机验证）。",
    "section": "效率与手势",
-   "file": "packages/com.chen.splitscreenzh-2.0.0.json",
-   "sha256": "fdbfe8c4f82b5c92fe1b535963a409ea5b4aecc3af915d44a703342cff52aad3",
+   "file": "packages/com.chen.splitscreenzh-2.0.3.json",
+   "sha256": "776c5259fbcd8993839d953788b1861ddc0375079263e3e3ef3fda7266bcefef",
    "icon": "icons/com.chen.splitscreenzh.png"
   },
   {
@@ -3980,12 +3980,12 @@
   {
    "id": "com.chen.activadorzh",
    "name": "手势动作绑定 汉化版",
-   "version": "1.4.3",
+   "version": "1.5.3",
    "author": "BS, Jond_ie · 007over汉化（Chen整理）",
-   "description": "类似经典 Activator，为按键、主屏幕手势、状态栏和事件分配动作，基于 Jond_ie 的 Triggr Lite，GPL-3.0。基于原版 1.4.3 汉化，功能不变（未装机验证）。",
+   "description": "类似经典 Activator，为按键、主屏幕手势、状态栏和事件分配动作，基于 Jond_ie 的 Triggr Lite，GPL-3.0。基于原版 1.5.3 汉化，功能不变（未装机验证）。",
    "section": "效率与手势",
-   "file": "packages/com.chen.activadorzh-1.4.3.json",
-   "sha256": "752be09d7b5c0ef6ac4bf88e862a2a4f5f1d66c0af95c22b82b3331522ad713d",
+   "file": "packages/com.chen.activadorzh-1.5.3.json",
+   "sha256": "c4bd4be87a9cfef30a08e075e6985e6f2ae36926f3b81570f6640a91d8602e4a",
    "icon": "icons/com.chen.activadorzh.png"
   },
   {
@@ -4237,12 +4237,12 @@
   {
    "id": "com.chen.homebarzh",
    "name": "手势条 汉化版",
-   "version": "1.1.5",
+   "version": "1.1.8",
    "author": "F1Z · 007over汉化（Chen整理）",
-   "description": "仅在 App 内常驻显示底部手势条，尺寸和位置跟随系统。支持自动切换黑白、自定义颜色、渐变、流光和不透明度。（同类「小白条/手势条」7 选 1，勿同时启用）基于原版 1.1.5 汉化，功能不变（未装机验证）。",
+   "description": "仅在 App 内常驻显示底部手势条，尺寸和位置跟随系统。支持自动切换黑白、自定义颜色、渐变、流光和不透明度。（同类「小白条/手势条」7 选 1，勿同时启用）基于原版 1.1.8 汉化，功能不变（未装机验证）。",
    "section": "系统工具",
-   "file": "packages/com.chen.homebarzh-1.1.5.json",
-   "sha256": "f9291163d405d95f4630ae8010d1866b4afc84eebf116a08d0b776870d7f058c",
+   "file": "packages/com.chen.homebarzh-1.1.8.json",
+   "sha256": "7f7a174210526646395657e180311bd06745ab777672b53755f6fd3899f81692",
    "icon": "icons/com.chen.homebarzh.png"
   },
   {
@@ -4563,6 +4563,186 @@
    "file": "packages/com.chen.live2dpetzh-0.4.2.json",
    "sha256": "63c1250498067532b57a293dba9fb738722f55a413264c51aa8e8a88715b8943",
    "icon": "icons/com.chen.live2dpetzh.png"
+  },
+  {
+   "id": "com.chen.alwaysshowdynamicislandzh",
+   "name": "灵动岛常显（纯黑） 汉化版",
+   "version": "1.0.0",
+   "author": "Adnan · 007over汉化（Chen整理）",
+   "description": "灵动岛位置常显一条纯黑色岛体。注入前先注销主屏幕（Respring）。（同类「灵动岛常显图片」5 选 1，勿同时启用）基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+   "section": "状态栏与灵动岛",
+   "file": "packages/com.chen.alwaysshowdynamicislandzh-1.0.0.json",
+   "sha256": "d45d117637593164bd747061a697c78f5be7b830b22c7efbce7a343bfa362803",
+   "icon": "icons/com.chen.alwaysshowdynamicislandzh.png"
+  },
+  {
+   "id": "com.chen.dynamicislandcustomphotozh",
+   "name": "灵动岛自定义图片 汉化版",
+   "version": "1.1.1",
+   "author": "Adnan · 007over汉化（Chen整理）",
+   "description": "⚠️注意 · 在设置里填图片 URL 或文件路径，灵动岛内常显该图片；注入前先注销。jinsb 没有选图器，推荐 16:9 宽图。填 URL 时会联网下载该图片。（同类「灵动岛常显图片」5 选 1，勿同时启用）基于原版 1.1.1 汉化，功能不变（未装机验证）。",
+   "section": "状态栏与灵动岛",
+   "file": "packages/com.chen.dynamicislandcustomphotozh-1.1.1.json",
+   "sha256": "10193e3c2c083d4b0bc06e31014a69edf9bbacf49c567a37c3110a449d3d85ac",
+   "icon": "icons/com.chen.dynamicislandcustomphotozh.png"
+  },
+  {
+   "id": "com.chen.dynamicislanddoraemonzh",
+   "name": "灵动岛哆啦A梦图片 汉化版",
+   "version": "1.0.0",
+   "author": "Adnan · 007over汉化（Chen整理）",
+   "description": "灵动岛内常显哆啦A梦、大雄与静香的图片。注入前先注销主屏幕。（同类「灵动岛常显图片」5 选 1，勿同时启用）基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+   "section": "状态栏与灵动岛",
+   "file": "packages/com.chen.dynamicislanddoraemonzh-1.0.0.json",
+   "sha256": "dc2796a8ae251292d914dd16c9cbc25194889d01b40f29d515b41b9c3dfb1e96",
+   "icon": "icons/com.chen.dynamicislanddoraemonzh.png"
+  },
+  {
+   "id": "com.chen.dynamicislandnarutozh",
+   "name": "灵动岛火影忍者图片 汉化版",
+   "version": "1.0.1",
+   "author": "Adnan · 007over汉化（Chen整理）",
+   "description": "灵动岛内常显火影忍者图片。注入前先注销主屏幕。（同类「灵动岛常显图片」5 选 1，勿同时启用）基于原版 1.0.1 汉化，功能不变（未装机验证）。",
+   "section": "状态栏与灵动岛",
+   "file": "packages/com.chen.dynamicislandnarutozh-1.0.1.json",
+   "sha256": "daeae78ea43f1af8acdc19568e2911534b49bf2b531de8842282892c20b0b099",
+   "icon": "icons/com.chen.dynamicislandnarutozh.png"
+  },
+  {
+   "id": "com.chen.dynamicislandonepiecezh",
+   "name": "灵动岛海贼王图片 汉化版",
+   "version": "1.0.0",
+   "author": "Adnan · 007over汉化（Chen整理）",
+   "description": "灵动岛内常显海贼王图片。注入前先注销主屏幕。（同类「灵动岛常显图片」5 选 1，勿同时启用）基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+   "section": "状态栏与灵动岛",
+   "file": "packages/com.chen.dynamicislandonepiecezh-1.0.0.json",
+   "sha256": "4e33552e21fb9a2e37e4938244a18c4788aaf86f4dc24c64a6418fe7fa05f0d5",
+   "icon": "icons/com.chen.dynamicislandonepiecezh.png"
+  },
+  {
+   "id": "com.chen.silentscreenshotzh",
+   "name": "静音截屏 汉化版",
+   "version": "1.0.0",
+   "author": "BS · 007over汉化（Chen整理）",
+   "description": "截屏时不发出快门声，即使不在静音模式；截图照常保存。GPL-3.0。基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+   "section": "系统工具",
+   "file": "packages/com.chen.silentscreenshotzh-1.0.0.json",
+   "sha256": "b56dc9d4e9cbcb2fb6680230f1bdd664a82f78a6915404774bcdb584551cbfbc",
+   "icon": "icons/com.chen.silentscreenshotzh.png"
+  },
+  {
+   "id": "com.chen.ccquickclosezh",
+   "name": "控制中心快速关闭 汉化版",
+   "version": "1.0.0",
+   "author": "BS · 007over汉化（Chen整理）",
+   "description": "在控制中心展开菜单里选完 Wi-Fi 网络或蓝牙设备后自动关闭控制中心；在控制中心内长按也可关闭。灵感来自 ichitaso 的 QuickCC，代码为新写。GPL-3.0。基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+   "section": "控制中心",
+   "file": "packages/com.chen.ccquickclosezh-1.0.0.json",
+   "sha256": "89c455d5f9049e66b84b366a675ad8c0a38b19658946c2c92f6987482d00b862",
+   "icon": "icons/com.chen.ccquickclosezh.png"
+  },
+  {
+   "id": "com.chen.dockdriftzh",
+   "name": "Dock 漂移动效 汉化版",
+   "version": "0.1",
+   "author": "Houdini27 · 007over汉化（Chen整理）",
+   "description": "⚠️实验性 · 受 Drift 启发的 Dock 运动与边缘效果，不增加 Dock 图标容量。基于原版 0.1 汉化，功能不变（未装机验证）。",
+   "section": "程序坞与多任务",
+   "file": "packages/com.chen.dockdriftzh-0.1.json",
+   "sha256": "08c12b352f348cb4efeaa84fbea7e26a683ce8db82cf10c677c21414d4b5853b",
+   "icon": "icons/com.chen.dockdriftzh.png"
+  },
+  {
+   "id": "com.chen.jadecczh",
+   "name": "Jade 风格控制中心 汉化版",
+   "version": "0.2",
+   "author": "Houdini27 · 007over汉化（Chen整理）",
+   "description": "⚠️实验性 · iOS 27 上 Jade 风格的控制中心界面（原生视图）。（同类「控制中心样式」11 选 1，勿同时启用）基于原版 0.2 汉化，功能不变（未装机验证）。",
+   "section": "控制中心",
+   "file": "packages/com.chen.jadecczh-0.2.json",
+   "sha256": "a4b834b1adfffec59aaa708ffb733c80ab59730ecd7d87afe6ac38f1af696dc8",
+   "icon": "icons/com.chen.jadecczh.png"
+  },
+  {
+   "id": "com.chen.badgewordszh",
+   "name": "角标文字化 汉化版",
+   "version": "1.0",
+   "author": "jzmxl · 007over汉化（Chen整理）",
+   "description": "把红色数字角标换成文字：图标下方名称变成「3 封邮件」这类说法，可按 App 自定义量词。基于原版 1.0 汉化，功能不变（未装机验证）。",
+   "section": "主屏幕",
+   "file": "packages/com.chen.badgewordszh-1.0.json",
+   "sha256": "99cbdb66048f889f94b23485a963937445e87cc702746cd70a7f0cdca385b3ca",
+   "icon": "icons/com.chen.badgewordszh.png"
+  },
+  {
+   "id": "com.chen.ios26batteryzh",
+   "name": "iOS 26 电池图标 汉化版",
+   "version": "1.0.1",
+   "author": "LSNguyen · 007over汉化（Chen整理）",
+   "description": "iOS 27 上显示 iOS 26 样式电池图标：带电池帽的描边、填充比例、内部百分比，充电/低电量模式/低电量有不同颜色。经作者许可移植。（同类「电池变色/样式」12 选 1，勿同时启用）基于原版 1.0.1 汉化，功能不变（未装机验证）。",
+   "section": "状态栏与灵动岛",
+   "file": "packages/com.chen.ios26batteryzh-1.0.1.json",
+   "sha256": "adc816d7197278f77883084ef1661e6b222298e4bf7ee4f46745e9236fed3cea",
+   "icon": "icons/com.chen.ios26batteryzh.png"
+  },
+  {
+   "id": "com.chen.classiccc16zh",
+   "name": "iOS 16 风格控制中心 汉化版",
+   "version": "1.0.2",
+   "author": "urzex-cool · 007over汉化（Chen整理）",
+   "description": "iOS 16 风格控制中心（iOS 27.0–27.2.x）：模块磁贴与按钮变回圆角方形，去掉液态玻璃边框与高光，模块下加深色磨砂模糊。只改现有控制中心视图、不加覆盖窗口，不挡屏幕。（同类「控制中心样式」11 选 1，勿同时启用）基于原版 1.0.2 汉化，功能不变（未装机验证）。",
+   "section": "控制中心",
+   "file": "packages/com.chen.classiccc16zh-1.0.2.json",
+   "sha256": "ae840bb011114d4bfd4842fe0931c2c467be89a0a27ef6220bb65bc430e1d161",
+   "icon": "icons/com.chen.classiccc16zh.png"
+  },
+  {
+   "id": "com.chen.wechatantigroupzh",
+   "name": "微信防拉群 汉化版",
+   "version": "1.0.2",
+   "author": "QQ127（Chen整理）",
+   "description": "别人把你拉进群后自动退群（秒退）。微信没有可用的“禁止被拉群”接口，无法阻止服务端先把你加进去，只能检测到入群提示后立刻退出。基于原版 1.0.2 同步，功能不变（未装机验证）。",
+   "section": "应用增强 · 微信",
+   "app": "com.tencent.xin",
+   "file": "packages/com.chen.wechatantigroupzh-1.0.2.json",
+   "sha256": "612f6805bcd58e121962780462086e8aa3866726317f0bd2da0a36fad53528f1",
+   "icon": "icons/com.chen.wechatantigroupzh.png"
+  },
+  {
+   "id": "com.chen.wechatrevoketipzh",
+   "name": "微信防撤回提示 汉化版",
+   "version": "1.1.1",
+   "author": "QQ127（Chen整理）",
+   "description": "独立插件：对方撤回消息时保留原消息，并在聊天里插入一条居中提示，格式如“张三 在 14:23:05 撤回了：原消息内容”；提示文字颜色可设置。（同类「微信防撤回」5 选 1，勿同时启用）基于原版 1.1.1 同步，功能不变（未装机验证）。",
+   "section": "应用增强 · 微信",
+   "app": "com.tencent.xin",
+   "file": "packages/com.chen.wechatrevoketipzh-1.1.1.json",
+   "sha256": "2a1a9f4ce8ca45b75a2a4f2211d4516519da905a10fe7f5bb58cbf81197249cc",
+   "icon": "icons/com.chen.wechatrevoketipzh.png"
+  },
+  {
+   "id": "com.chen.wechatmsgtimezh",
+   "name": "微信消息时间 汉化版",
+   "version": "1.2.2",
+   "author": "QQ127（Chen整理）",
+   "description": "在微信聊天中每条消息的头像下方或上方显示发送时间，格式为 HH:MM:SS（时:分:秒）。基于原版 1.2.2 同步，功能不变（未装机验证）。",
+   "section": "应用增强 · 微信",
+   "app": "com.tencent.xin",
+   "file": "packages/com.chen.wechatmsgtimezh-1.2.2.json",
+   "sha256": "f23775449a8eddc7ad339d9a354c8e5909107a041dce8fcf401747703cccc9ae",
+   "icon": "icons/com.chen.wechatmsgtimezh.png"
+  },
+  {
+   "id": "com.chen.ersatzsettingszh",
+   "name": "设置 App 文字替换 汉化版",
+   "version": "1.0",
+   "author": "Skitty, ported for jinsb、ezvxxx · 007over汉化（Chen整理）",
+   "description": "替换「设置」App 内的任意文字：菜单标题、页面名称等。填入原文与替换文，标签即显示新文字。在 Apps 标签页选「设置」注入，关闭 App 后失效。基于原版 1.0 汉化，功能不变（未装机验证）。",
+   "section": "应用增强 · 其他应用",
+   "app": "com.apple.Preferences",
+   "file": "packages/com.chen.ersatzsettingszh-1.0.json",
+   "sha256": "24e3e831fe67cb1d65f57cfe15133eef8de470928a9e85165b4a9617f04d2b05",
+   "icon": "icons/com.chen.ersatzsettingszh.png"
   }
  ]
 }
