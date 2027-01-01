@@ -56,6 +56,16 @@
       "section": "主屏幕",
       "file": "packages/com.chen.appdatazh-1.1.1.json",
       "sha256": "4d6ae618de600da52457f5b74da97e78ea0f108683e5eb09b7cfdba3cf0a678e"
+    },
+    {
+      "id": "com.chen.appdatazh2",
+      "name": "AppData 汉化版·液态玻璃",
+      "version": "1.2.8",
+      "author": "ZYN（汉化：Chen）",
+      "description": "长按任意应用图标点「AppData」，或在图标上上滑/下滑，打开 iOS 27 液态玻璃完整面板：角标/自定义角标、清缓存、清数据、重置定位权限、卸载保留数据/真卸载、更多信息、容器与群组，另补隐藏图标、拦截打开/卸载、验证锁、保持唤醒、静音通知、自动清理、打开文档、自定义图标名称、运行指示点等，全部在面板内操作、状态自动保存；拦截更新/降级等 JS 做不到的已在面板标注。基于 ZYN 原版汉化并补齐功能（未装机验证）。",
+      "section": "实用工具",
+      "file": "packages/com.chen.appdatazh2-1.2.8.json",
+      "sha256": "cc447a09ccfe42aedc349063830e5ce886e71df896d27c8a5c41982e3a516983"
     }
   ]
 }
