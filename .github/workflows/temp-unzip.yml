@@ -1,0 +1,35 @@
+name: temp-unzip
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip and update source
+        run: |
+          set -eux
+          rm -rf /tmp/src && mkdir -p /tmp/src
+          unzip -q chen-source-upload.zip -d /tmp/src
+          SRC=/tmp/src
+          if [ ! -f "$SRC/repo.json" ]; then SRC=$(dirname "$(find /tmp/src -name repo.json -print -quit)"); fi
+          echo "SRC=$SRC"
+          ls -la "$SRC"
+          test -f "$SRC/repo.json"
+          test -d "$SRC/packages"
+          test -d "$SRC/icons"
+          python3 -c "import json,sys; d=json.load(open(sys.argv[1])); print('packages count', len(d['packages'])); assert len(d['packages'])==403" "$SRC/repo.json"
+          rm -rf packages icons
+          cp "$SRC/repo.json" repo.json
+          cp -a "$SRC/packages" packages
+          cp -a "$SRC/icons" icons
+          python3 -c "import json; d=json.load(open('repo.json')); print('verified packages count', len(d['packages'])); assert len(d['packages'])==403"
+          rm -f chen-source-upload.zip .github/workflows/temp-unzip.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Update Chen plugin source"
+          git push origin HEAD:main
