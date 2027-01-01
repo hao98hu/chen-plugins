@@ -1,0 +1,30 @@
+{
+ "id": "com.chen.classicfolders3zh",
+ "name": "经典文件夹 3 汉化版",
+ "version": "1.0",
+ "author": "jbjfnb666 · 007over汉化（Chen整理）",
+ "description": "在文件夹图标后显示浅色圆角面板，并隐藏原生文件夹背景。（同类「文件夹样式」10 选 1，勿同时启用）。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "经典文件夹面板",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "opacity",
+   "title": "面板不透明度",
+   "kind": "slider",
+   "default": 0.88,
+   "min": 0.3,
+   "max": 1.0,
+   "step": 0.02
+  },
+  {
+   "kind": "note",
+   "title": "原生 ClassicFolders 3 lite 的脚本移植版（Cypwn xyz.cypwn.classicfolders3）。"
+  }
+ ],
+ "script": "// 经典文件夹 3 汉化版（基于 jbjfnb666 · 007over汉化 原版 1.0，仅翻译界面文字，功能不变；未装机验证）\n\nconst TAG = 0x434C4633;\nfunction subs(v) { try { return v.call(\"subviews\") || []; } catch (e) { return []; } }\nhook(\"SBFolderView\", \"layoutSubviews\", (self, orig) => {\n  orig();\n  if (!pref(\"enabled\")) return;\n  try {\n    const b = self.call(\"bounds\"); if (!b || b.length < 4) return;\n    let panel = null; for (const sv of subs(self)) if (Number(sv.call(\"tag\")) === TAG) { panel = sv; break; }\n    if (!panel) {\n      const U = cls(\"UIView\"); if (!U) return;\n      panel = U.call(\"alloc\").call(\"init\"); panel.call(\"setTag:\", TAG); panel.call(\"setUserInteractionEnabled:\", false); self.call(\"insertSubview:atIndex:\", panel, 0);\n      const l = panel.call(\"layer\"); l.call(\"setCornerRadius:\", 28); try { if (panel.call(\"layer\").call(\"respondsToSelector:\", \"setCornerCurve:\")) l.call(\"setCornerCurve:\", \"continuous\"); } catch (e) { } l.call(\"setMasksToBounds:\", true);\n    }\n    let op = Number(pref(\"opacity\")); if (!(op > 0 && op <= 1)) op = 0.88;\n    panel.call(\"setFrame:\", [8, 70, b[2] - 16, b[3] - 130]);\n    panel.call(\"setBackgroundColor:\", cls(\"UIColor\").call(\"colorWithWhite:alpha:\", 0.93, op));\n  } catch (e) { log(\"panel: \" + e); }\n});\nhook(\"SBFolderBackgroundView\", \"setHidden:\", (self, orig, h) => orig(pref(\"enabled\") ? true : h));\nlog(\"started\");\n"
+}

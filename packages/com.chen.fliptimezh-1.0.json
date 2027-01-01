@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.fliptimezh",
+ "name": "时钟翻转 汉化版",
+ "version": "1.0",
+ "author": "lxreeeeeeeeenz · 007over汉化（Chen整理）",
+ "description": "将时钟文字旋转 180 度倒着显示。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "状态栏与灵动岛",
+ "prefs": [],
+ "script": "// 时钟翻转 汉化版（基于 lxreeeeeeeeenz · 007over汉化 原版 1.0，仅翻译界面文字，功能不变；未装机验证）\nvar flip = [-1, 0, 0, -1, 0, 0];\nvar identity = [1, 0, 0, 1, 0, 0];\n\nfunction apply() {\n    var clocks = views(\"_UIStatusBarStringView\");\n    for (var i = 0; i < clocks.length; i++)\n        clocks[i].setTransform_(flip);\n}\n\napply();\nevery(3, apply);\n\nonSwitch(function(on) {\n    if (!on) {\n        var clocks = views(\"_UIStatusBarStringView\");\n        for (var i = 0; i < clocks.length; i++)\n            clocks[i].setTransform_(identity);\n    }\n});"
+}

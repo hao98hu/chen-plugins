@@ -1,0 +1,35 @@
+{
+ "id": "com.chen.ghostbarzh",
+ "name": "状态栏元素隐藏 汉化版",
+ "version": "1.0",
+ "author": "lxreeeeeeeeenz · 007over汉化（Chen整理）",
+ "description": "选择性隐藏状态栏中的单个元素。（同类「状态栏元素隐藏」8 选 1，勿同时启用）。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "状态栏与灵动岛",
+ "prefs": [
+  {
+   "key": "hideWifi",
+   "title": "隐藏 WiFi",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideSignal",
+   "title": "隐藏信号",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideBattery",
+   "title": "隐藏电池",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideClock",
+   "title": "隐藏时钟",
+   "kind": "switch",
+   "default": false
+  }
+ ],
+ "script": "// 状态栏元素隐藏 汉化版（基于 lxreeeeeeeeenz · 007over汉化 原版 1.0，仅翻译界面文字，功能不变；未装机验证）\nfunction apply() {\n    var map = [\n        { key: \"hideWifi\",    cls: \"_UIStatusBarWifiSignalView\" },\n        { key: \"hideSignal\",  cls: \"_UIStatusBarCellularSignalView\" },\n        { key: \"hideBattery\", cls: \"_UIBatteryView\" },\n        { key: \"hideBattery\", cls: \"STUIStatusBarStaticBatteryView\" },\n        { key: \"hideClock\",   cls: \"_UIStatusBarStringView\" }\n    ];\n    for (var m = 0; m < map.length; m++) {\n        var hide = pref(map[m].key);\n        var vs = views(map[m].cls);\n        for (var i = 0; i < vs.length; i++)\n            vs[i].setAlpha_(hide ? 0 : 1);\n    }\n}\n\napply();\nevery(3, apply);\nonPrefs(apply);\n\nonSwitch(function(on) {\n    if (!on) {\n        var types = [\"_UIStatusBarWifiSignalView\", \"_UIStatusBarCellularSignalView\",\n                     \"_UIBatteryView\", \"STUIStatusBarStaticBatteryView\",\n                     \"_UIStatusBarStringView\"];\n        for (var t = 0; t < types.length; t++) {\n            var vs = views(types[t]);\n            for (var i = 0; i < vs.length; i++) vs[i].setAlpha_(1.0);\n        }\n    }\n});"
+}

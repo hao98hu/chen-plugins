@@ -1,0 +1,24 @@
+{
+ "id": "com.chen.labelfadezh2",
+ "name": "图标名称淡化（007over 版） 汉化版",
+ "version": "1.0",
+ "author": "34306 · 007over汉化（Chen整理）",
+ "description": "淡化或隐藏主屏幕图标下方的名称。（同类「图标名称显隐」5 选 1，勿同时启用）。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "key": "opacity",
+   "title": "名称不透明度（%）",
+   "kind": "slider",
+   "default": 0,
+   "min": 0,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "kind": "note",
+   "title": "0 为完全隐藏名称。"
+  }
+ ],
+ "script": "// 图标名称淡化（007over 版） 汉化版（基于 34306 · 007over汉化 原版 1.0，仅翻译界面文字，功能不变；未装机验证）\n// LabelFade - every label opacity SpringBoard sets is scaled by the setting.\nhook(\"SBIconView\", \"setIconLabelAlpha:\", (self, orig, alpha) => {\n  orig(alpha * Number(pref(\"opacity\")) / 100);\n});\n// The icons that are on screen already: set their opacity again (it passes through the hook above; with the\n// tweak switched off the hook passes the value on unchanged, so this also puts the labels back).\nfunction refresh() { for (const icon of views(\"SBIconView\")) icon.setIconLabelAlpha_(1); }\nrefresh();\nonPrefs(refresh);\nonSwitch(refresh);\n"
+}

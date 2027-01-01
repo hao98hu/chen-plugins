@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.nopagedotszh",
+ "name": "隐藏页面圆点 汉化版",
+ "version": "1.0",
+ "author": "34306 · 007over汉化（Chen整理）",
+ "description": "隐藏主屏幕底部的页面指示圆点。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [],
+ "script": "// 隐藏页面圆点 汉化版（基于 34306 · 007over汉化 原版 1.0，仅翻译界面文字，功能不变；未装机验证）\n// NoPageDots\nfunction apply(hide) {\n  for (const dots of views(\"SBIconListPageControl\")) {\n    whenGone(dots, \"setHidden:\", 0);\n    if (dots.isHidden() !== hide) dots.setHidden_(hide);\n  }\n}\nlet on = true;\napply(on);\nonSwitch(state => { on = state; apply(on); });\nevery(5, () => apply(on));\n"
+}

@@ -1,0 +1,21 @@
+{
+ "id": "com.chen.exsto15zh",
+ "name": "大文件夹 汉化版",
+ "version": "1.0",
+ "author": "jbjfnb666 · 007over汉化（Chen整理）",
+ "description": "更宽敞的圆角文件夹，容纳 5×4 个应用图标。（同类「文件夹样式」10 选 1，勿同时启用）。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "Exsto 文件夹（5 x 4，圆角）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "原生 Exsto15 lite 的脚本移植版（Cypwn xyz.cypwn.exsto15）。"
+  }
+ ],
+ "script": "// 大文件夹 汉化版（基于 jbjfnb666 · 007over汉化 原版 1.0，仅翻译界面文字，功能不变；未装机验证）\n\nfunction responds(o, s) { if (!o) return false; try { return !!o.call(\"respondsToSelector:\", s); } catch (e) { return false; } }\nhook(\"SBIconListFlowLayout\", \"maximumIconCount\", (self, orig) => {\n  if (pref(\"enabled\")) { try { const cfg = self.call(\"layoutConfiguration\"); if (cfg && responds(cfg, \"isOldFolder\") && cfg.call(\"isOldFolder\")) return 20; } catch (e) { } }\n  return orig();\n});\nhook(\"SBFloatyFolderView\", \"cornerRadius\", (self, orig) => pref(\"enabled\") ? 34 : orig());\nlog(\"started\");\n"
+}

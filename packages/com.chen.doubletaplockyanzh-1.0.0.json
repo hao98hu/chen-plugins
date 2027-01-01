@@ -1,0 +1,23 @@
+{
+ "id": "com.chen.doubletaplockyanzh",
+ "name": "双击锁屏（Yan版） 汉化版",
+ "version": "1.0.0",
+ "author": "Yan · 007over汉化（Chen整理）",
+ "description": "⚠️注意 · 双击锁屏：主屏幕空白处双击锁屏，锁屏界面空白处双击息屏。双击图标、Dock、小组件、通知、按钮和密码键盘不会触发。适配 iOS 27.0.1。（同类「双击/敲击锁屏」6 选 1，勿同时启用）基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "效率与手势",
+ "prefs": [
+  {
+   "key": "home",
+   "title": "主屏幕双击锁屏",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "lock",
+   "title": "锁屏界面双击息屏",
+   "kind": "switch",
+   "default": true
+  }
+ ],
+ "script": "// 双击锁屏（Yan版） 汉化版（基于 Yan · 007over汉化 原版 1.0.0，仅翻译界面文字，功能不变；未装机验证）\n// DoubleTapLock - 主屏幕空白处双击锁屏 / 锁屏界面空白处双击息屏（适配 iOS 27.0.1）\n//\n// 做法（参考成熟的双击锁屏插件）：\n// - 在主屏幕根视图 SBRootFolderView 和锁屏根视图 CSCoverSheetView 上各挂一个双击手势，\n//   目标是 SpringBoard 自己的 _simulateLockButtonPress（等同按一下侧边键：主屏幕上锁屏，锁屏上息屏）。\n// - jinsb 脚本没法自定义手势 delegate 来过滤图标，所以改成：双击手势收到触摸时先看触摸落在\n//   什么视图上（图标 / Dock / 小组件 / 通知 / 控件 / 密码键盘就标记为忽略），真正触发锁屏时\n//   如果刚被标记忽略，就拦下这次模拟按键。\n// - 关闭插件会把手势摘掉；主屏幕和锁屏两个开关分别控制。\n\nlet on = true;\nlet suppressUntil = 0;\nconst MARK = \"yan.doubletaplock\";\n\nfunction now() { return Date.now() / 1000; }\n\n// 这次触摸是不是落在不该触发锁屏的东西上\nfunction shouldIgnore(touchView) {\n  for (let v = touchView; v; v = v.superview()) {\n    const name = String(v.class());\n    if (name === \"SBRootFolderView\" || name === \"CSCoverSheetView\") return false;\n    try { if (v.isKindOfClass_(cls(\"UIControl\"))) return true; } catch (e) {}\n    if (name.indexOf(\"IconView\") >= 0 ||      // 图标 / 文件夹\n        name.indexOf(\"Dock\") >= 0 ||          // Dock\n        name.indexOf(\"Widget\") >= 0 ||        // 小组件\n        name.indexOf(\"Notification\") >= 0 ||  // 通知\n        name.indexOf(\"Passcode\") >= 0 ||      // 密码键盘\n        name.indexOf(\"NumberPad\") >= 0 ||\n        name.indexOf(\"Keypad\") >= 0 ||\n        name.indexOf(\"MediaControls\") >= 0 || // 锁屏音乐控制\n        name.indexOf(\"QuickAction\") >= 0)     // 手电筒 / 相机按钮\n      return true;\n  }\n  return false;\n}\n\n// 双击手势收到触摸：先判断落点\nhook(\"UIGestureRecognizer\", \"touchesBegan:withEvent:\", (self, orig, touches, event) => {\n  try {\n    if (on && String(self.class()) === \"UITapGestureRecognizer\" &&\n        self.numberOfTapsRequired() === 2) {\n      const view = self.view();\n      const rootName = view ? String(view.class()) : \"\";\n      if (rootName === \"SBRootFolderView\" || rootName === \"CSCoverSheetView\") {\n        const touch = touches.anyObject();\n        if (touch && shouldIgnore(touch.view())) suppressUntil = now() + 0.8;\n      }\n    }\n  } catch (e) {}\n  orig(touches, event);\n});\n\n// 真正触发时拦下被标记的双击（只拦模拟按键，实体侧边键不受影响）\nhook(\"SpringBoard\", \"_simulateLockButtonPress\", (self, orig) => {\n  if (on && now() < suppressUntil) { suppressUntil = 0; return; }\n  orig();\n});\n\nfunction makeRecognizer() {\n  const app = cls(\"SpringBoard\").sharedApplication();\n  const gr = cls(\"UITapGestureRecognizer\").alloc().initWithTarget_action_(app, \"_simulateLockButtonPress\");\n  gr.setNumberOfTapsRequired_(2);\n  gr.setCancelsTouchesInView_(false);\n  gr.setDelaysTouchesBegan_(false);\n  try { gr.setName_(MARK); } catch (e) {}\n  return gr;\n}\n\nfunction ourRecognizer(view) {\n  const list = view.gestureRecognizers();\n  if (!list) return null;\n  for (const gr of list) {\n    try { if (String(gr.name()) === MARK) return gr; } catch (e) {}\n  }\n  return null;\n}\n\nfunction install(view, enabled) {\n  let gr = ourRecognizer(view);\n  if (!gr) { gr = makeRecognizer(); view.addGestureRecognizer_(gr); }\n  gr.setEnabled_(!!(on && enabled));\n}\n\nfunction uninstall(view) {\n  const gr = ourRecognizer(view);\n  if (gr) view.removeGestureRecognizer_(gr);\n}\n\nfunction apply() {\n  for (const v of views(\"SBRootFolderView\")) on ? install(v, pref(\"home\")) : uninstall(v);\n  for (const v of views(\"CSCoverSheetView\")) on ? install(v, pref(\"lock\")) : uninstall(v);\n}\n\napply();\nonPrefs(apply);\nonSwitch(state => { on = state; apply(); });\nevery(5, apply);   // 根视图后来才出现（解锁、旋转、另一块屏幕）也补上\n"
+}

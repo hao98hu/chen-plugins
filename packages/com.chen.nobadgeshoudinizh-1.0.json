@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.nobadgeshoudinizh",
+ "name": "隐藏角标（Houdini27 版） 汉化版",
+ "version": "1.0",
+ "author": "Houdini27 · 007over汉化（Chen整理）",
+ "description": "⚠️实验性 · 隐藏主屏幕与 Dock 图标上的红色通知角标。（同类「隐藏角标」4 选 1，勿同时启用）。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [],
+ "script": "// 隐藏角标（Houdini27 版） 汉化版（基于 Houdini27 · 007over汉化 原版 1.0，仅翻译界面文字，功能不变；未装机验证）\n// NoBadges - hide SBIconBadgeView on every Home Screen and Dock icon.\nlet on = true;\n\nfunction apply(hide) {\n  for (const badge of views(\"SBIconBadgeView\")) {\n    whenGone(badge, \"setHidden:\", 0);\n    if (badge.isHidden() !== hide) badge.setHidden_(hide);\n  }\n}\n\napply(true);\nonPrefs(() => apply(on));\nonSwitch(state => { on = state; apply(on); });\nevery(1.5, () => apply(on));\n"
+}

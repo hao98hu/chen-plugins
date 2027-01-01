@@ -1,0 +1,23 @@
+{
+ "id": "com.chen.chunqingzh",
+ "name": "微信消息防撤回 汉化版",
+ "version": "1.0",
+ "author": "jinsb 移植（原作 cpdd18 / 纯情の助手）（汉化：Chen）",
+ "description": "在微信里拦截撤回消息：对方撤回的消息仍保留在聊天中。基于纯情の助手 2.0 的防撤回实现做简化移植。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "应用",
+ "app": "com.tencent.xin",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "消息防撤回",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "note",
+   "kind": "note",
+   "title": "用法：在 jinsb 的「应用」标签里选择「微信」并点「注入」，之后在微信里生效；微信被关闭后需要重新注入。开启后，对方撤回的消息会继续留在聊天里（自己撤回的消息也保留）。本移植只保留原消息，没有实现原版的“对方撤回了一条消息，已保留：内容”提示、点击提示定位原消息和撤回历史记录。如果无效，请把 日志 开头的日志发给作者。"
+  }
+ ],
+ "script": "// 微信消息防撤回 汉化版（基于 jinsb 移植（原作 cpdd18 / 纯情の助手） 原版 1.0，仅翻译界面文字，功能不变；未装机验证）\n// 微信消息防撤回 for jinsb —— 移植自 cpdd18/chunqing-ios「纯情の助手 2.0」的防撤回实现。\n//\n// 这个插件运行在微信进程里（package.json 的 \"app\" 为 com.tencent.xin）。\n// 原版的撤回拦截有两个入口：\n//   1. MessageRevokeMgr / CMessageMgr 的 onRevokeMsg:（撤回动作）\n//   2. CMessageMgr 的 AsyncOnAddMsg:MsgWrap:（type 10002 的撤回系统消息）\n// 原版在确认是“对方消息被撤回”后不调用原方法，并插入一条“已保留”提示；这里做了核心部分：\n// 开启时直接吞掉这两个入口，不调用原方法，原消息就不会被删除或替换。\n// 没有移植的部分：插入“对方撤回了一条消息，已保留：内容”的提示、点击提示定位原消息、撤回历史记录。\n// 注意：目前所有撤回都会被保留，包括自己撤回的消息。\n\nconst state = { enabled: true };\n\nfunction flag(key, def) {\n  const v = pref(key);\n  if (v === undefined || v === null) return !!def;\n  return !(v === 0 || v === false || v === \"0\" || v === \"false\");\n}\n\nfunction readCfg() {\n  state.enabled = flag(\"enabled\", true);\n}\n\nfunction str(v) {\n  if (v === undefined || v === null) return \"\";\n  try { return String(v); } catch (e) { return \"\"; }\n}\n\n// 取日志用的 session / newmsgid：撤回参数可能是消息对象（m_nsContent），也可能是 XML 字符串。\nfunction tagOf(xml, name) {\n  const m = xml.match(new RegExp(\"<\" + name + \">([\\\\s\\\\S]*?)</\" + name + \">\"));\n  if (!m) return \"\";\n  return m[1].replace(/^<!\\[CDATA\\[/, \"\").replace(/\\]\\]>$/, \"\").trim();\n}\n\nfunction contentOf(arg) {\n  if (typeof arg === \"string\") return arg;\n  let c = null;\n  try { c = arg.m_nsContent(); } catch (e) {}\n  if (!c) { try { c = arg.valueForKey_(\"m_nsContent\"); } catch (e) {} }\n  if (!c) return \"\";\n  try { return typeof c === \"string\" ? c : String(c); } catch (e) { return \"\"; }\n}\n\nfunction revokeInfo(arg) {\n  const xml = contentOf(arg);\n  const out = { session: \"\", id: \"\", from: \"\", text: xml };\n  if (!xml) return out;\n  out.session = tagOf(xml, \"session\");\n  out.id = tagOf(xml, \"newmsgid\");\n  try { out.from = str(arg.m_nsFromUsr()); } catch (e) {}\n  return out;\n}\n\n// 返回 true 表示吞掉这次撤回（不调用原方法）。\nfunction block(tag, arg) {\n  if (!state.enabled) return false;\n  const info = revokeInfo(arg);\n  log(\"已拦截撤回[\" + tag + \"]\" +\n      (info.session ? \" session=\" + info.session : \"\") +\n      (info.id ? \" id=\" + info.id : \"\") +\n      (info.from ? \" from=\" + info.from : \"\") +\n      (info.text ? \" 长度=\" + info.text.length : \"\"));\n  return true;\n}\n\nfunction msgType(wrap) {\n  try {\n    const t = wrap.m_uiMessageType();\n    if (t === undefined || t === null) return 0;\n    return Number(t) || 0;\n  } catch (e) {\n    return 0;\n  }\n}\n\nfunction install() {\n  readCfg();\n\n  // 撤回动作入口：两个类在不同微信版本里都出现过，能钩上的就装上。\n  let a = false, b = false, c = false;\n  try {\n    a = hook(\"MessageRevokeMgr\", \"onRevokeMsg:\", (self, orig, arg) => {\n      if (block(\"MessageRevokeMgr\", arg)) return;\n      return orig(arg);\n    });\n  } catch (e) { log(\"钩子 MessageRevokeMgr.onRevokeMsg: 失败 \" + e); }\n\n  try {\n    b = hook(\"CMessageMgr\", \"onRevokeMsg:\", (self, orig, arg) => {\n      if (block(\"CMessageMgr\", arg)) return;\n      return orig(arg);\n    });\n  } catch (e) { log(\"钩子 CMessageMgr.onRevokeMsg: 失败 \" + e); }\n\n  // 撤回系统消息入口：只吞 type 10002，其它消息原样交给微信。\n  try {\n    c = hook(\"CMessageMgr\", \"AsyncOnAddMsg:MsgWrap:\", (self, orig, session, wrap) => {\n      if (state.enabled && msgType(wrap) === 10002 && block(\"AsyncOnAddMsg\", wrap)) return;\n      return orig(session, wrap);\n    });\n  } catch (e) { log(\"钩子 CMessageMgr.AsyncOnAddMsg:MsgWrap: 失败 \" + e); }\n\n  log(\"消息防撤回启动：开关=\" + state.enabled +\n      \" 钩子[MessageRevokeMgr.onRevokeMsg=\" + a +\n      \", CMessageMgr.onRevokeMsg=\" + b +\n      \", CMessageMgr.AsyncOnAddMsg=\" + c + \"]\");\n}\n\nonPrefs(() => {\n  readCfg();\n  log(\"消息防撤回：设置变化 开关=\" + state.enabled);\n});\n\ninstall();\n"
+}

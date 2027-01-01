@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.nonewdotszh",
+ "name": "隐藏新应用蓝点 汉化版",
+ "version": "1.0",
+ "author": "Houdini27 · 007over汉化（Chen整理）",
+ "description": "⚠️实验性 · 隐藏应用名称旁「新安装/最近更新」的蓝色圆点。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [],
+ "script": "// 隐藏新应用蓝点 汉化版（基于 Houdini27 · 007over汉化 原版 1.0，仅翻译界面文字，功能不变；未装机验证）\n// NoNewAppDots - clear existing new/updated markers and keep their getters false.\nconst newly = always(\"SBApplication\", \"_isNewlyInstalled\", 0);\nconst updated = always(\"SBApplication\", \"_isRecentlyUpdated\", 0);\nlet on = true;\n\nfunction clearExisting() {\n  try {\n    const ctrl = cls(\"SBApplicationController\");\n    const center = ctrl && ctrl.sharedInstance();\n    const apps = center && center.allApplications();\n    if (apps) {\n      for (let i = 0; i < apps.length; i++) {\n        const app = apps[i];\n        try { if (app.respondsToSelector_(\"_setNewlyInstalled:\")) app._setNewlyInstalled_(false); } catch (e) {}\n        try { if (app.respondsToSelector_(\"_setRecentlyUpdated:\")) app._setRecentlyUpdated_(false); } catch (e) {}\n      }\n    }\n  } catch (e) { log(\"clear apps: \" + e); }\n  for (const icon of views(\"SBIconView\")) {\n    try { if (icon.respondsToSelector_(\"_updateLabelAccessoryView\")) icon._updateLabelAccessoryView(); } catch (e) {}\n  }\n}\n\nfunction apply(state) {\n  on = state;\n  newly(state);\n  updated(state);\n  if (state) clearExisting();\n}\n\napply(true);\nonPrefs(() => apply(on));\nonSwitch(state => apply(state));\n"
+}

@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.nodockbackgroundzh",
+ "name": "程序坞去底 汉化版",
+ "version": "1.0.0",
+ "author": "Jond_ie · 007over汉化（Chen整理）",
+ "description": "去掉程序坞图标背后的玻璃底板。可与 Floating Dock 悬浮程序坞配合使用。（同类「Dock 背景透明」8 选 1，勿同时启用）。基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "程序坞与多任务",
+ "prefs": [],
+ "script": "// 程序坞去底 汉化版（基于 Jond_ie · 007over汉化 原版 1.0.0，仅翻译界面文字，功能不变；未装机验证）\n// No Dock Background for jinsb, iOS 27: the dock's icons without the glass behind them.\n//\n// The icons are inside the glass view, so hiding that view would hide them too. The glass is taken off it instead.\nconst VERSION = \"1.0.0-zh1\";\nlet on = true, dock = null;\nconst clear = view => { const glass = view.backgroundView(); if (glass && glass.sbh_hasGlass()) glass.sbh_removeGlass(); };\nfunction safely(fn) { try { fn(); } catch (e) { log(\"No Dock Background:\", String(e)); } }\n// iOS puts the glass on when it makes a dock, also the ones for its animations, and again for dark mode and icon tints\nconst again = (self, orig) => { orig(); if (on) safely(() => clear(self)); };\nhook(\"SBDockView\", \"_applyGlass\", again);\nhook(\"SBDockView\", \"_updateBackgroundUserInterfaceStyle\", again);\nonSwitch(value => { on = !!value; if (dock) safely(() => on ? clear(dock) : dock._applyGlass()); });\nafter(1, () => safely(() => {\n  dock = cls(\"SBIconController\").sharedInstance().iconManager().rootFolderController().rootFolderView().dockView();\n  whenGone(dock, \"_applyGlass\", 0);\n  if (on) clear(dock);\n  log(\"No Dock Background\", VERSION, \"ready\");\n}));\n"
+}

@@ -1,0 +1,33 @@
+{
+ "id": "com.chen.carriertextiosjszh",
+ "name": "运营商文字 汉化版",
+ "version": "1.2",
+ "author": "iosjs · 007over汉化（Chen整理）",
+ "description": "把状态栏运营商文字换成你自己写的字，设置里随时改。（同类「运营商文字」3 选 1，勿同时启用）。基于原版 1.2 汉化，功能不变（未装机验证）。",
+ "section": "状态栏与灵动岛",
+ "prefs": [
+  {
+   "kind": "note",
+   "title": "✏️ 在下面输入你想显示的文字"
+  },
+  {
+   "key": "carrier",
+   "title": "显示文字",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "kind": "note",
+   "title": "留空 = 不修改，恢复运营商原名。"
+  },
+  {
+   "kind": "note",
+   "title": "改完后划掉 jinsb 重新注入生效。"
+  },
+  {
+   "kind": "note",
+   "title": "— iosjs源 · 作者 iosjs"
+  }
+ ],
+ "script": "// 运营商文字 汉化版（基于 iosjs 原版 1.2，仅翻译界面文字，功能不变；未装机验证）\n// CarrierText v1.1 - 类名按真机日志修正为 STUIStatusBarStringView\nconst CARRIERS = [\"中国联通\", \"China Unicom\", \"中国移动\", \"China Mobile\", \"中国电信\", \"China Telecom\"];\nfunction wanted() { const t = pref(\"carrier\"); return t ? String(t) : \"\"; }\nhook(\"STUIStatusBarStringView\", \"setText:\", (self, orig, text) => {\n  const t = wanted();\n  if (t && CARRIERS.includes(String(text))) orig(t);\n  else orig(text);\n});\nfunction refresh() {\n  const t = wanted();\n  if (!t) return;\n  for (const v of views(\"STUIStatusBarStringView\")) {\n    try { if (CARRIERS.includes(String(v.text()))) v.setText_(t); } catch (e) {}\n  }\n}\nrefresh();\nonPrefs(refresh);\nevery(5, refresh);\n"
+}

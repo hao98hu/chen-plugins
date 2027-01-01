@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.nobadgesmingzizh",
+ "name": "隐藏角标（mingzi 版） 汉化版",
+ "version": "1.0",
+ "author": "mingzi、mingzi88066 · 007over汉化（Chen整理）",
+ "description": "隐藏 App 图标、文件夹和 Dock 的角标，通知本身不受影响。（同类「隐藏角标」4 选 1，勿同时启用）。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [],
+ "script": "// 隐藏角标（mingzi 版） 汉化版（基于 mingzi、mingzi88066 · 007over汉化 原版 1.0，仅翻译界面文字，功能不变；未装机验证）\n// NoBadges - hides the badges on app icons.\n// SpringBoard shows a badge by setting the alpha of its SBIconBadgeView to 1. The two hooks answer 0 instead of 1\n// for that value and leave every other alpha (animations, fading out) alone.\n\nhook(\"SBIconBadgeView\", \"setAlpha:\", (self, orig, alpha) => {\n  orig(alpha === 1 ? 0 : alpha);\n});\nhook(\"SBIconBadgeView\", \"alpha\", (self, orig) => {\n  const alpha = orig();\n  return alpha === 1 ? 0 : alpha;\n});\n\n// Badges that are on screen already. Setting alpha to 1 again passes through the hooks above; with the tweak\n// switched off they pass it on unchanged, so this also brings the badges back.\nfunction refresh() {\n  for (const badge of views(\"SBIconBadgeView\")) {\n    try { badge.setAlpha_(1); } catch (e) { log(\"badge not updated: \" + e); }\n  }\n}\nrefresh();\nonSwitch(refresh);\n"
+}
