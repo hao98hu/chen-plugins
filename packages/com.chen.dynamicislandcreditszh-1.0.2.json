@@ -1,0 +1,52 @@
+{
+  "id": "com.chen.dynamicislandcreditszh",
+  "name": "灵动岛图片出处 汉化版",
+  "version": "1.0.2",
+  "author": "Adnan · 007over汉化（Chen整理）",
+  "description": "灵动岛图片系列插件的作者、图片出处与测试人员说明，打开设置即可阅读；本身不改变任何显示。基于原版 1.0.2 汉化，功能不变（未装机验证）。",
+  "section": "状态栏与灵动岛",
+  "prefs": [
+    {
+      "default": true,
+      "key": "showCredits",
+      "kind": "switch",
+      "title": "出处见下"
+    },
+    {
+      "key": "note0",
+      "kind": "note",
+      "title": "灵动岛图片系列插件作者：Adnan (adnan120hz)。"
+    },
+    {
+      "key": "note1",
+      "kind": "note",
+      "title": "通知毛玻璃 Beta 测试：xFestival。"
+    },
+    {
+      "key": "note2",
+      "kind": "note",
+      "title": "火影忍者图片出处：https://share.google/lBSzq1CBAxlK7s8Hn"
+    },
+    {
+      "key": "note3",
+      "kind": "note",
+      "title": "Upin Ipin 图片出处：https://share.google/Z68IYaPVyNIRoVR9j"
+    },
+    {
+      "key": "note4",
+      "kind": "note",
+      "title": "其他图片为本源专属生成。"
+    },
+    {
+      "key": "note5",
+      "kind": "note",
+      "title": "机制学习自 LSNguyen 的仓库（仅学习，未复制代码）：https://github.com/nguyenls3005-cell/repo"
+    },
+    {
+      "key": "note6",
+      "kind": "note",
+      "title": "LSNguyen 的 jinsb 源：https://raw.githubusercontent.com/nguyenls3005-cell/repo/main/public/"
+    }
+  ],
+  "script": "// Dynamic Island Credits 1.0.2 by Adnan (adnan120hz). Info only, changes nothing.\nlog(\"Dynamic Island Credits: info only\");\n"
+}
