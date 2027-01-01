@@ -4935,12 +4935,12 @@
     {
       "id": "com.chen.cameracontrolzh",
       "name": "相机键菜单 汉化版",
-      "version": "1.2",
-      "author": "John Herry · 007over汉化（Chen整理）",
-      "description": "轻触相机控制键打开菜单，滑动浏览，轻触两次打开所选应用；可自定义菜单项、位置、灵敏度、自动关闭、方向与循环。（同类「相机键动作」勿同时启用）。基于原版 1.2 汉化，功能不变（未装机验证）。",
+      "version": "1.5",
+      "author": "John Herry（汉化：Chen）",
+      "description": "轻触相机控制键打开菜单，滑动浏览，轻触两次打开所选应用；可为轻触 1 / 2 / 3 次分别指定动作（打开菜单、手电筒、静音模式、打开相机、截屏、锁定设备、打开所选应用），菜单 3 个位置可填应用名或 Bundle ID，滚动循环常开。（同类「相机键动作」勿同时启用）基于 John Herry 原版 1.5 汉化，功能不变（未装机验证）。",
       "section": "效率与手势",
-      "file": "packages/com.chen.cameracontrolzh-1.2.json",
-      "sha256": "391faf752691da7c7fd2317e2ed73fcf7a7ff8908e8724c28b8c09942772da56",
+      "file": "packages/com.chen.cameracontrolzh-1.5.json",
+      "sha256": "28389e288add43135973665161c6743a06c95897d7f9b64cdb3e3ec8a623c0e0",
       "icon": "icons/com.chen.cameracontrolzh.png"
     },
     {
