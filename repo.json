@@ -17,13 +17,13 @@
   {
    "id": "com.chen.floatingwindow",
    "name": "悬浮小窗",
-   "version": "0.1",
+   "version": "0.2",
    "author": "Chen（基于 c1d3r、Jond_ie，GPL-3.0）",
-   "description": "系统级悬浮小窗（最小版·防注销）：屏幕边缘把手点按/横拖拉出第二个 App 悬浮在当前应用上方，迷你/小/中/大/全屏五档尺寸，长按把手从最近应用或收藏选 App，拖到中央全屏打开；完整设置面板，固定应用/把手位置/尺寸/左右手状态自动保存。勿与 PullOver Pro 汉化版、悬浮聊天同时启用（未装机验证）。",
+   "description": "系统级悬浮小窗（防注销）：边缘小尾巴点按/横拖拉出第二个 App，无遮罩圆角小窗浮在当前应用上方；拖标题栏/边缘自由移动松手停留，捏合标题栏/边缘或拖左下/右下角缩放（最小约四分之一屏宽），实际大小位置自动保存；把小窗向左右边缘外推松手收起成小尾巴把手，点小尾巴按保存大小位置再拉出。迷你/小/中/大/全屏为尺寸预设，长按把手从最近应用或收藏选 App，拖到中央全屏打开；完整设置面板，状态自动保存。单窗。勿与 PullOver Pro 汉化版、悬浮聊天同时启用（未装机验证）。",
    "section": "悬浮窗",
    "only": "bar",
-   "file": "packages/com.chen.floatingwindow-0.1.json",
-   "sha256": "898dc68988eb8e6a64735f4040f7a640efadafa97af72e762cf96f7f3ba704bd",
+   "file": "packages/com.chen.floatingwindow-0.2.json",
+   "sha256": "a5b3aa1b52e5a32fdd85e2eb96165f1cd6fc92109dbb643f718988841d04b841",
    "icon": "icons/com.chen.floatingwindow.png"
   },
   {
