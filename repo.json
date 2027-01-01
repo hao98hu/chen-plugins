@@ -1,63 +1,8 @@
 {
  "name": "Chen插件源",
- "description": "微信增强等插件（未装机验证）。注意：微信通道中断时插件跑不了，需等通道恢复后再装/启用。",
+ "description": "汉化插件（未装机验证）。注意：微信通道中断时插件跑不了，需等通道恢复后再装/启用。",
  "icon": "icon.png",
  "packages": [
-  {
-   "id": "com.chen.wechatenhance",
-   "name": "微信增强",
-   "version": "1.1",
-   "author": "Chen",
-   "description": "微信增强：防撤回等+悬浮按钮（未装机验证）",
-   "section": "Apps",
-   "app": "com.tencent.xin",
-   "file": "packages/com.chen.wechatenhance-1.1.json",
-   "sha256": "b470cc88389ca8cedd8280e7b1075133f3d198837355f12b4deb8088961cc739"
-  },
-  {
-   "id": "com.chen.wcmoments",
-   "name": "双列朋友圈",
-   "version": "1.0",
-   "author": "Chen",
-   "description": "朋友圈双列排版（适配WCMoments 0.6.54，未装机验证）",
-   "section": "Apps",
-   "app": "com.tencent.xin",
-   "file": "packages/com.chen.wcmoments-1.0.json",
-   "sha256": "801684445c9fd8d6d341f9dd7fa36540e1211f170621f74dac4f0cfc2ff56459"
-  },
-  {
-   "id": "com.chen.fanselect",
-   "name": "扇形选择",
-   "version": "1.2",
-   "author": "Chen",
-   "description": "v1.2最小测试版：只打日志，不建窗不hook，验证注入本身（未装机验证）",
-   "section": "System",
-   "only": "bar",
-   "file": "packages/com.chen.fanselect-1.2.json",
-   "sha256": "e742a15399f2e3f4669feda4a09438199ae80a5fb46632be9e457004f3828865"
-  },
-  {
-   "id": "com.chen.appdatalite",
-   "name": "AppData",
-   "version": "4.0",
-   "author": "Chen",
-   "description": "AppData完整移植v4.0：注入即启用，上滑图标弹完整操作面板，所有功能面板内操作，不用逐一开开关（未装机验证）",
-   "section": "System",
-   "only": "bar",
-   "file": "packages/com.chen.appdatalite-4.0.json",
-   "sha256": "cba54b902bc013dac0a84ab5be82f0fbade4d516df8bba3d551603d526e7f82d"
-  },
-  {
-   "id": "com.chen.appdatazh",
-   "name": "AppData 汉化版",
-   "version": "1.1.1",
-   "author": "Jond_ie（汉化：Chen）",
-   "description": "长按应用图标或在图标上上滑，查看版本、文件夹和 Bundle ID，还可修改角标、清理缓存或跳转到应用设置。基于 Jond_ie 原版 1.1.1 汉化，灵感来自 Fouad Raheb 的 AppData（未装机验证）。",
-   "section": "主屏幕",
-   "file": "packages/com.chen.appdatazh-1.1.1.json",
-   "sha256": "4d6ae618de600da52457f5b74da97e78ea0f108683e5eb09b7cfdba3cf0a678e",
-   "icon": "icons/com.chen.appdatazh.png"
-  },
   {
    "id": "com.chen.appdatazh2",
    "name": "AppData 汉化版·液态玻璃",
