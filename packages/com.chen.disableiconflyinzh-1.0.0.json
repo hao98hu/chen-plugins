@@ -1,0 +1,10 @@
+{
+  "id": "com.chen.disableiconflyinzh",
+  "name": "禁用图标飞入动画 汉化版",
+  "version": "1.0.0",
+  "author": "Cyanide （jinsb 移植版）（汉化：Chen）",
+  "description": "从锁屏解锁后，跳过主屏幕图标的飞入弹跳动画。 基于 Cyanide （jinsb 移植版） 原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "SpringBoard",
+  "prefs": [],
+  "script": "// Disable Icon Fly-In - ported from Cyanide's darksword_tweaks.m.\n// Disables SBCoverSheetIconFlyInAnimator's prepare call and sets\n// disableIconFlyInAnimation: on SBCoverSheetPresentationManager when available.\n\nconst stopAnimator = always(\"SBCoverSheetIconFlyInAnimator\", \"prepareWithVelocity:forFlyIn:\", 0);\n\nfunction can(obj, sel) {\n  try { return !!(obj && obj.respondsToSelector_(sel)); } catch (e) { return false; }\n}\n\nfunction presentationManager() {\n  const c = cls(\"SBCoverSheetPresentationManager\");\n  if (!c) return null;\n  for (const sel of [\"sharedInstanceForMainDisplayIfExists\", \"sharedInstanceForMainDisplay\", \"sharedInstance\"]) {\n    try {\n      if (can(c, sel)) {\n        const mgr = c.call(sel);\n        if (mgr) return mgr;\n      }\n    } catch (e) {}\n  }\n  return null;\n}\n\nfunction apply(on) {\n  if (stopAnimator) stopAnimator(on);\n  let flagSet = false;\n  const mgr = presentationManager();\n  if (mgr && can(mgr, \"disableIconFlyInAnimation:\")) {\n    try {\n      if (on) whenGone(mgr, \"disableIconFlyInAnimation:\", 0);\n      mgr.call(\"disableIconFlyInAnimation:\", on ? true : false);\n      flagSet = true;\n    } catch (e) {\n      log(\"disableIconFlyInAnimation failed: \" + e);\n    }\n  }\n  log((on ? \"enabled\" : \"disabled\") + \" (flag=\" + flagSet + \", animator=\" + !!stopAnimator + \")\");\n}\n\napply(true);\nonSwitch(on => apply(on));\n"
+}
