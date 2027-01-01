@@ -4997,6 +4997,17 @@
       "file": "packages/com.chen.flurryzh-0.1.0.json",
       "sha256": "e72f6b28b82ce7ed15efae7f463e150bcc8c0cd595ec1dcda459649b0ccbb271",
       "icon": "icons/com.chen.flurryzh.png"
+    },
+    {
+      "id": "com.chen.iconislandzh",
+      "name": "图标岛 汉化版",
+      "version": "1.0.0",
+      "author": "Muse · 007over汉化（Chen整理）",
+      "description": "通知只用两个图标显示在灵动岛里，不带文字：黑色小条，左边一个图标，右边一个图标。左边是发消息的人头像（没有就用应用图标），右边是消息里的图片/表情（没有就用应用图标）。点一下打开这条通知。做法沿用 Notisland 的挂钩和画岛办法；可调图标大小、左图来源、图标形状、图标底色和停留时间。（与 Notisland 同为灵动岛通知，勿同时启用）基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+      "section": "状态栏与灵动岛",
+      "file": "packages/com.chen.iconislandzh-1.0.0.json",
+      "sha256": "663475d4fa38fc4cf548a2a11e561f24e323cc609da77955ccddaa1922cdc703",
+      "icon": "icons/com.chen.iconislandzh.png"
     }
   ]
 }
