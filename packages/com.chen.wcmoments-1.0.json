@@ -1,0 +1,36 @@
+{
+ "id": "com.chen.wcmoments",
+ "name": "双列朋友圈",
+ "version": "1.0",
+ "author": "Chen",
+ "description": "朋友圈双列排版（适配WCMoments 0.6.54，未装机验证）",
+ "section": "Apps",
+ "app": "com.tencent.xin",
+ "prefs": [
+  {
+   "key": "wcm_double",
+   "title": "双列朋友圈",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "wcm_gap",
+   "title": "列间距",
+   "kind": "slider",
+   "default": 8,
+   "min": 0,
+   "max": 24,
+   "step": 2
+  },
+  {
+   "key": "wcm_corner",
+   "title": "卡片圆角",
+   "kind": "slider",
+   "default": 12,
+   "min": 0,
+   "max": 24,
+   "step": 2
+  }
+ ],
+ "script": "// 双列朋友圈 v1.0（适配自 WCMoments 0.6.54 deb，静态提取）\n// 原包为 WKWebView 整页替换(single/double/album三模式)，JS插件API无法完全复刻，此为近似适配，未装机验证\nlog(\"wc moments double v1.0\");\nvar installed={};\nfunction on(c,s,fn){var k=c+\"|\"+s;if(installed[k])return;try{if(hook(c,s,fn))installed[k]=1;else log(\"hook miss\",c,s);}catch(e){log(\"hook fail\",c,s);}}\nfunction run(n,fn){try{fn();}catch(e){log(n,\"err\",String(e));}}\nvar seq=0;\n// 朋友圈页出现时记录并尝试双列排版候选cell\nrun(\"moments\",function(){\n  [\"WCCommentListViewController\",\"WCNewCommentListViewController\"].forEach(function(c){\n    on(c,\"viewDidAppear:\",function(self,orig){var r=orig();log(\"moments page\",c);return r;});\n  });\n  // 候选cell类：交替左右半宽缩放（近似双列，行高不重排，须装机看效果调）\n  [\"WCCommentListContentView\",\"WCCommentListContent\"].forEach(function(c){\n    on(c,\"layoutSubviews\",function(self,orig){\n      orig();\n      if(!pref(\"wcm_double\"))return;\n      try{\n        var f=self.frame(); if(!f||f[2]<200)return;\n        if(self.tag&&self.tag()===9528)return;\n        var left=(seq++%2===0);\n        var gap=Number(pref(\"wcm_gap\"))||8;\n        var w=(f[2]-gap*3)/2;\n        self.setFrame_([left?gap:gap*2+w,f[1],w,f[3]]);\n        if(self.setTag_)self.setTag_(9528);\n        if(self.layer&&pref(\"wcm_corner\")){try{self.layer().setCornerRadius_(Number(pref(\"wcm_corner\"))||12);self.layer().setMasksToBounds_(1);}catch(e){}}\n      }catch(e){}\n    });\n  });\n});\nfunction refresh(){seq=0;log(\"moments refresh\",pref(\"wcm_double\"));}\nrefresh();after(1,refresh);\ntry{onPrefs(refresh);}catch(e){}\nlog(\"wc moments double ready\");\n"
+}

@@ -1,0 +1,75 @@
+{
+ "id": "com.chen.wechatenhance",
+ "name": "微信增强",
+ "version": "1.1",
+ "author": "Chen",
+ "description": "微信增强：防撤回等+悬浮按钮（未装机验证）",
+ "section": "Apps",
+ "app": "com.tencent.xin",
+ "prefs": [
+  {
+   "key": "wx_revoke",
+   "title": "防撤回",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "wx_moments_ad",
+   "title": "朋友圈去广告",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "wx_hide_pat",
+   "title": "隐藏拍一拍",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "wx_no_update",
+   "title": "禁止更新提示",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "wx_voice_speed",
+   "title": "语音倍速",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "wx_voice_speedval",
+   "title": "语音倍速值",
+   "kind": "slider",
+   "default": 1.5,
+   "min": 0.5,
+   "max": 3,
+   "step": 0.25
+  },
+  {
+   "key": "wx_float",
+   "title": "悬浮按钮",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "wx_float_size",
+   "title": "悬浮按钮大小",
+   "kind": "slider",
+   "default": 52,
+   "min": 40,
+   "max": 72,
+   "step": 4
+  },
+  {
+   "key": "wx_float_alpha",
+   "title": "悬浮按钮透明度",
+   "kind": "slider",
+   "default": 0.9,
+   "min": 0.3,
+   "max": 1,
+   "step": 0.1
+  }
+ ],
+ "script": "// 微信增强 v1.1\n// 类名/方法名为候选 hook 点，未装机验证；失效只 log 不崩\nlog(\"wechat enhance v1.1\");\nvar installed = {};\nfunction on(c,s,fn){var k=c+\"|\"+s;if(installed[k])return;try{if(hook(c,s,fn))installed[k]=1;else log(\"hook miss\",c,s);}catch(e){log(\"hook fail\",c,s);}}\nfunction run(n,fn){try{fn();}catch(e){log(n,\"err\",String(e));}}\n\n// 防撤回：拦截撤回处理，不调 orig（候选入口多挂）\nrun(\"antirevoke\",function(){\n  [[\"CMessageMgr\",\"onRevokeMsg:\"],[\"CMessageMgr\",\"RevokeMsg:\"],\n   [\"CMessageMgr\",\"onRevokeMessage:\"],[\"CMessageMgr\",\"handleRevokeMsg:\"],\n   [\"CMessageMgr\",\"AsyncOnRevokeMsg:\"]].forEach(function(p){\n    on(p[0],p[1],function(self,orig){ if(!pref(\"wx_revoke\")) return orig(); log(\"revoke blocked\"); return null; });\n  });\n});\n\n// 朋友圈去广告：广告模型不生成（候选类）\nrun(\"momentsad\",function(){\n  [\"WCAdvertiseDataItem\",\"WCTimelineAdvertiseDataItem\",\"WCAdvertiseInfo\"].forEach(function(c){\n    on(\"+\"+c,\"alloc\",function(self,orig){ return pref(\"wx_moments_ad\")?null:orig(); });\n  });\n});\n\n// 隐藏拍一拍提示（候选视图）\nrun(\"pat\",function(){\n  [\"WCPatMessageView\",\"PatMessageCell\"].forEach(function(c){\n    on(c,\"layoutSubviews\",function(self,orig){ orig(); if(pref(\"wx_hide_pat\")){try{self.setHidden_(1);}catch(e){}} });\n  });\n});\n\n// 禁止自动更新提示（候选布尔 getter）\nrun(\"update\",function(){\n  [[\"MMUpdateMgr\",\"needShowUpdateAlert\"],[\"WCUpdateManager\",\"shouldShowUpdate\"]].forEach(function(p){\n    on(p[0],p[1],function(self,orig){ return pref(\"wx_no_update\")?0:orig(); });\n  });\n});\n\n// 语音倍速（候选 getter，滑杆值）\nrun(\"voicespeed\",function(){\n  [[\"WCVoicePlayHelper\",\"playSpeed\"],[\"MMVoicePlayer\",\"rate\"]].forEach(function(p){\n    on(p[0],p[1],function(self,orig){ if(!pref(\"wx_voice_speed\"))return orig(); var s=Number(pref(\"wx_voice_speedval\")); return s>0?s:orig(); });\n  });\n});\n\n\n// 悬浮按钮：右下角圆钮，可拖动，点按展开/收起状态面板\n// 只用宿主已知的 cls/views/after/hook API 拼 UIKit；窗口/触摸桥接未装机验证，失败只 log 不崩\nvar floatBtn = null, floatPanel = null, floatLabel = null, floatWin = null;\nvar floatMoved = 0, floatLast = null;\nfunction floatWindow() {\n  try {\n    var app = cls(\"UIApplication\").sharedApplication();\n    var w = null;\n    try { w = app.keyWindow(); } catch (e) {}\n    if (!w) { try { var ws = app.windows(); if (ws && ws.length) w = ws[0]; } catch (e) {} }\n    return w;\n  } catch (e) { return null; }\n}\nfunction floatStatus() {\n  function yn(k) { return pref(k) ? \"开\" : \"关\"; }\n  return \"微信增强 v1.1\\n防撤回 \" + yn(\"wx_revoke\") +\n    \"\\n朋友圈去广告 \" + yn(\"wx_moments_ad\") +\n    \"\\n隐藏拍一拍 \" + yn(\"wx_hide_pat\") +\n    \"\\n禁止更新提示 \" + yn(\"wx_no_update\") +\n    \"\\n语音倍速 \" + yn(\"wx_voice_speed\") + \" \" + pref(\"wx_voice_speedval\") + \"x\";\n}\nfunction floatMake() {\n  var w = floatWindow();\n  if (!w) { log(\"float no window\"); return; }\n  floatWin = w;\n  var size = Number(pref(\"wx_float_size\")) || 52;\n  if (size < 40) size = 40; if (size > 72) size = 72;\n  var alpha = Number(pref(\"wx_float_alpha\"));\n  if (!(alpha > 0)) alpha = 0.9;\n  var wf = w.frame(), ww = wf[2], wh = wf[3];\n  if (!floatBtn) {\n    floatBtn = cls(\"UIButton\").alloc().init();\n    floatBtn.setTag_(9527);\n    floatBtn.setTitle_forState_(\"增\", 0);\n    try { floatBtn.setTitleColor_forState_(cls(\"UIColor\").whiteColor(), 0); } catch (e) {}\n    try { floatBtn.setBackgroundColor_(cls(\"UIColor\").colorWithRed_green_blue_alpha_(0.07, 0.72, 0.35, 1)); } catch (e) {}\n    floatBtn.setFrame_([ww - size - 16, wh - size - 110, size, size]);\n    w.addSubview_(floatBtn);\n    log(\"float button added\");\n  }\n  try {\n    var f = floatBtn.frame();\n    floatBtn.setFrame_([f[0], f[1], size, size]);\n    floatBtn.layer().setCornerRadius_(size / 2);\n    floatBtn.layer().setMasksToBounds_(1);\n    floatBtn.setAlpha_(alpha);\n    floatBtn.setHidden_(pref(\"wx_float\") ? 0 : 1);\n  } catch (e) {}\n  if (!floatPanel) {\n    floatPanel = cls(\"UIView\").alloc().init();\n    floatPanel.setTag_(9528);\n    try { floatPanel.setBackgroundColor_(cls(\"UIColor\").colorWithRed_green_blue_alpha_(0, 0, 0, 0.78)); } catch (e) {}\n    try { floatPanel.layer().setCornerRadius_(12); floatPanel.layer().setMasksToBounds_(1); } catch (e) {}\n    floatLabel = cls(\"UILabel\").alloc().init();\n    try { floatLabel.setTextColor_(cls(\"UIColor\").whiteColor()); } catch (e) {}\n    try { floatLabel.setNumberOfLines_(0); } catch (e) {}\n    try { floatLabel.setFont_(cls(\"UIFont\").systemFontOfSize_(13)); } catch (e) {}\n    floatPanel.addSubview_(floatLabel);\n    floatPanel.setHidden_(1);\n    w.addSubview_(floatPanel);\n  }\n  try {\n    var bf = floatBtn.frame();\n    var pw = 190, ph = 132;\n    var px = bf[0] + size - pw; if (px < 8) px = 8;\n    var py = bf[1] - ph - 10; if (py < 60) py = bf[1] + size + 10;\n    floatPanel.setFrame_([px, py, pw, ph]);\n    floatLabel.setFrame_([12, 8, pw - 24, ph - 16]);\n    floatLabel.setText_(floatStatus());\n    if (!pref(\"wx_float\")) floatPanel.setHidden_(1);\n    w.bringSubviewToFront_(floatPanel);\n    w.bringSubviewToFront_(floatBtn);\n  } catch (e) {}\n}\nfunction floatPoint(touches) {\n  try {\n    var t = null;\n    try { t = touches.anyObject(); } catch (e) {}\n    if (!t) { var a = Array.from(touches); if (a.length) t = a[0]; }\n    if (!t || !floatWin) return null;\n    var p = t.locationInView_(floatWin);\n    return [p[0], p[1]];\n  } catch (e) { return null; }\n}\nrun(\"float\", function () {\n  // 点按/拖动靠 hook UIButton 触摸，只认 tag 9527，其余原样放行\n  on(\"UIButton\", \"touchesBegan:withEvent:\", function (self, orig, touches, ev) {\n    var r = orig();\n    try { if (self.tag() === 9527) { floatMoved = 0; floatLast = floatPoint(touches); } } catch (e) {}\n    return r;\n  });\n  on(\"UIButton\", \"touchesMoved:withEvent:\", function (self, orig, touches, ev) {\n    var r = orig();\n    try {\n      if (self.tag() === 9527 && floatBtn) {\n        var p = floatPoint(touches);\n        if (p && floatLast) {\n          var dx = p[0] - floatLast[0], dy = p[1] - floatLast[1];\n          floatMoved += Math.abs(dx) + Math.abs(dy);\n          var f = floatBtn.frame(), wf = floatWin.frame();\n          var nx = Math.max(0, Math.min(wf[2] - f[2], f[0] + dx));\n          var ny = Math.max(0, Math.min(wf[3] - f[3], f[1] + dy));\n          floatBtn.setFrame_([nx, ny, f[2], f[3]]);\n          floatLast = p;\n          if (floatPanel && !floatPanel.isHidden()) floatMake();\n        }\n      }\n    } catch (e) {}\n    return r;\n  });\n  on(\"UIButton\", \"touchesEnded:withEvent:\", function (self, orig, touches, ev) {\n    var r = orig();\n    try {\n      if (self.tag() === 9527 && floatMoved < 10 && floatPanel) {\n        floatMake();\n        floatPanel.setHidden_(floatPanel.isHidden() ? 0 : 1);\n        if (floatWin) { floatWin.bringSubviewToFront_(floatPanel); floatWin.bringSubviewToFront_(floatBtn); }\n        log(\"float panel toggle\");\n      }\n    } catch (e) {}\n    floatLast = null;\n    return r;\n  });\n  // 页面切换后把悬浮钮带回最前（候选生命周期点）\n  on(\"UIViewController\", \"viewDidAppear:\", function (self, orig, animated) {\n    var r = orig();\n    if (pref(\"wx_float\")) after(0.3, function () { run(\"floatMake\", floatMake); });\n    return r;\n  });\n});\n\nfunction refresh(){ run(\"floatMake\", floatMake); }\nrefresh(); after(1,refresh);\ntry{onPrefs(refresh);}catch(e){}\nlog(\"wechat enhance v1.1 ready\");"
+}

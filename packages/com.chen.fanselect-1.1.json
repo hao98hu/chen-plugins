@@ -1,0 +1,108 @@
+{
+ "id": "com.chen.fanselect",
+ "name": "扇形选择",
+ "version": "1.1",
+ "author": "Chen",
+ "description": "长按边缘把手弹出扇形菜单滑动选应用（v1.1稳版默认关，未装机验证）",
+ "section": "System",
+ "only": "bar",
+ "prefs": [
+  {
+   "key": "fan_enable",
+   "title": "启用扇形选择",
+   "kind": "switch",
+   "default": false,
+   "label": "启用扇形选择"
+  },
+  {
+   "kind": "note",
+   "title": "v1.1稳版：默认关。先打开下面开关，再重新注入；注入5秒后才出现把手。长按把手展开扇形，滑到应用松手打开；轻点也可展开点选。",
+   "label": "v1.1稳版：默认关。先打开下面开关，再重新注入；注入5秒后才出现把手。长按把手展开扇形，滑到应用松手打开；轻点也可展开点选。"
+  },
+  {
+   "key": "fan_favorites",
+   "title": "收藏应用（bundle id逗号分隔）",
+   "kind": "text",
+   "default": "com.tencent.xin, com.apple.mobilesafari, com.apple.MobileSMS, com.apple.camera, com.apple.Preferences, com.apple.mobileslideshow",
+   "label": "收藏应用（bundle id逗号分隔）"
+  },
+  {
+   "key": "fan_max",
+   "title": "最多显示个数",
+   "kind": "slider",
+   "default": 6,
+   "min": 3,
+   "max": 8,
+   "step": 1,
+   "label": "最多显示个数"
+  },
+  {
+   "key": "fan_left",
+   "title": "把手在左侧",
+   "kind": "switch",
+   "default": false,
+   "label": "把手在左侧"
+  },
+  {
+   "key": "fan_hold",
+   "title": "长按时长（秒）",
+   "kind": "slider",
+   "default": 0.35,
+   "min": 0.15,
+   "max": 0.8,
+   "step": 0.05,
+   "label": "长按时长（秒）"
+  },
+  {
+   "key": "fan_radius",
+   "title": "扇形半径",
+   "kind": "slider",
+   "default": 118,
+   "min": 80,
+   "max": 170,
+   "step": 2,
+   "label": "扇形半径"
+  },
+  {
+   "key": "fan_spread",
+   "title": "扇形张角",
+   "kind": "slider",
+   "default": 150,
+   "min": 90,
+   "max": 180,
+   "step": 5,
+   "label": "扇形张角"
+  },
+  {
+   "key": "fan_item",
+   "title": "选项大小",
+   "kind": "slider",
+   "default": 56,
+   "min": 44,
+   "max": 72,
+   "step": 2,
+   "label": "选项大小"
+  },
+  {
+   "key": "fan_handle",
+   "title": "把手大小",
+   "kind": "slider",
+   "default": 46,
+   "min": 36,
+   "max": 64,
+   "step": 2,
+   "label": "把手大小"
+  },
+  {
+   "key": "fan_alpha",
+   "title": "把手透明度",
+   "kind": "slider",
+   "default": 0.92,
+   "min": 0.3,
+   "max": 1,
+   "step": 0.02,
+   "label": "把手透明度"
+  }
+ ],
+ "script": "// 扇形选择 v1.1 稳版 · 系统级插件（only: bar）\n// v1.0注入注销后改：默认关、延迟5秒才建窗、去掉UIView全局触摸hook、去掉最近应用/震动/多重启动兜底，全部try/catch\nlog(\"fan select v1.1 safe\");\nfunction sp(k,d){try{var v=pref(k);return v===undefined||v===null?d:v;}catch(e){return d;}}\nfunction clamp(v,a,b){v=Number(v);if(!isFinite(v))v=a;return v<a?a:(v>b?b:v);}\nvar installed={};\nfunction on(c,s,fn){var k=c+\"|\"+s;if(installed[k])return;try{if(hook(c,s,fn))installed[k]=1;}catch(e){try{log(\"hook fail\",c,s);}catch(_){}}}\nfunction color(r,g,b,a){try{return cls(\"UIColor\").colorWithRed_green_blue_alpha_(r,g,b,a);}catch(e){return null;}}\nfunction setBg(v,c){try{if(v&&c)v.setBackgroundColor_(c);}catch(e){}}\nfunction round(v,r){try{v.layer().setCornerRadius_(r);v.layer().setMasksToBounds_(1);}catch(e){}}\n\nvar TAG_HANDLE=9530,TAG_BACK=9531;\nvar win=null,handle=null,backdrop=null,centerLabel=null,chips=[];\nvar W=390,H=844,handleY=0.55,touching=false,touchStart=null,touchMoved=0,holdSeq=0;\nvar fanOpen=false,fanSticky=false,selected=-1,items=[],built=false,building=false;\nvar NAMES={\"com.tencent.xin\":\"微信\",\"com.apple.mobilesafari\":\"Safari\",\"com.apple.MobileSMS\":\"信息\",\"com.apple.camera\":\"相机\",\"com.apple.Preferences\":\"设置\",\"com.apple.mobileslideshow\":\"照片\",\"com.ss.iphone.ugc.Aweme\":\"抖音\",\"com.apple.MobilePhone\":\"电话\",\"com.apple.Music\":\"音乐\",\"com.apple.AppStore\":\"App Store\",\"com.apple.mobilenotes\":\"备忘录\",\"com.apple.mobiletimer\":\"时钟\"};\nfunction appName(id){try{if(NAMES[id])return NAMES[id];var p=String(id).split(\".\");return p[p.length-1]||String(id);}catch(e){return \"?\";}}\nfunction loadItems(){try{\n  var t=String(sp(\"fan_favorites\",\"\")),out=[],seen={};\n  t.split(/[\\s,;，；]+/).forEach(function(x){x=x.trim();if(x&&x.indexOf(\".\")>0&&!seen[x]){seen[x]=1;out.push(x);}});\n  if(!out.length)out=[\"com.tencent.xin\",\"com.apple.mobilesafari\",\"com.apple.MobileSMS\",\"com.apple.camera\",\"com.apple.Preferences\",\"com.apple.mobileslideshow\"];\n  items=out.slice(0,clamp(Math.round(sp(\"fan_max\",6)),3,8));\n}catch(e){items=[\"com.tencent.xin\"];}}\nfunction screenSize(){try{var b=cls(\"UIScreen\").mainScreen().bounds();if(b&&b[2]>200&&b[3]>200){W=Math.min(b[2],b[3]);H=Math.max(b[2],b[3]);}}catch(e){}}\nfunction isLeft(){return !!sp(\"fan_left\",false);}\nfunction handleCenter(){var s=clamp(sp(\"fan_handle\",46),36,64);return [isLeft()?s*0.32:W-s*0.32,clamp(handleY,0.12,0.88)*H];}\nfunction layoutHandle(){try{if(!handle||!win)return;var s=clamp(sp(\"fan_handle\",46),36,64),c=handleCenter();\n  handle.setFrame_([c[0]-s/2,c[1]-s/2,s,s]);round(handle,s/2);setBg(handle,color(0.07,0.72,0.35,0.92));\n  try{handle.setAlpha_(clamp(sp(\"fan_alpha\",0.92),0.3,1));}catch(e){}\n}catch(e){}}\nfunction build(){try{\n  if(built||building||!sp(\"fan_enable\",false))return;\n  building=true;screenSize();\n  var w=null;\n  try{w=cls(\"SBFTouchPassThroughWindow\").alloc().initWithFrame_([0,0,W,H]);}catch(e){}\n  if(!w){building=false;try{log(\"fan no window, abort\");}catch(e){}return;}\n  win=w;\n  try{win.setWindowLevel_(1999);}catch(e){}\n  try{win.setBackgroundColor_(cls(\"UIColor\").clearColor());}catch(e){}\n  backdrop=cls(\"SBFTouchPassThroughView\").alloc().initWithFrame_([0,0,W,H]);\n  backdrop.setTag_(TAG_BACK);setBg(backdrop,color(0,0,0,0.28));backdrop.setHidden_(1);\n  win.addSubview_(backdrop);\n  centerLabel=cls(\"UILabel\").alloc().init();\n  try{centerLabel.setTextColor_(cls(\"UIColor\").whiteColor());centerLabel.setTextAlignment_(1);\n      centerLabel.setFont_(cls(\"UIFont\").boldSystemFontOfSize_(15));centerLabel.setUserInteractionEnabled_(0);}catch(e){}\n  setBg(centerLabel,color(0,0,0,0.72));round(centerLabel,14);centerLabel.setHidden_(1);\n  win.addSubview_(centerLabel);\n  handle=cls(\"SBFTouchPassThroughView\").alloc().init();\n  handle.setTag_(TAG_HANDLE);\n  var lab=cls(\"UILabel\").alloc().init();\n  try{lab.setText_(\"扇\");lab.setTextColor_(cls(\"UIColor\").whiteColor());lab.setTextAlignment_(1);\n      lab.setFont_(cls(\"UIFont\").boldSystemFontOfSize_(18));lab.setUserInteractionEnabled_(0);\n      var s=clamp(sp(\"fan_handle\",46),36,64);lab.setFrame_([0,s/2-12,s,24]);}catch(e){}\n  handle.addSubview_(lab);\n  win.addSubview_(handle);\n  layoutHandle();\n  win.setHidden_(0);\n  built=true;building=false;\n  try{log(\"fan window built\");}catch(e){}\n}catch(e){building=false;try{log(\"fan build err\");}catch(_){}}}\nfunction clearChips(){try{chips.forEach(function(ch){try{ch.removeFromSuperview();}catch(e){}});}catch(e){}chips=[];}\nfunction fanGeom(){var spread=clamp(sp(\"fan_spread\",150),90,180);\n  return {base:isLeft()?0:Math.PI,half:spread*Math.PI/360,radius:clamp(sp(\"fan_radius\",118),80,170),size:clamp(sp(\"fan_item\",56),44,72)};}\nfunction itemPos(i){var g=fanGeom(),c=handleCenter(),n=items.length;\n  var rel=n<=1?0:(-g.half+2*g.half*i/(n-1)),a=g.base+rel;\n  return [clamp(c[0]+Math.cos(a)*g.radius,g.size/2+4,W-g.size/2-4),clamp(c[1]+Math.sin(a)*g.radius,g.size/2+30,H-g.size/2-24)];}\nfunction openFan(sticky){try{\n  if(!sp(\"fan_enable\",false)||!built||!win)return;\n  loadItems();clearChips();fanOpen=true;fanSticky=!!sticky;selected=-1;\n  try{backdrop.setHidden_(0);}catch(e){}\n  var g=fanGeom();\n  items.forEach(function(id,i){try{\n    var b=cls(\"UILabel\").alloc().init(),p=itemPos(i),s=g.size;\n    b.setFrame_([p[0]-s/2,p[1]-s/2,s,s]);round(b,s/2);setBg(b,color(0.12,0.12,0.14,0.92));\n    try{b.setText_(appName(id).slice(0,4));b.setTextColor_(cls(\"UIColor\").whiteColor());\n        b.setTextAlignment_(1);b.setFont_(cls(\"UIFont\").systemFontOfSize_(12));b.setUserInteractionEnabled_(0);}catch(e){}\n    win.addSubview_(b);chips.push(b);\n  }catch(e){}});\n  var c=handleCenter();\n  try{centerLabel.setFrame_([clamp(c[0]-62,6,W-130),clamp(c[1]-72,44,H-90),124,34]);\n      centerLabel.setText_(\"滑到应用松手\");centerLabel.setHidden_(0);}catch(e){}\n}catch(e){}}\nfunction closeFan(){try{fanOpen=false;fanSticky=false;selected=-1;clearChips();\n  try{if(backdrop)backdrop.setHidden_(1);}catch(e){}\n  try{if(centerLabel)centerLabel.setHidden_(1);}catch(e){}\n}catch(e){}}\nfunction setSelected(i){try{\n  if(i===selected)return;selected=i;var g=fanGeom();\n  chips.forEach(function(ch,j){try{var p=itemPos(j),s=g.size*(j===i?1.22:1);\n    ch.setFrame_([p[0]-s/2,p[1]-s/2,s,s]);round(ch,s/2);\n    setBg(ch,j===i?color(0.07,0.72,0.35,0.97):color(0.12,0.12,0.14,0.92));}catch(e){}});\n  try{centerLabel.setText_(i>=0?appName(items[i]):\"滑到应用松手\");}catch(e){}\n}catch(e){}}\nfunction pickAt(p){try{\n  if(!fanOpen||!p)return;\n  var c=handleCenter(),dx=p[0]-c[0],dy=p[1]-c[1],dist=Math.sqrt(dx*dx+dy*dy);\n  if(dist<38){setSelected(-1);return;}\n  var g=fanGeom(),rel=Math.atan2(dy,dx)-g.base;\n  while(rel>Math.PI)rel-=2*Math.PI;\n  while(rel<-Math.PI)rel+=2*Math.PI;\n  if(Math.abs(rel)>g.half+0.18){setSelected(-1);return;}\n  var n=items.length;\n  setSelected(clamp(n<=1?0:Math.round((clamp(rel,-g.half,g.half)+g.half)/(2*g.half)*(n-1)),0,n-1));\n}catch(e){}}\nfunction launch(id){try{cls(\"UIApplication\").sharedApplication().launchApplicationWithIdentifier_suspended_(id,0);}catch(e){try{log(\"fan launch fail\");}catch(_){}}}\nfunction touchPoint(touches){try{\n  var t=null;try{t=touches.anyObject();}catch(e){}\n  if(!t||!win)return null;\n  var p=t.locationInView_(win);return [p[0],p[1]];\n}catch(e){return null;}}\nfunction tagOf(self){try{return self.tag();}catch(e){return -1;}}\n// 只hook穿透视图子类，不再hook全局UIView（v1.0注销主因嫌疑）\non(\"SBFTouchPassThroughView\",\"touchesBegan:withEvent:\",function(self,orig,touches,ev){\n  var r;try{r=orig();}catch(e){r=null;}\n  try{var tag=tagOf(self);\n    if(tag===TAG_HANDLE&&sp(\"fan_enable\",false)){\n      touching=true;touchMoved=0;touchStart=touchPoint(touches);\n      var seq=++holdSeq,hold=clamp(sp(\"fan_hold\",0.35),0.15,0.8);\n      after(hold,function(){try{if(touching&&seq===holdSeq&&touchMoved<14&&!fanOpen)openFan(false);}catch(e){}});\n    }else if(tag===TAG_BACK&&fanOpen){pickAt(touchPoint(touches));}\n  }catch(e){}\n  return r;\n});\non(\"SBFTouchPassThroughView\",\"touchesMoved:withEvent:\",function(self,orig,touches,ev){\n  var r;try{r=orig();}catch(e){r=null;}\n  try{var tag=tagOf(self),p=touchPoint(touches);\n    if(tag===TAG_HANDLE&&touching&&p){\n      if(touchStart)touchMoved=Math.max(touchMoved,Math.abs(p[0]-touchStart[0])+Math.abs(p[1]-touchStart[1]));\n      if(fanOpen)pickAt(p);\n      else if(touchMoved>=14){holdSeq++;handleY=clamp(p[1]/H,0.12,0.88);layoutHandle();}\n    }else if(tag===TAG_BACK&&fanOpen){pickAt(p);}\n  }catch(e){}\n  return r;\n});\nfunction ended(self,touches){try{var tag=tagOf(self);\n  if(tag===TAG_HANDLE){\n    var wasOpen=fanOpen,sel=selected,sticky=fanSticky;\n    touching=false;holdSeq++;\n    if(wasOpen&&!sticky){closeFan();if(sel>=0&&items[sel])launch(items[sel]);}\n    else if(!wasOpen&&touchMoved<14){openFan(true);}\n  }else if(tag===TAG_BACK&&fanOpen){\n    pickAt(touchPoint(touches));var sel2=selected;closeFan();\n    if(sel2>=0&&items[sel2])launch(items[sel2]);\n  }\n}catch(e){}}\non(\"SBFTouchPassThroughView\",\"touchesEnded:withEvent:\",function(self,orig,touches,ev){\n  var r;try{r=orig();}catch(e){r=null;}ended(self,touches);return r;});\non(\"SBFTouchPassThroughView\",\"touchesCancelled:withEvent:\",function(self,orig,touches,ev){\n  var r;try{r=orig();}catch(e){r=null;}\n  try{if(tagOf(self)===TAG_HANDLE){touching=false;holdSeq++;if(fanOpen&&!fanSticky)closeFan();}}catch(e){}\n  return r;});\n// 关闭类hook：先orig再收起，只在展开时动作\non(\"SBLockStateAggregator\",\"_updateLockState\",function(self,orig){var r;try{r=orig();}catch(e){r=null;}if(fanOpen)closeFan();return r;});\non(\"SpringBoard\",\"frontDisplayDidChange:\",function(self,orig){var r;try{r=orig();}catch(e){r=null;}if(fanOpen)closeFan();return r;});\nfunction refresh(){try{\n  if(!sp(\"fan_enable\",false)){closeFan();try{if(win)win.setHidden_(1);}catch(e){}return;}\n  if(!built){after(2,build);return;}\n  try{if(win)win.setHidden_(0);}catch(e){}\n  layoutHandle();\n}catch(e){}}\ntry{onPrefs(refresh);}catch(e){}\n// 注入时不建窗：延迟5秒，且开关默认关，开了才建\nafter(5,build);\ntry{log(\"fan select v1.1 ready\");}catch(e){}\n"
+}
