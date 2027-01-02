@@ -13,8 +13,7 @@ jobs:
           set -euo pipefail
           rm -rf /tmp/unzip && mkdir -p /tmp/unzip
           unzip -o chen-source-upload-758-v29.zip -d /tmp/unzip >/dev/null
-          echo "--- zip contents (top) ---"
-          find /tmp/unzip -maxdepth 2 | sort | head -n 100
+          ls -la /tmp/unzip
           SRC="$(dirname "$(find /tmp/unzip -name repo.json -print -quit)")"
           echo "SRC=$SRC"
           test -f "$SRC/repo.json"
@@ -27,7 +26,7 @@ jobs:
           cp -a "$SRC/packages" packages
           cp -a "$SRC/icons" icons
           python3 - <<'PY'
-          import json, hashlib, os, collections, pathlib
+          import json, hashlib, os, collections
           data=json.load(open('repo.json',encoding='utf-8'))
           pkgs=data['packages']
           print('entries',len(pkgs))
@@ -55,7 +54,6 @@ jobs:
                   bad.append((p['id'],'missing icon',ic))
           print('sha256/file/icon errors',len(bad))
           for b in bad[:50]: print(b)
-          
           assert not bad
           removed=[]
           for root in ('packages','icons'):
@@ -65,8 +63,7 @@ jobs:
                       if path not in referenced:
                           removed.append(path); os.remove(path)
           print('removed unreferenced',len(removed))
-          for r in removed[:100]: print('removed',r)
-          # prune empty dirs
+          for r in removed: print('removed',r)
           for root in ('packages','icons'):
               for dirpath,dirs,files in os.walk(root,topdown=False):
                   if dirpath!=root and not os.listdir(dirpath): os.rmdir(dirpath)
@@ -76,6 +73,6 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git status --short | head -n 100
+          git status --short
           git commit -m "Update Chen plugin source (758 entries, floating window 2.9)"
           git push
