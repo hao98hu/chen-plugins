@@ -1,0 +1,144 @@
+name: temp-unzip-558-v17
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip, validate, clean stale files and commit
+        run: |
+          set -euo pipefail
+          python3 - <<'PY'
+          import collections, hashlib, json, os, shutil, sys, zipfile
+          from pathlib import Path
+          ZIP = Path('chen-source-upload-558-v17.zip')
+          WORKFLOW = Path('.github/workflows/temp-unzip-558-v17.yml')
+          def sha256(p):
+            h = hashlib.sha256()
+            with open(p, 'rb') as f:
+              for chunk in iter(lambda: f.read(1048576), b''):
+                h.update(chunk)
+            return h.hexdigest()
+          def validate(root, label):
+            root = Path(root)
+            errors = []
+            repo_file = root / 'repo.json'
+            if not repo_file.is_file():
+              print(f'FAIL [{label}]: repo.json missing'); sys.exit(1)
+            try:
+              data = json.loads(repo_file.read_text(encoding='utf-8'))
+            except Exception as e:
+              print(f'FAIL [{label}]: repo.json invalid JSON: {e}'); sys.exit(1)
+            pkgs = data.get('packages') if isinstance(data, dict) else data
+            if not isinstance(pkgs, list):
+              print(f'FAIL [{label}]: packages is not a list'); sys.exit(1)
+            if len(pkgs) != 558:
+              errors.append(f'count={len(pkgs)} expected 558')
+            ids = [p.get('id') for p in pkgs if isinstance(p, dict)]
+            if len(ids) != len(pkgs) or any(not i for i in ids):
+              errors.append('some entries missing id')
+            dups = [i for i, c in collections.Counter(ids).items() if c > 1]
+            if dups:
+              errors.append(f'duplicate ids: {dups}')
+            floating = [p for p in pkgs if isinstance(p, dict) and p.get('id') == 'com.chen.floatingwindow']
+            if len(floating) != 1:
+              errors.append(f'com.chen.floatingwindow count={len(floating)} expected 1')
+            elif str(floating[0].get('version')) != '1.7':
+              errors.append(f"com.chen.floatingwindow version={floating[0].get('version')} expected 1.7")
+            for p in pkgs:
+              if not isinstance(p, dict):
+                errors.append(f'non-object entry: {p!r}'); continue
+              pid = p.get('id')
+              for key in ('file', 'icon'):
+                rel = p.get(key)
+                if not rel or not isinstance(rel, str):
+                  errors.append(f'{pid}: missing {key}'); continue
+                if rel.startswith('/') or '..' in Path(rel).parts:
+                  errors.append(f'{pid}: unsafe {key} path {rel}'); continue
+                if not (root / rel).is_file():
+                  errors.append(f'{pid}: {key} not found: {rel}')
+              rel = p.get('file'); expected = p.get('sha256')
+              if rel and (root / rel).is_file():
+                if not expected:
+                  errors.append(f'{pid}: missing sha256')
+                elif sha256(root / rel) != str(expected).lower():
+                  errors.append(f'{pid}: sha256 mismatch for {rel}')
+              irel = p.get('icon'); iexp = p.get('icon_sha256') or p.get('iconSha256')
+              if irel and (root / irel).is_file():
+                if not iexp:
+                  errors.append(f'{pid}: missing icon sha256')
+                elif sha256(root / irel) != str(iexp).lower():
+                  errors.append(f'{pid}: icon sha256 mismatch for {irel}')
+            top_icon = data.get('icon') if isinstance(data, dict) else None
+            if top_icon and not (root / top_icon).is_file():
+              errors.append(f'top-level icon not found: {top_icon}')
+            if errors:
+              print(f'FAIL [{label}]: ' + str(len(errors)) + ' error(s)')
+              for e in errors[:100]:
+                print(' - ' + e)
+              sys.exit(1)
+            print(f'OK [{label}]: 558 entries, ids unique, com.chen.floatingwindow version=1.7, all file/icon exist and sha256 match')
+            return data
+          if not ZIP.is_file():
+            print(f'FAIL: {ZIP} missing'); sys.exit(1)
+          dest = Path('/tmp/chen-src-558-v17')
+          if dest.exists():
+            shutil.rmtree(dest)
+          dest.mkdir(parents=True)
+          with zipfile.ZipFile(ZIP) as z:
+            for name in z.namelist():
+              if name.startswith('/') or '..' in Path(name).parts:
+                print(f'FAIL: unsafe zip entry {name}'); sys.exit(1)
+            z.extractall(dest)
+          src = dest
+          if not (src / 'repo.json').is_file():
+            candidates = [p.parent for p in dest.rglob('repo.json')]
+            if len(candidates) != 1:
+              print(f'FAIL: repo.json not at zip root and candidates={candidates}'); sys.exit(1)
+            src = candidates[0]
+          for item in ('repo.json', 'icon.png', 'packages', 'icons'):
+            if not (src / item).exists():
+              print(f'FAIL: zip missing {item}'); sys.exit(1)
+          data = validate(src, 'extracted zip')
+          shutil.copy2(src / 'repo.json', 'repo.json')
+          shutil.copy2(src / 'icon.png', 'icon.png')
+          shutil.copytree(src / 'packages', 'packages', dirs_exist_ok=True)
+          shutil.copytree(src / 'icons', 'icons', dirs_exist_ok=True)
+          pkgs = data.get('packages') if isinstance(data, dict) else data
+          referenced = set()
+          for p in pkgs:
+            for key in ('file', 'icon'):
+              if p.get(key):
+                referenced.add(Path(p[key]).as_posix())
+          removed = []
+          for base in ('packages', 'icons'):
+            for dirpath, dirnames, filenames in os.walk(base, topdown=False):
+              for fn in filenames:
+                fp = Path(dirpath) / fn
+                if fp.as_posix() not in referenced:
+                  fp.unlink(); removed.append(fp.as_posix())
+              for dn in dirnames:
+                dp = Path(dirpath) / dn
+                if dp.is_dir() and not any(dp.iterdir()):
+                  dp.rmdir()
+          print(f'Removed {len(removed)} stale file(s) from packages/ and icons/')
+          for r in removed:
+            print(' removed ' + r)
+          validate('.', 'repository after overwrite')
+          ZIP.unlink()
+          WORKFLOW.unlink()
+          print('Deleted zip and workflow file')
+          PY
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo 'FAIL: no changes to commit'
+            exit 1
+          fi
+          git commit -m 'Update Chen plugin source (558 entries, floating window 1.7)'
+          git push
