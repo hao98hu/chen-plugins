@@ -1,0 +1,92 @@
+name: temp-unzip-993-sync1846
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: temp-unzip-993-sync1846
+  cancel-in-progress: false
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 1
+      - name: Merge parts, unzip, validate, clean and commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -l chen-source-upload-993-sync1846.zip.000 chen-source-upload-993-sync1846.zip.001 chen-source-upload-993-sync1846.zip.002
+          cat chen-source-upload-993-sync1846.zip.000 chen-source-upload-993-sync1846.zip.001 chen-source-upload-993-sync1846.zip.002 > /tmp/combined.zip
+          ls -l /tmp/combined.zip
+          unzip -tq /tmp/combined.zip
+          rm -rf /tmp/extract && mkdir -p /tmp/extract
+          unzip -q -o /tmp/combined.zip -d /tmp/extract
+          python3 - <<'PY'
+          import hashlib, json, pathlib, shutil, sys
+          root = pathlib.Path('.')
+          cands = sorted(pathlib.Path('/tmp/extract').rglob('repo.json'), key=lambda p: len(p.parts))
+          if not cands:
+              sys.exit('repo.json not found in zip')
+          src = cands[0].parent
+          print('source dir:', src)
+          for name in ('repo.json', 'icons', 'packages'):
+              if not (src / name).exists():
+                  sys.exit(f'missing {name} in zip')
+          data = json.loads((src / 'repo.json').read_text(encoding='utf-8'))
+          entries = data.get('packages') if isinstance(data, dict) else None
+          if not isinstance(entries, list):
+              sys.exit('repo.json packages is not a list')
+          ids = [str(e.get('id', '')) for e in entries]
+          print(f'entries={len(entries)} unique_ids={len(set(ids))}')
+          if len(entries) != 993 or len(set(ids)) != 993 or '' in ids:
+              sys.exit('validation failed: expected 993 entries with unique non-empty id')
+          referenced = set()
+          for e in entries:
+              for key in ('file', 'icon'):
+                  rel = e.get(key)
+                  if rel:
+                      rel = str(rel).lstrip('/')
+                      if '..' in pathlib.PurePosixPath(rel).parts:
+                          sys.exit(f'unsafe path {rel}')
+                      referenced.add(rel)
+                      if not (src / rel).is_file():
+                          sys.exit(f'referenced file missing in zip: {rel}')
+              rel = e.get('file')
+              sha = e.get('sha256')
+              if rel and sha:
+                  h = hashlib.sha256((src / str(rel)).read_bytes()).hexdigest()
+                  if h.lower() != str(sha).lower():
+                      sys.exit(f'sha256 mismatch for {rel}')
+          print(f'referenced files={len(referenced)} floatingwindow_present={"com.chen.floatingwindow" in ids}')
+          shutil.copy2(src / 'repo.json', root / 'repo.json')
+          shutil.copytree(src / 'icons', root / 'icons', dirs_exist_ok=True)
+          shutil.copytree(src / 'packages', root / 'packages', dirs_exist_ok=True)
+          deleted = 0
+          for dirname in ('packages', 'icons'):
+              base = root / dirname
+              for p in sorted(base.rglob('*'), reverse=True):
+                  if p.is_file() and p.relative_to(root).as_posix() not in referenced:
+                      p.unlink(); deleted += 1
+                  elif p.is_dir() and not any(p.iterdir()):
+                      p.rmdir()
+          print(f'deleted unreferenced old files={deleted}')
+          for rel in sorted(referenced):
+              if not (root / rel).is_file():
+                  sys.exit(f'referenced file missing after copy: {rel}')
+          final = json.loads((root / 'repo.json').read_text(encoding='utf-8'))['packages']
+          final_ids = [str(e.get('id', '')) for e in final]
+          assert len(final) == 993 and len(set(final_ids)) == 993
+          print('final validation OK: 993 entries, 993 unique ids')
+          PY
+          rm -f chen-source-upload-993-sync1846.zip.000 chen-source-upload-993-sync1846.zip.001 chen-source-upload-993-sync1846.zip.002
+          rm -f .github/workflows/temp-unzip-993-sync1846.yml
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short | head -n 100
+          git diff --cached --stat | tail -n 20
+          git commit -m 'Update Chen plugin source (993 entries)'
+          git push origin HEAD:main
