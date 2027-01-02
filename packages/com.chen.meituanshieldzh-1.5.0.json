@@ -1,0 +1,178 @@
+{
+ "id": "com.chen.meituanshieldzh",
+ "name": "美团众包风控对抗 美团盾 汉化版",
+ "version": "1.5.0",
+ "author": "@leaf5740（Chen整理）",
+ "description": "注入美团众包：防封号（环境检测与风控上报拦截）、防 VPN/抓包检测、未上线显示地址、防超速（定位速度限幅+事件拦截）、防红绿灯（事件与取证录制上报拦截）、假装上线（本地状态）；音量键显隐悬浮窗，窗口防截屏。 ⚠️特殊栏位·作弊：对抗平台风控与交通安全监测（超速/红绿灯取证），使用可能被封号、处罚并违反平台规则，涉及行车安全与法律风险，自行承担后果。目标为美团众包（作者按 14.2.6 适配），版本不符可能失效或闪退。审计：无外传请求（仅 hook 代理/证书校验等检测点），定位数据在本机限幅改写。 基于原版 1.5.0 汉化，功能不变（未装机验证）。",
+ "section": "特殊 · 实验/损坏/慎用",
+ "app": "com.meituan.banma.crowdsource",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "总开关",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "fBan",
+   "title": "防封号（环境检测与风控上报）",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "fVpn",
+   "title": "防 VPN / 抓包检测",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "fAddr",
+   "title": "未上线显示地址",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "fSpeed",
+   "title": "防超速（限幅 + 事件拦截）",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "fTraffic",
+   "title": "防红绿灯（事件与取证上报拦截）",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "fOnline",
+   "title": "假装上线（本地状态，看地址用）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "onlineStatus",
+   "title": "上线状态值（校准用，默认 1）",
+   "kind": "text",
+   "default": "1"
+  },
+  {
+   "key": "logStatus",
+   "title": "记录 workStatus 状态值",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "hudOn",
+   "title": "悬浮窗",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "hudX",
+   "title": "悬浮窗 X",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "hudY",
+   "title": "悬浮窗 Y",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "maxSpeedKmh",
+   "title": "上报速度上限 (km/h)",
+   "kind": "slider",
+   "default": 45,
+   "min": 15,
+   "max": 80,
+   "step": 1
+  },
+  {
+   "key": "marginPct",
+   "title": "限速安全余量 (%)",
+   "kind": "slider",
+   "default": 8,
+   "min": 2,
+   "max": 30,
+   "step": 1
+  },
+  {
+   "key": "poorAccuracy",
+   "title": "精度忽略阈值 (m)",
+   "kind": "slider",
+   "default": 80,
+   "min": 20,
+   "max": 300,
+   "step": 10
+  },
+  {
+   "key": "snapSpeed",
+   "title": "静止判定速度 (m/s)",
+   "kind": "slider",
+   "default": 1,
+   "min": 0.2,
+   "max": 3,
+   "step": 0.2
+  },
+  {
+   "key": "snapDist",
+   "title": "静止判定位移 (m)",
+   "kind": "slider",
+   "default": 4,
+   "min": 1,
+   "max": 20,
+   "step": 1
+  },
+  {
+   "key": "maxLagM",
+   "title": "最大滞后 (m，0=不限)",
+   "kind": "slider",
+   "default": 0,
+   "min": 0,
+   "max": 2000,
+   "step": 50
+  },
+  {
+   "key": "blockMotion",
+   "title": "切断加速度/陀螺采样",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "delegateClasses",
+   "title": "定位代理类名（逗号分隔）",
+   "kind": "text",
+   "default": "BMPSystemLocationManager,MeridianLocationManager,SAKGuardCLLocationDelegateProxy,CIPPSLocationDelegateProxy,BMCSLocationDelegateProxy,CIPPSMeridianLocationManager"
+  },
+  {
+   "key": "blockRules",
+   "title": "追加风控拦截规则 JSON：[[类名, selector, 返回值], ...]",
+   "kind": "text",
+   "default": "[]"
+  },
+  {
+   "key": "logClamps",
+   "title": "记录限幅次数",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "logSamples",
+   "title": "打印每次限幅前后速度",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "logAddr",
+   "title": "地址字段诊断日志",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "Apps 页选中美团众包后点 Inject；音量+ 隐藏悬浮窗，音量− 显示；点右上角 ▾ 折叠。"
+  }
+ ],
+ "script": "// Meituan Shield (美团盾) v1.5.0 - jinsb 应用内 tweak, by @leaf5740，目标 com.meituan.banma.crowdsource 14.2.6\n// 五联开关：防封号 / 防 VPN 抓包 / 未上线显示地址 / 防超速 / 防红绿灯\n// v1.5: 去掉会致闪退的 _setSecure: 调用，防截屏只用安全 UITextField；音量键改 MPVolumeView 轮询，\n//       不用 newClass/NSNotificationCenter（v1.4 绑定失败）。v1.4: 音量键显隐、假装上线开关、状态日志。\n\nconst APP_ID = \"com.meituan.banma.crowdsource\";\nconst M_PER_DEG = 111320;\n\n// ---------------- 规则表 ----------------\n// drop: void 方法，命中后不调用原实现。jinsb hook 最多 8 个参数（self+_cmd+6），这里全部 ≤6 个参数。\nconst DROP_RULES = [\n  // 防封号：虚拟定位/环境检测上报\n  [\"ban\", \"ShadowLocationHandler\", \"handleLocation:\"],\n  [\"ban\", \"ShadowLocationHandler\", \"handleLocationCheatNetworkRequestTrigger:\"],\n  [\"ban\", \"ShadowLocationHandler\", \"handleLocationRequestEATrigger:triggerResult:\"],\n  [\"ban\", \"ShadowLocationHandler\", \"handleLocationAccuracy:\"],\n  [\"ban\", \"ShadowLocationHandler\", \"handleLocationPropValue:\"],\n  // 防封号：越狱/异常/安全策略上报\n  [\"ban\", \"BMCSJailbreakManager\", \"reportStaticsIfNeeded\"],\n  [\"ban\", \"BMCSJailbreakManager\", \"reportRepeatPackageInfoIfNeeded\"],\n  [\"ban\", \"BMPAnomalyDetectManager\", \"reportWithAnomalyId:happenedTimeInSec:detailInfo:\"],\n  [\"ban\", \"BMPAnomalyDetectManager\", \"reportBiz:DetailInfo:\"],\n  [\"ban\", \"BMPWaybillReportCallModel\", \"safetyStrategyCenterDataReportWithModel:\"],\n  [\"ban\", \"MTNVSafetyService\", \"sendSafetyData:\"],\n  // 防超速：超速与分心提醒事件\n  [\"speed\", \"BMPHighSpeedingDistractedManager\", \"onReceiveRealtimeSpeedingDetect:\"],\n  [\"speed\", \"BMPHighSpeedingDistractedManager\", \"onReceiveDistractedSpeedingDetect:\"],\n  [\"speed\", \"BMPHighSpeedingDistractedManager\", \"triggerHighSpeedingDistractedStrategy:\"],\n  [\"speed\", \"BMPSpeechOverSpeedManager\", \"checkOverspeedState\"],\n  [\"speed\", \"BMPSpeechOverSpeedManager\", \"receivedIotNoticeForOverspeed:\"],\n  [\"speed\", \"BMPSpeechOverSpeedManager\", \"didUpdateLocation:\"],\n  [\"speed\", \"BMCSSpeechRemindManager\", \"checkOverspeedState\"],\n  [\"speed\", \"BMPTrafficNaviManager\", \"navigator:didUpdateSafetyEventInfo:commonData:\"],\n  [\"speed\", \"BMPTrafficNaviManager\", \"navigator:didUpdateSafetyWarningInfo:commonData:\"],\n  // 防红绿灯：导航事件\n  [\"traffic\", \"BMPTrafficNaviManager\", \"navigator:onSafetyWaitRedLight:commonData:\"],\n  [\"traffic\", \"BMPTrafficNaviManager\", \"navigator:onSafetyWaitRedLightTime:commonData:\"],\n  [\"traffic\", \"BMPTrafficNaviManager\", \"navigator:didUpdateSafetyTrafficLightCountdownInfo:commonData:\"],\n  [\"traffic\", \"BMPTrafficNaviManager\", \"navigator:onSafetyCollectStart:commonData:\"],\n  [\"traffic\", \"BMPTrafficNaviManager\", \"navigator:onSafetyCollectEnd:commonData:\"],\n  [\"traffic\", \"BMPTrafficNaviManager\", \"reportWaitRedLightBizLogWithBizType:reportData:\"],\n  // 防红绿灯：取证录制链路（带 7 个参数的 upload* 无法 hook，改拦录制/区域进出/后处理入口）\n  [\"traffic\", \"BMPCaptureVideoManager\", \"startRecordingAsync\"],\n  [\"traffic\", \"BMPCaptureVideoManager\", \"enterArea:\"],\n  [\"traffic\", \"BMPCaptureVideoManager\", \"_exitArea:\"],\n  [\"traffic\", \"BMPCaptureVideoManager\", \"exitAreaAsync:\"],\n  [\"traffic\", \"BMPCaptureVideoManager\", \"exitAreaWithOtherErrorType:\"],\n  [\"traffic\", \"BMPCaptureVideoManager\", \"exitAreaWithTimeoutAsync\"],\n  [\"traffic\", \"BMPCaptureVideoManager\", \"prepareForRecording\"],\n  [\"traffic\", \"BMPCaptureVideoManager\", \"_stopRecording\"],\n  [\"traffic\", \"BMPCaptureVideoManager\", \"stopRecordingWithTimeOut:otherErrorType:\"],\n  [\"traffic\", \"BMPCaptureVideoManager\", \"stopRecordVideoNotification:\"],\n  [\"traffic\", \"BMPCVPostProcessManagerV2\", \"handleVideoWithUrl:uploadItem:recorderExt:routeTagData:\"],\n  [\"traffic\", \"BMPCVPostProcessManagerV2\", \"handleVideoFusionModeWithUrl:uploadItem:recorderExt:routeTagData:\"],\n  [\"traffic\", \"BMPCVPostProcessManagerV2\", \"preProcessBeginWithOriginPath:\"],\n  // 防红绿灯：IoT 识别与矩阵上报\n  [\"traffic\", \"BMPIoTTrafficLightDispatchManager\", \"didReceiveTrafficLightPreProcessResult:\"],\n  [\"traffic\", \"BMPIoTTrafficLightDispatchManager\", \"didReceiveTrafficLightResult:\"],\n  [\"traffic\", \"BMPIoTTrafficLightDispatchManager\", \"handleMatrixResult:\"],\n  [\"traffic\", \"BMPIoTTrafficLightDispatchManager\", \"uploadVideoWithSCB:\"],\n  [\"traffic\", \"BMPIoTTrafficLightDispatchManager\", \"uploadMatrixResultWithResult:\"],\n  [\"traffic\", \"BMPIoTTrafficLightDispatchManager\", \"uploadS3WithData:resultDic:\"],\n  [\"traffic\", \"BMPIoTBusinessManager\", \"trafficLightDetectMatrixEventReport:\"],\n  [\"traffic\", \"BMPIoTTrafficLightSCBManager\", \"trafficLightMixDispatchDetectWithVideoId:countOfDay:path:fps:size:collectTime:ext:\"],\n];\n\n// always: 固定返回值，任何线程都生效\nconst ALWAYS_RULES = [\n  [\"ban\", \"ShadowLocationHandler\", \"checkLocation:withLocationType:withFactorConfig:\", 0],\n  [\"ban\", \"ShadowLocationHandler\", \"checkCheatLatestTriggedWithFactor:\", 0],\n  [\"ban\", \"ShadowLocationHandler\", \"checkEALatestTriggedWithFactor:\", 0],\n  [\"ban\", \"ShadowLocationHandler\", \"isLocationAccurayTrigger\", 0],\n  [\"ban\", \"ShadowLocationHandler\", \"requestLocationCheatTrigger\", 0],\n  [\"ban\", \"ShadowLocationHandler\", \"locationFromCheatLatestTrigged\", 0],\n  [\"ban\", \"ShadowLocationHandler\", \"locationStackTrigger\", 0],\n  [\"ban\", \"ShadowLocationHandler\", \"locationFromEATrigged\", 0],\n  [\"ban\", \"BMCSJailbreakManager\", \"jailCheckBySAKGuardIfNeeded:\", 0],\n  [\"ban\", \"BMCSJailbreakManager\", \"jailbreakDylibs\", 0],\n  [\"ban\", \"BMCSJailbreakManager\", \"localForbiddenDylibs\", 0],\n  [\"ban\", \"BMPWaybillServicelmpl\", \"checkJailBreakLimitGrab\", 0],\n  [\"vpn\", \"MSIGlobalEventObserver\", \"isVPNConnected\", 0],\n  [\"vpn\", \"NVNetworkPathMonitor\", \"isConnectedToVpn\", 0],\n  [\"vpn\", \"NVNetworkPathMonitor\", \"isVpnInterface:\", 0],\n  [\"vpn\", \"MTNVRideNavigator\", \"isUsingNetProxy\", 0],\n  [\"vpn\", \"MTCronetTransactionMetrics\", \"isProxyConnection\", 0],\n  [\"vpn\", \"NSURLSessionConfiguration\", \"connectionProxyDictionary\", 0],\n  [\"vpn\", \"AFSecurityPolicy\", \"evaluateServerTrust:\", 1],\n  [\"vpn\", \"AFSecurityPolicy\", \"evaluateServerTrust:forDomain:\", 1],\n  [\"vpn\", \"SAKCustomDNSProtocol\", \"evaluateServerTrust:forDomain:\", 1],\n  [\"addr\", \"BMPWaybillItem\", \"shouldHideCustomerPrivacy\", 0],\n  [\"addr\", \"BMPWaybillItem\", \"shouldShowRecipientPoiAddress\", 1],\n  [\"addr\", \"BMPWaybillItem\", \"shouldShowPoiAddress\", 1],\n  [\"addr\", \"BMPWaybillItem\", \"shouldShowPoiAddressV3\", 1],\n  [\"addr\", \"BMPWaybillItem\", \"hideLookOther\", 0],\n  [\"online\", \"BMCSCommonAdapter\", \"isWorkStatusOnline\", 1],\n];\n\nconst FEAT_KEYS = [\"fBan\", \"fVpn\", \"fAddr\", \"fSpeed\", \"fTraffic\", \"fOnline\"];\nconst FEAT_NAMES = [\"防封号\", \"防 VPN / 抓包\", \"未上线显示地址\", \"防超速\", \"防红绿灯\", \"假装上线（看地址）\"];\n\n// ---------------- 配置 ----------------\nlet switchOn = true;\nlet cfg = readConfig();\nconst states = new Map();\nconst installed = new Set();\nconst seenDelegates = new Set();\nconst addrSeen = new Set();\nconst alwaysTurns = [];\nlet motionTurns = [];\nlet customTurns = [];\n\nfunction readConfig() {\n  let rules = [];\n  try { rules = JSON.parse(String(pref(\"blockRules\") || \"[]\")); }\n  catch (e) { log(\"blockRules 解析失败\", e); }\n  if (!Array.isArray(rules)) rules = [];\n  const num = (v, lo, hi, dflt) => {\n    const n = Number(v);\n    return isFinite(n) ? Math.max(lo, Math.min(hi, n)) : dflt;\n  };\n  const on = k => (pref(k) === null || pref(k) === undefined) ? true : !!pref(k);\n  return {\n    enabled: !!pref(\"enabled\"),\n    ban: on(\"fBan\"), vpn: on(\"fVpn\"), addr: on(\"fAddr\"), speed: on(\"fSpeed\"), traffic: on(\"fTraffic\"),\n    online: !!pref(\"fOnline\"), hud: on(\"hudOn\"),\n    onlineStatus: num(pref(\"onlineStatus\"), -9, 9, 1),\n    logStatus: pref(\"logStatus\") !== false,\n    maxKmh: num(pref(\"maxSpeedKmh\"), 5, 120, 45),\n    margin: num(pref(\"marginPct\"), 2, 40, 8) / 100,\n    poorAcc: num(pref(\"poorAccuracy\"), 20, 500, 80),\n    snapSpeed: num(pref(\"snapSpeed\"), 0.1, 5, 1),\n    snapDist: num(pref(\"snapDist\"), 1, 50, 4),\n    maxLagM: num(pref(\"maxLagM\"), 0, 5000, 0),\n    blockMotion: !!pref(\"blockMotion\"),\n    logClamps: !!pref(\"logClamps\"),\n    logSamples: !!pref(\"logSamples\"),\n    logAddr: !!pref(\"logAddr\"),\n    delegateClasses: String(pref(\"delegateClasses\") || \"\"),\n    rules: rules\n  };\n}\nconst feat = name => switchOn && cfg.enabled && !!cfg[name];\n\n// ---------------- 轨迹限幅 ----------------\nfunction metersBetween(a, b, lat) {\n  const dy = (b[0] - a[0]) * M_PER_DEG;\n  const dx = (b[1] - a[1]) * M_PER_DEG * Math.cos(lat * Math.PI / 180);\n  return Math.hypot(dx, dy);\n}\nfunction bearingRad(a, b, lat) {\n  const dy = (b[0] - a[0]) * M_PER_DEG;\n  const dx = (b[1] - a[1]) * M_PER_DEG * Math.cos(lat * Math.PI / 180);\n  return (dx === 0 && dy === 0) ? 0 : Math.atan2(dx, dy);\n}\nfunction moveAlong(a, brg, distM) {\n  const cos = Math.cos(a[0] * Math.PI / 180);\n  return [\n    a[0] + Math.cos(brg) * distM / M_PER_DEG,\n    a[1] + Math.sin(brg) * distM / (M_PER_DEG * cos)\n  ];\n}\nfunction epochOf(date) {\n  if (date instanceof Date) return date.getTime() / 1000;\n  try { return Number(date.timeIntervalSince1970()); }\n  catch (e) { return Date.now() / 1000; }\n}\nfunction makeLocation(src, coord, speed, date) {\n  return cls(\"CLLocation\").alloc().initWithCoordinate_altitude_horizontalAccuracy_verticalAccuracy_course_speed_timestamp_(\n    coord,\n    Number(src.altitude()),\n    Number(src.horizontalAccuracy()),\n    Number(src.verticalAccuracy()),\n    Number(src.course()),\n    speed,\n    date\n  );\n}\n\nfunction clampLocations(manager, locations) {\n  if (!feat(\"speed\") || !locations || !locations.length) return locations;\n  const key = String(manager);\n  let st = states.get(key);\n  const cap = cfg.maxKmh / 3.6 * (1 - cfg.margin);\n  const out = [];\n  let clamped = 0;\n\n  for (let i = 0; i < locations.length; i++) {\n    const loc = locations[i];\n    const coord = loc.coordinate();\n    const hAcc = Number(loc.horizontalAccuracy());\n    const rawSpeed = Math.max(0, Number(loc.speed()));\n    const date = loc.timestamp();\n    if (!Array.isArray(coord) || coord.length < 2 || !isFinite(coord[0]) || !isFinite(coord[1]) || hAcc < 0) {\n      out.push(loc);\n      continue;\n    }\n    const realPos = [coord[0], coord[1]];\n    const t = epochOf(date);\n\n    // 精度差：只压 speed 字段，坐标原样、不污染虚拟轨迹点\n    if (hAcc > cfg.poorAcc) {\n      if (rawSpeed > cap) { out.push(makeLocation(loc, realPos, cap, date)); clamped++; }\n      else out.push(loc);\n      continue;\n    }\n\n    if (!st) { st = { lat: realPos[0], lon: realPos[1], t: t }; states.set(key, st); }\n    let dt = t - st.t;\n    if (!isFinite(dt) || dt <= 0) dt = 0.2;\n    if (dt > 30) dt = 30;\n\n    const virPos = [st.lat, st.lon];\n    const realD = metersBetween(virPos, realPos, virPos[0]);\n    const allowed = cap * dt;\n    const eff = Math.max(rawSpeed, realD / dt);\n\n    // 滞后超限：放弃限幅贴回真实点\n    if (cfg.maxLagM > 0 && realD > cfg.maxLagM) {\n      st.lat = realPos[0]; st.lon = realPos[1]; st.t = t;\n      out.push(loc);\n      continue;\n    }\n    // 静止：贴回真实点\n    if (rawSpeed < cfg.snapSpeed && realD < cfg.snapDist) {\n      st.lat = realPos[0]; st.lon = realPos[1]; st.t = t;\n      out.push(loc);\n      continue;\n    }\n    // 两种口径都未超速：同步虚拟点\n    if (eff <= cap) {\n      st.lat = realPos[0]; st.lon = realPos[1]; st.t = t;\n      out.push(loc);\n      continue;\n    }\n\n    const course = Number(loc.course());\n    const brg = realD > 0.05\n      ? bearingRad(virPos, realPos, virPos[0])\n      : (course >= 0 && course <= 360 ? course * Math.PI / 180 : 0);\n    const step = allowed * (0.94 + 0.05 * Math.sin(t * 1.7 + st.lat * 1000));\n    const next = moveAlong(virPos, brg, step);\n    const outSpeed = Math.min(cap, step / dt);\n    if (cfg.logSamples) log(\"clamp\", (eff * 3.6).toFixed(1), \"->\", (outSpeed * 3.6).toFixed(1), \"km/h\");\n    out.push(makeLocation(loc, next, outSpeed, date));\n    st.lat = next[0]; st.lon = next[1]; st.t = t;\n    clamped++;\n  }\n  if (clamped && cfg.logClamps) log(\"clamped\", clamped, \"/\", locations.length, \"cap\", cfg.maxKmh, \"km/h\");\n  return out;\n}\n\nfunction installDelegate(className) {\n  if (!className || installed.has(className) || !switchOn || !cfg.enabled) return;\n  if (!cls(className)) return;                       // 类不在就先跳过，避免反复刷日志\n  try {\n    if (!cls(className).instancesRespondToSelector_(\"locationManager:didUpdateLocations:\")) return;\n  } catch (e) {}\n  const ok = hook(className, \"locationManager:didUpdateLocations:\", (self, orig, manager, locations) => {\n    let fixed = locations;\n    try { fixed = clampLocations(manager, locations); }\n    catch (e) { log(\"clamp error\", e); }\n    return orig(manager, fixed);\n  });\n  if (ok) { installed.add(className); log(\"hooked\", className, \"locationManager:didUpdateLocations:\"); }\n}\nfunction noteDelegate(d) {\n  if (!d) return;\n  let name = \"\";\n  try { name = String(d.class()); } catch (e) { return; }\n  if (!name || name === \"NSObject\" || seenDelegates.has(name)) return;\n  seenDelegates.add(name);\n  installDelegate(name);\n}\n\n// ---------------- 地址诊断 ----------------\nfunction dumpAddr(self, tag, origVal) {\n  if (!cfg.logAddr) return;\n  try {\n    const a = String(self.recipientAddress() || \"\");\n    const key = tag + \"|\" + a + \"|\" + origVal;\n    if (addrSeen.has(key) || addrSeen.size > 6) return;\n    addrSeen.add(key);\n    let st = \"\", door = \"\", lat = \"\", lng = \"\", poi = \"\";\n    try { st = String(self.structuredRecipientAddress() || \"\").slice(0, 80); } catch (e) {}\n    try { door = String(self.recipientDoorNum() || \"\"); } catch (e) {}\n    try { lat = String(self.recipientLat()); lng = String(self.recipientLng()); } catch (e) {}\n    try { poi = String(self.recipientPoi() || \"\").slice(0, 60).replace(/\\n/g, \" \"); } catch (e) {}\n    log(\"addr\", tag, \"orig=\" + origVal, \"addr=\" + a, \"door=\" + door, \"latlng=\" + lat + \",\" + lng, \"poi=\" + poi, \"struct=\" + st);\n  } catch (e) {}\n}\n\n// ---------------- 规则应用 ----------------\nfunction initRules() {\n  for (const [f, c, sel] of DROP_RULES) {\n    hook(c, sel, (self, orig, ...args) => (feat(f) ? undefined : orig(...args)));\n  }\n  for (const [f, c, sel, val] of ALWAYS_RULES) {\n    if (!cls(c)) { log(\"skip, no class\", c, sel); continue; }\n    alwaysTurns.push({ f: f, turn: always(c, sel, val) });\n  }\n  hook(\"BMPWaybillItem\", \"recipientHideFullAddress\", (self, orig) => {\n    let v = null;\n    try { v = orig(); } catch (e) {}\n    if (!feat(\"addr\")) return v;\n    try {\n      const real = self.recipientAddress();\n      dumpAddr(self, \"hide\", String(v || \"\"), real);\n      if (v && String(v) === String(real)) return v;   // 隐藏文案就是服务端下发的地址本身时无从替换\n      return real;\n    } catch (e) { return v; }\n  });\n  hook(\"BMPWaybillItem\", \"senderHideFullAddress\", (self, orig) => {\n    let v = null;\n    try { v = orig(); } catch (e) {}\n    if (!feat(\"addr\")) return v;\n    try {\n      const real = self.senderAddress();\n      if (v && String(v) === String(real)) return v;\n      return real;\n    } catch (e) { return v; }\n  });\n  hook(\"BMPWaybillItem\", \"runningDelieverHideSenderAddressShowMsg\", (self, orig) => feat(\"addr\") ? null : orig());\n  hook(\"BMPWaybillItem\", \"hideCustomerShowMessage\", (self, orig) => feat(\"addr\") ? null : orig());\n  // 假装上线：状态链路日志 + 本地状态伪装\n  hook(\"BMCSRiderInfoItem\", \"workStatus\", (self, orig) => {\n    let v = NaN;\n    try { v = Number(orig()); } catch (e) {}\n    noteStatus(\"item.workStatus\", v);\n    return feat(\"online\") ? cfg.onlineStatus : v;\n  });\n  hook(\"BMCSWaybillAppPrefs\", \"getRiderWorkStatus\", (self, orig) => {\n    let v = NaN;\n    try { v = Number(orig()); } catch (e) {}\n    noteStatus(\"prefs.getRiderWorkStatus\", v);\n    return feat(\"online\") ? cfg.onlineStatus : v;\n  });\n}\n\nconst statusSeen = new Map();\nfunction noteStatus(name, v) {\n  if (!cfg.logStatus) return;\n  const prev = statusSeen.get(name);\n  if (prev === v) return;\n  statusSeen.set(name, v);\n  log(\"status\", name + \"=\" + v);\n}\n\nfunction applyAlways() {\n  for (const it of alwaysTurns) { try { it.turn(feat(it.f)); } catch (e) {} }\n  const motionOn = switchOn && cfg.enabled && cfg.speed && cfg.blockMotion;\n  if (!motionTurns.length && motionOn) {\n    motionTurns = [\n      always(\"CMMotionManager\", \"deviceMotion\", 0),\n      always(\"CMMotionManager\", \"accelerometerData\", 0),\n      always(\"CMMotionManager\", \"gyroData\", 0)\n    ];\n  }\n  for (const t of motionTurns) { try { t(motionOn); } catch (e) {} }\n  for (const t of customTurns) { try { t(false); } catch (e) {} }\n  customTurns = [];\n  if (feat(\"ban\") || feat(\"speed\")) {\n    for (const rule of cfg.rules) {\n      if (!Array.isArray(rule) || rule.length < 2) continue;\n      customTurns.push(always(String(rule[0]), String(rule[1]), rule.length > 2 ? Number(rule[2]) : 0));\n    }\n  }\n}\n\n// ---------------- 定位源 hook ----------------\nconst hasUIKit = !!cls(\"UIWindow\");\nhook(\"CLLocationManager\", \"setDelegate:\", (self, orig, d) => {\n  noteDelegate(d);\n  return orig(d);\n});\nhook(\"CLLocationManager\", \"startUpdatingLocation\", (self, orig) => {\n  try { noteDelegate(self.delegate()); } catch (e) {}\n  return orig();\n});\nhook(\"CLLocationManager\", \"startMonitoringSignificantLocationChanges\", (self, orig) => {\n  try { noteDelegate(self.delegate()); } catch (e) {}\n  return orig();\n});\n\n// ---------------- 悬浮窗 ----------------\nconst HUD = {\n  win: null, root: null, addr: \"\", fold: null,\n  rows: [], switches: [], poll: [],\n  collapsed: false, shown: false, x: 0, y: 0,\n  w: 224, headerH: 46, rowH: 38, padB: 8, h: 0\n};\nlet hudShown = true;            // 音量键控制：音量+ 隐藏，音量- 显示\nlet volSlider = null;\nlet volHost = null;\nlet lastVol = -1;\nlet volRestoreUntil = 0;\nconst touch = { down: false, drag: false, fold: false, sx: 0, sy: 0, lx: 0, ly: 0, moved: 0 };\n\nfunction rgba(r, g, b, a) {\n  return cls(\"UIColor\").colorWithRed_green_blue_alpha_(r, g, b, a);\n}\nfunction firstScene() {\n  try {\n    const arr = cls(\"UIApplication\").sharedApplication().connectedScenes().allObjects();\n    return arr && arr.length ? arr[0] : null;\n  } catch (e) { return null; }\n}\nfunction addrOf(obj) {\n  try {\n    const m = /0x[0-9a-fA-F]+/.exec(String(obj));\n    return m ? m[0] : \"\";\n  } catch (e) { return \"\"; }\n}\n// 防截屏：优先私有 _setSecure:，失败退回安全输入框占位\nfunction secureWindow(win, root, tag) {\n  // _setSecure: 在 iOS 27 调用会卡死并结束 App，不能碰；只用安全输入框占位\n  try {\n    const tf = cls(\"UITextField\").alloc().initWithFrame_([0, 0, 1, 1]);\n    tf.setSecureTextEntry_(true);\n    tf.setUserInteractionEnabled_(false);\n    tf.setText_(\" \");\n    root.addSubview_(tf);\n    log(\"secure\", tag, \"via secure UITextField\");\n    return true;\n  } catch (e) { log(\"secure\", tag, \"failed\", String((e && e.message) || e)); return false; }\n}\n\nfunction findVolumeSlider(v, depth) {\n  if (!v || depth > 5) return null;\n  try {\n    if (v.respondsToSelector_(\"setValue:animated:\") && v.respondsToSelector_(\"value\")) return v;\n  } catch (e) {}\n  let subs = [];\n  try { subs = v.subviews() || []; } catch (e) { return null; }\n  for (let i = 0; i < subs.length; i++) {\n    const r = findVolumeSlider(subs[i], depth + 1);\n    if (r) return r;\n  }\n  return null;\n}\n\nfunction initVolumeMonitor() {\n  try {\n    if (volHost) return;\n    const mv = cls(\"MPVolumeView\").alloc().initWithFrame_([-200, -200, 40, 20]);\n    if (!mv) return;\n    volHost = mv;\n    volSlider = findVolumeSlider(mv, 0);\n    log(\"volume monitor\", volSlider ? \"slider found\" : \"slider missing\");\n  } catch (e) { log(\"volume monitor init error\", String((e && e.message) || e)); }\n}\n\nfunction pollVolume() {\n  try {\n    if (!volSlider) { initVolumeMonitor(); if (!volSlider) return; }\n    const vol = Number(volSlider.value());\n    if (!isFinite(vol)) return;\n    if (lastVol < 0) { lastVol = vol; return; }\n    if (Date.now() < volRestoreUntil) {\n      if (Math.abs(vol - lastVol) < 0.005) volRestoreUntil = 0;   // 已还原，解除锁定\n      return;\n    }\n    if (Math.abs(vol - lastVol) < 0.005) return;\n    const up = vol > lastVol;\n    hudShown = !up;                                    // 音量+ 隐藏，音量- 显示\n    try { volSlider.setValue_animated_(lastVol, false); } catch (e) {}   // 还原音量\n    volRestoreUntil = Date.now() + 700;\n    log(\"volume key\", up ? \"up -> hide hud\" : \"down -> show hud\", \"hudShown=\" + hudShown);\n  } catch (e) { log(\"volume poll error\", String((e && e.message) || e)); }\n}\n\nfunction label(frame, text, size, color, bold) {\n  const l = cls(\"UILabel\").alloc().initWithFrame_(frame);\n  l.setText_(text);\n  l.setTextColor_(color);\n  l.setFont_(bold ? cls(\"UIFont\").boldSystemFontOfSize_(size) : cls(\"UIFont\").systemFontOfSize_(size));\n  return l;\n}\n\nfunction buildHud() {\n  if (HUD.win) return;\n  const W = HUD.w, top = HUD.headerH, rowH = HUD.rowH;\n  const H = top + 2 + FEAT_KEYS.length * rowH + HUD.padB;\n  HUD.h = H;\n  let x = Number(pref(\"hudX\")), y = Number(pref(\"hudY\"));\n  if (pref(\"hudX\") === \"\" || !isFinite(x)) x = device.width - W - 8;\n  if (pref(\"hudY\") === \"\" || !isFinite(y)) y = 110;\n  x = Math.max(0, Math.min(device.width - W, x));\n  y = Math.max(24, Math.min(device.height - H, y));\n  HUD.x = x; HUD.y = y;\n\n  const win = cls(\"UIWindow\").alloc().initWithFrame_([x, y, W, H]);\n  win.setWindowLevel_(2100);\n  win.setBackgroundColor_(rgba(0, 0, 0, 0));\n  win.setHidden_(false);\n  const scene = firstScene();\n  if (scene) { try { win.setWindowScene_(scene); } catch (e) {} }\n  const vc = cls(\"UIViewController\").alloc().init();\n  win.setRootViewController_(vc);\n  const root = vc.view();\n  root.setFrame_([0, 0, W, H]);\n  root.setBackgroundColor_(rgba(0.075, 0.082, 0.105, 0.97));\n  root.layer().setCornerRadius_(16);\n  root.layer().setMasksToBounds_(true);\n  root.layer().setBorderWidth_(1);\n  root.layer().setBorderColor_(rgba(1, 1, 1, 0.10).CGColor());\n\n  // 顶栏：橙点 + 标题 + 副标题 + 折叠箭头\n  const dot = label([14, 15, 12, 16], \"●\", 10, rgba(1, 0.64, 0.22, 1), false);\n  root.addSubview_(dot);\n  root.addSubview_(label([28, 7, 140, 20], \"美团盾\", 15, rgba(1, 1, 1, 0.96), true));\n  root.addSubview_(label([28, 25, 190, 14], \"Meituan Shield · v1.5.0\", 10, rgba(1, 1, 1, 0.45), false));\n\n  const fold = label([W - 42, 13, 34, 20], \"▾\", 15, rgba(1, 0.64, 0.22, 1), true);\n  fold.setTextAlignment_(1);\n  root.addSubview_(fold);\n  HUD.fold = fold;\n\n  const line = cls(\"UIView\").alloc().initWithFrame_([0, top, W, 0.5]);\n  line.setBackgroundColor_(rgba(1, 1, 1, 0.08));\n  root.addSubview_(line);\n  HUD.sep = line;\n\n  HUD.rows = []; HUD.switches = []; HUD.poll = [];\n  for (let i = 0; i < FEAT_KEYS.length; i++) {\n    const ry = top + 2 + i * rowH;\n    const lab = label([16, ry + 10, W - 76, 18], FEAT_NAMES[i], 13, rgba(1, 1, 1, 0.90), false);\n    root.addSubview_(lab);\n    const sw = cls(\"UISwitch\").alloc().initWithFrame_([W - 64, ry + 3, 51, 31]);\n    sw.setOnTintColor_(rgba(1, 0.62, 0.16, 1));\n    sw.setOn_(!!pref(FEAT_KEYS[i]));\n    root.addSubview_(sw);\n    const sep = cls(\"UIView\").alloc().initWithFrame_([16, ry + rowH - 0.5, W - 32, 0.5]);\n    sep.setBackgroundColor_(rgba(1, 1, 1, 0.06));\n    root.addSubview_(sep);\n    HUD.rows.push(lab);\n    HUD.rows.push(sep);\n    HUD.switches.push(sw);\n    HUD.poll.push(!!pref(FEAT_KEYS[i]));\n  }\n\n  HUD.win = win; HUD.root = root;\n  HUD.addr = addrOf(win);\n  if (volHost) { try { volHost.setFrame_([0, 0, 1, 1]); volHost.setAlpha_(0.01); root.addSubview_(volHost); } catch (e) {} }\n  secureWindow(win, root, \"hud\");\n  win.setFrame_([HUD.x, HUD.y, W, HUD.collapsed ? HUD.headerH : H]);\n  log(\"hud ready\", \"w=\" + W, \"h=\" + H, \"addr=\" + HUD.addr);\n}\nfunction setCollapsed(c) {\n  HUD.collapsed = !!c;\n  try {\n    HUD.fold.setText_(HUD.collapsed ? \"▸\" : \"▾\");\n    for (const v of HUD.rows) v.setHidden_(HUD.collapsed);\n    HUD.win.setFrame_([HUD.x, HUD.y, HUD.w, HUD.collapsed ? HUD.headerH : HUD.h]);\n  } catch (e) { log(\"collapse error\", e); }\n}\n\nfunction hudEvent(ev) {\n  const ts = ev.allTouches();\n  if (!ts) return;\n  const t = ts.anyObject();\n  if (!t) return;\n  const p = t.locationInView_(HUD.win);      // UITouch 没有 locationInWindow，必须走 locationInView:\n  if (!Array.isArray(p) || p.length < 2) return;\n  const ph = Number(t.phase());\n  // 用屏幕坐标算拖动，避免窗口移动后 window 坐标跟着变造成抖动\n  const gx = p[0] + HUD.x, gy = p[1] + HUD.y;\n  if (ph === 0) {\n    touch.down = true; touch.drag = false; touch.fold = false; touch.moved = 0;\n    touch.sx = p[0]; touch.sy = p[1]; touch.lx = gx; touch.ly = gy;\n    if (p[1] <= HUD.headerH) {\n      if (p[0] >= HUD.w - 46) touch.fold = true;\n      else touch.drag = true;\n    }\n  } else if (ph === 1 && touch.down) {\n    const dx = gx - touch.lx, dy = gy - touch.ly;\n    touch.moved += Math.abs(dx) + Math.abs(dy);\n    if (touch.drag && (dx !== 0 || dy !== 0)) {\n      const H = HUD.collapsed ? HUD.headerH : HUD.h;\n      HUD.x = Math.max(0, Math.min(device.width - HUD.w, HUD.x + dx));\n      HUD.y = Math.max(24, Math.min(device.height - H, HUD.y + dy));\n      HUD.win.setFrame_([HUD.x, HUD.y, HUD.w, H]);\n      touch.lx = gx; touch.ly = gy;\n    }\n  } else if ((ph === 3 || ph === 4) && touch.down) {\n    touch.down = false;\n    if (touch.fold && touch.moved < 14) setCollapsed(!HUD.collapsed);\n    if (touch.drag && touch.moved >= 14) {\n      setPref(\"hudX\", String(Math.round(HUD.x)));\n      setPref(\"hudY\", String(Math.round(HUD.y)));\n    }\n    touch.drag = false; touch.fold = false;\n  }\n}\n\nfunction showToast(text) {\n  try {\n    const w = device.width, tw = Math.min(300, w - 36), th = 44;\n    const win = cls(\"UIWindow\").alloc().initWithFrame_([(w - tw) / 2, 120, tw, th]);\n    win.setWindowLevel_(2101);\n    win.setBackgroundColor_(rgba(0, 0, 0, 0));\n    win.setHidden_(false);\n    const scene = firstScene();\n    if (scene) { try { win.setWindowScene_(scene); } catch (e) {} }\n    const vc = cls(\"UIViewController\").alloc().init();\n    win.setRootViewController_(vc);\n    const v = vc.view();\n    v.setFrame_([0, 0, tw, th]);\n    v.setBackgroundColor_(rgba(0.075, 0.082, 0.105, 0.95));\n    v.layer().setCornerRadius_(22);\n    v.layer().setMasksToBounds_(true);\n    v.layer().setBorderWidth_(1);\n    v.layer().setBorderColor_(rgba(1, 0.62, 0.16, 0.55).CGColor());\n    const tl = label([0, 0, tw, th], \"●  \" + text, 13.5, rgba(1, 0.80, 0.42, 1), true);\n    tl.setTextAlignment_(1);\n    v.addSubview_(tl);\n    secureWindow(win, v, \"toast\");\n    win.setUserInteractionEnabled_(false);\n    after(2.8, () => { try { win.setHidden_(true); } catch (e) {} });\n  } catch (e) { log(\"toast error\", e); }\n}\n\nif (hasUIKit) {\n  hook(\"UIWindow\", \"sendEvent:\", (self, orig, ev) => {\n    try {\n      if (HUD.win && (self === HUD.win || (HUD.addr && addrOf(self) === HUD.addr))) hudEvent(ev);\n    } catch (e) { log(\"hud event error\", e); }\n    return orig(ev);\n  });\n  every(0.3, () => {\n    try {\n      if (!switchOn || !cfg.enabled || !cfg.hud || !hudShown) {\n        if (HUD.win && HUD.shown) { HUD.win.setHidden_(true); HUD.shown = false; }\n        return;\n      }\n      if (!HUD.win) buildHud();\n      if (!HUD.shown) { HUD.win.setHidden_(false); HUD.shown = true; }\n      for (let i = 0; i < HUD.switches.length; i++) {\n        const key = FEAT_KEYS[i];\n        const now = !!HUD.switches[i].isOn();\n        if (now !== HUD.poll[i]) { HUD.poll[i] = now; setPref(key, now); }\n        else if (now !== !!pref(key)) { HUD.switches[i].setOn_(!!pref(key)); HUD.poll[i] = !!pref(key); }\n      }\n    } catch (e) { log(\"hud poll error\", e); }\n  });\n}\n\n// ---------------- 启动 ----------------\ninitRules();\n\nonPrefs(() => {\n  cfg = readConfig();\n  applyAlways();\n  if (switchOn && cfg.enabled) {\n    for (const n of cfg.delegateClasses.split(\",\")) installDelegate(n.trim());\n  }\n});\nonSwitch(on => {\n  switchOn = on;\n  applyAlways();\n  if (on && cfg.enabled) for (const n of cfg.delegateClasses.split(\",\")) installDelegate(n.trim());\n});\n\napplyAlways();\nif (switchOn && cfg.enabled) {\n  for (const n of cfg.delegateClasses.split(\",\")) installDelegate(n.trim());\n}\nif (hasUIKit) { initVolumeMonitor(); every(0.3, pollVolume); }\nlog(\"Meituan Shield 1.5.0\", APP_ID, device.model, device.system, \"cap\", cfg.maxKmh, \"km/h\");\n\nif (hasUIKit && switchOn && cfg.enabled) {\n  const count = [cfg.ban, cfg.vpn, cfg.addr, cfg.speed, cfg.traffic].filter(Boolean).length;\n  showToast(\"美团盾 · \" + count + \" 项防护已开启\");\n  if (cfg.hud) after(3.2, () => {\n    try { if (switchOn && cfg.enabled && cfg.hud && hudShown) { buildHud(); HUD.win.setHidden_(false); HUD.shown = true; } }\n    catch (e) { log(\"hud build error\", e); }\n  });\n}\n"
+}

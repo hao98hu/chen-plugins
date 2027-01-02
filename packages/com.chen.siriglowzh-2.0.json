@@ -1,0 +1,83 @@
+{
+ "id": "com.chen.siriglowzh",
+ "name": "屏幕边缘光效 Siri 彩色光晕 SiriGlow 汉化版",
+ "version": "2.0",
+ "author": "Custom · 007over汉化（Chen整理）",
+ "description": "Siri 打开时在屏幕边缘显示 Apple Intelligence 风格的柔和彩色旋转光晕，可调颜色、粗细、亮度、旋转速度与呼吸效果；仅改变外观，不改变 Siri 的声音、智能或回答，锁屏时不显示。 ⚠️实验性：作者标注为实验性（Deneysel）。 同类：与屏幕边缘充电光效/彩色边缘流光同组。 基于原版 2.0 汉化，功能不变（未装机验证）。",
+ "section": "外观动画",
+ "prefs": [
+  {
+   "key": "style",
+   "title": "颜色",
+   "kind": "choice",
+   "default": "Apple Intelligence",
+   "options": [
+    "Apple Intelligence",
+    "蓝色",
+    "紫色",
+    "粉色",
+    "绿色",
+    "日落"
+   ]
+  },
+  {
+   "key": "width",
+   "title": "粗细",
+   "kind": "slider",
+   "default": 18,
+   "min": 6,
+   "max": 44,
+   "step": 2
+  },
+  {
+   "key": "strength",
+   "title": "亮度（%）",
+   "kind": "slider",
+   "default": 100,
+   "min": 30,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "key": "speed",
+   "title": "旋转一圈用时（秒）",
+   "kind": "slider",
+   "default": 4,
+   "min": 1,
+   "max": 10,
+   "step": 0.5
+  },
+  {
+   "key": "pulse",
+   "title": "呼吸式明暗",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "auto",
+   "title": "圆角跟随屏幕",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "corner",
+   "title": "圆角大小（手动）",
+   "kind": "slider",
+   "default": 55,
+   "min": 0,
+   "max": 80,
+   "step": 1
+  },
+  {
+   "key": "test",
+   "title": "预览显示 6 秒",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "修改任一设置后会短暂预览效果，无需打开 Siri。"
+  }
+ ],
+ "script": "// SiriGlow: a colour wheel turns behind a still, soft frame. The pane exists only while Siri (or a preview) is on screen.\nconst TAG = 0x53495249, LONGEST = 120000; let active = true, glow = null, told = null, done = false, turn = 0; const live = new Set();\nconst safely = (what, fn) => { try { return fn(); } catch (e) { log(what + \": \" + e); return null; } };\nconst can = (o, s) => !!o && !!o.respondsToSelector_(s);\nconst num = (k, d, a, b) => { const v = pref(k), n = Number(v); return v === null || v === \"\" || !Number.isFinite(n) ? d : Math.min(b, Math.max(a, n)); };\nconst WHEEL = { \"Apple Intelligence\": [[0.92, 0.75], [0.78, 0.65], [0.6, 0.8], [0.5, 0.7], [0.08, 0.85]], \"Mavi\": [[0.58, 0.9], [0.52, 0.65], [0.63, 0.85]], \"Mor\": [[0.77, 0.75], [0.84, 0.6], [0.71, 0.85]], \"Pembe\": [[0.92, 0.7], [0.97, 0.75], [0.87, 0.6]], \"Yeşil\": [[0.38, 0.8], [0.46, 0.7], [0.3, 0.75]], \"Gün batımı\": [[0.13, 0.85], [0.07, 0.9], [0.01, 0.8], [0.92, 0.7]] };\nObject.assign(WHEEL, { \"蓝色\": WHEEL[\"Mavi\"], \"紫色\": WHEEL[\"Mor\"], \"粉色\": WHEEL[\"Pembe\"], \"绿色\": WHEEL[\"Yeşil\"], \"日落\": WHEEL[\"Gün batımı\"] });\n// one object of a class that has either of the two ways to reach it\nfunction shared(name) { const K = cls(name), way = [\"sharedInstanceIfExists\", \"sharedInstance\"].find(s => can(K, s)); return way ? K.call(way) : null; }\nfunction visible() {\nconst K = cls(\"SBAssistantController\"); if (can(K, \"isVisible\")) return !!K.isVisible();\nconst c = shared(\"SBAssistantController\"); return can(c, \"isVisible\") && !!c.isVisible();\n}\n// Only where iOS says plainly that the phone is unlocked: nothing is drawn over the lock screen or the passcode.\nfunction unlocked() { const m = shared(\"SBLockScreenManager\"); return can(m, \"isUILocked\") && !m.isUILocked(); }\n// Siri's \"will appear\" comes before isVisible follows, so for two seconds the message counts more than the answer.\nfunction siri() {\nconst v = visible(); if (!told) return v;\nif (v === told.on || Date.now() - told.at > 2000) { told = null; return v; } return told.on;\n}\nfunction scene() {\nconst main = cls(\"UIScreen\").mainScreen(); let best = null, most = -1;\nfor (const s of cls(\"UIApplication\").sharedApplication().connectedScenes().allObjects() || []) {\nif (!s.isKindOfClass_(cls(\"UIWindowScene\")) || can(s, \"screen\") && !main.isEqual_(s.screen())) continue;\nconst n = (Number(s.activationState()) === 0 ? 1 : 0) + (String(s.session().role()) === \"UIWindowSceneSessionRoleApplication\" ? 2 : 0); if (n > most) { most = n; best = s; }\n}\nreturn best;\n}\n// The wheel is a small picture (a 24-bit BMP) that iOS enlarges. A CAGradientLayer wants a list of CGColors, and on\n// iPhones without memory tagging a script holds those as plain numbers: the list would reach iOS without any colour in it.\nconst ABC = \"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\", SIZE = 64; let ready = null;\nfunction paint(hues) {\nconst bgr = hues.map(([h, s]) => [1, 3, 5].map(n => { const k = (n + h * 6) % 6; return 255 * (1 - s * Math.max(0, Math.min(k, 4 - k, 1))); })), size = SIZE * SIZE * 3, out = new Uint8Array(54 + size), put = (at, v) => { for (let i = 0; i < 4; i++) out[at + i] = v >> 8 * i & 255; };\nout[0] = 66; out[1] = 77; put(2, 54 + size); put(10, 54); put(14, 40); put(18, SIZE); put(22, SIZE); out[26] = 1; out[28] = 24; put(34, size);\nlet at = 54; const c = (SIZE - 1) / 2, n = bgr.length;\nfor (let y = 0; y < SIZE; y++) for (let x = 0; x < SIZE; x++) { const a = (Math.atan2(y - c, x - c) / (2 * Math.PI) + 1) % 1 * n, i = Math.floor(a) % n, t = a - Math.floor(a); for (let j = 0; j < 3; j++) out[at++] = Math.round(bgr[i][j] + (bgr[(i + 1) % n][j] - bgr[i][j]) * t); }\nreturn out;\n}\nfunction picture(name) {\nif (ready && ready.name === name) return ready.image; const b = paint(WHEEL[name]), out = [];\nfor (let i = 0; i < b.length; i += 3) { const v = b[i] << 16 | (b[i + 1] || 0) << 8 | (b[i + 2] || 0); out.push(ABC[v >> 18] + ABC[v >> 12 & 63] + (i + 1 < b.length ? ABC[v >> 6 & 63] : \"=\") + (i + 2 < b.length ? ABC[v & 63] : \"=\")); }\nconst data = cls(\"NSData\").alloc().initWithBase64EncodedString_options_(out.join(\"\"), 0), image = data ? cls(\"UIImage\").imageWithData_(data) : null; if (!image) throw new Error(\"no picture\"); ready = { name, image }; return image;\n}\nfunction drop(g) { live.delete(g); if (glow === g) glow = null; safely(\"remove\", () => { g.pane.setHidden_(true); g.pane.setWindowScene_(null); }); }\nfunction clear() { for (const g of [...live]) drop(g); }\nfunction animate(layer, path, from, to, seconds, loop, back) {\nconst a = cls(\"CABasicAnimation\").animationWithKeyPath_(path); a.setFromValue_(from); a.setToValue_(to); a.setDuration_(seconds); a.setAutoreverses_(!!back); a.setRemovedOnCompletion_(false); a.setFillMode_(\"forwards\");\nif (loop) a.setRepeatCount_(1000000); else a.setTimingFunction_(cls(\"CAMediaTimingFunction\").functionWithName_(\"easeOut\")); layer.addAnimation_forKey_(a, path);\n}\n// Strokes of growing width on the screen's edge, the widest the faintest: a soft fall-off without a blur on every frame.\nfunction frame(W, H) {\nconst depth = num(\"width\", 18, 6, 44), screen = cls(\"UIScreen\").mainScreen(), own = pref(\"auto\") && can(screen, \"_displayCornerRadius\") ? Number(screen._displayCornerRadius()) : -1, r = own >= 0 ? own : num(\"corner\", 55, 0, 80);\nconst C = cls(\"UIColor\"), black = C.blackColor(), none = C.clearColor(), path = cls(\"UIBezierPath\").bezierPathWithRoundedRect_cornerRadius_([0, 0, W, H], r), mask = cls(\"CALayer\").layer(), n = 9; mask.setFrame_([0, 0, W, H]);\nfor (let i = 1; i <= n; i++) { const l = cls(\"CAShapeLayer\").layer(); l.setPath_(path.CGPath()); l.setFillColor_(none.CGColor()); l.setStrokeColor_(black.CGColor()); l.setLineWidth_(2 * depth * i / n); l.setOpacity_(0.5 * (1 - i / (n + 1))); mask.addSublayer_(l); }\nreturn mask;\n}\nfunction show(demo) {\nconst s = scene(); if (!s) return false; const b = cls(\"UIScreen\").mainScreen().bounds(), W = b[2], H = b[3]; if (W < 50 || H < 50) return false;\nconst box = [0, 0, W, H], pane = cls(\"UIWindow\").alloc().initWithWindowScene_(s), g = { pane, demo, at: Date.now() }; live.add(g);\ntry {\npane.setFrame_(box); pane.setWindowLevel_(100000); pane.setUserInteractionEnabled_(false); pane.setBackgroundColor_(cls(\"UIColor\").clearColor());\nconst view = cls(\"UIView\").alloc().initWithFrame_(box), still = cls(\"UIView\").alloc().initWithFrame_(box), side = Math.ceil(Math.hypot(W, H)), wheel = cls(\"UIImageView\").alloc().initWithFrame_([(W - side) / 2, (H - side) / 2, side, side]);\nview.setTag_(TAG); wheel.setImage_(picture(WHEEL[pref(\"style\")] ? pref(\"style\") : \"Apple Intelligence\")); still.setAlpha_(num(\"strength\", 100, 30, 100) / 100); still.layer().setMask_(frame(W, H));\nanimate(wheel.layer(), \"transform.rotation.z\", 0, 2 * Math.PI, num(\"speed\", 4, 1, 10), true); if (pref(\"pulse\")) animate(wheel.layer(), \"opacity\", 1, 0.65, 1.1, true, true);\nstill.addSubview_(wheel); view.addSubview_(still); pane.addSubview_(view); g.layer = view.layer();\nanimate(g.layer, \"opacity\", 0, 1, 0.35); animate(g.layer, \"transform.scale\", 1.08, 1, 0.5); pane.setHidden_(false);\n} catch (e) { drop(g); throw e; }\nif (glow) drop(glow); glow = g; log(\"SiriGlow: göründü (\" + (demo ? \"deneme\" : \"Siri\") + \")\"); return true;\n}\nfunction fade() { const g = glow; glow = null; if (!g) return; safely(\"fade\", () => animate(g.layer, \"opacity\", 1, 0, 0.3)); after(0.3, () => drop(g)); }\nfunction update() {\nif (!active) return; const open = siri(); if (!open) done = false;\nif (!open && (!glow || glow.demo && unlocked())) return; if (!open || !unlocked()) { fade(); return; }\nif (done) return;\nif (!glow) { if (safely(\"show\", () => show(false)) === null) done = true; }\nelse if (glow.demo) { glow.demo = false; glow.at = Date.now(); }\nelse if (Date.now() - glow.at > LONGEST) { done = true; fade(); }\n}\n// Lets the user see a setting without opening Siri.\nfunction preview() {\nif (!active || !unlocked()) return false; const real = !!safely(\"state\", siri); if (!show(!real)) return false;\nconst g = glow; if (!real) after(pref(\"test\") ? 6 : 3, () => { if (glow === g && g.demo) fade(); }); return true;\n}\nconst hear = (sel, on) => { const K = cls(\"SBAssistantController\"); return !!K && !!K.instancesRespondToSelector_(sel) && hook(\"SBAssistantController\", sel, (self, orig) => { const r = orig(); told = { on, at: Date.now() }; after(0.02, () => safely(\"siri\", update)); return r; }); };\nconst heard = [[\"assistantSession:viewWillAppearInWindowScene:\", true], [\"assistantSession:viewWillDisappearInWindowScene:\", false]].map(([s, on]) => !!safely(\"hook\", () => hear(s, on)));\nlog(\"SiriGlow 2.0: kanca \" + heard.join() + \", siri \" + safely(\"state\", visible) + \", deneme \" + safely(\"preview\", preview));\n// The hooks make it immediate; the timer corrects it, and does the work alone where they are missing.\nevery(heard[0] && heard[1] ? 1 : 0.4, () => safely(\"tick\", update));\nonPrefs(() => { const mine = ++turn; after(0.4, () => { if (mine === turn) { done = false; safely(\"prefs\", preview); } }); });\nonSwitch(s => { active = s; turn++; told = null; done = false; safely(\"switch\", () => { clear(); if (s) { update(); if (!glow) preview(); } }); });"
+}

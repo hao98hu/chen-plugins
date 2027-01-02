@@ -1,0 +1,54 @@
+{
+ "id": "com.chen.passcodethemezh",
+ "name": "密码键盘主题 汉化版",
+ "version": "1.0",
+ "author": "Tiến · 007over汉化（Chen整理）",
+ "description": "独立的密码键盘主题，与锁屏特效分离：预设配色或粘贴手动导入的主题数据。开启本插件才运行，关闭按键恢复原样。 ⚠️注意：不触碰密码与紧急呼叫 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "key": "preset",
+   "title": "配色方案",
+   "kind": "choice",
+   "default": "雪蓝",
+   "options": [
+    "雪蓝",
+    "梦紫",
+    "海蓝",
+    "暖黄",
+    "青绿",
+    "粉红",
+    "曜黑玻璃"
+   ]
+  },
+  {
+   "key": "keyAlpha",
+   "title": "按键背景浓度（%）",
+   "kind": "slider",
+   "default": 15,
+   "min": 0,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "key": "cornerRadius",
+   "title": "按键圆角",
+   "kind": "slider",
+   "default": 34,
+   "min": 0,
+   "max": 60,
+   "step": 1
+  },
+  {
+   "key": "themeJSON",
+   "title": "手动导入主题数据（JSON，留空用配色方案）",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "kind": "note",
+   "title": "只改颜色、描边、圆角与数字键图片；密码输入背景保持原样，不触碰紧急呼叫。JSON 形如 {\"keyColor\":\"FFFFFF\",\"keyBorderColor\":\"BFE3FF\",\"digitImages\":{\"1\":\"base64...\"}}。"
+  }
+ ],
+ "script": "// TienPasscodeTheme - theme phim passcode RIENG, tach khoi hieu ung man khoa.\n// Mac dinh chi chay khi bat tweak nay. Chon mau mau san, hoac dan JSON theme\n// (.aurorapasscode: {keyColor,keyBorderColor,keyAlpha,cornerRadius,digitImages})\n// vao o Du lieu theme. Chi doi mau/vien/bo goc/anh phim so; khong dung Emergency,\n// khong an phim, nen passcode giu nguyen goc. Tat la tra phim ve goc.\nconst T = (fn, or) => { try { const v = fn(); return v === undefined ? or : v; } catch (e) { return or; } };\nconst clamp = (v, lo, hi, d) => { v = Number(v); return Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : d; };\nconst PRESETS = {\n  \"Xanh tuyết\":  { keyColor: \"FFFFFF\", keyBorderColor: \"BFE3FF\" },\n  \"Tím mơ\":      { keyColor: \"FFFFFF\", keyBorderColor: \"8B7CFF\" },\n  \"Xanh biển\":   { keyColor: \"FFFFFF\", keyBorderColor: \"7FD4FF\" },\n  \"Vàng nắng\":   { keyColor: \"FFFFFF\", keyBorderColor: \"FFE9A8\" },\n  \"Xanh lá\":     { keyColor: \"FFFFFF\", keyBorderColor: \"A8D98A\" },\n  \"Hồng phấn\":   { keyColor: \"FFFFFF\", keyBorderColor: \"FFB7D5\" },\n  \"Đen kính\":    { keyColor: \"000000\", keyBorderColor: \"FFFFFF\" }\n};\nPRESETS[\"雪蓝\"]=PRESETS[\"Xanh tuyết\"]; PRESETS[\"梦紫\"]=PRESETS[\"Tím mơ\"]; PRESETS[\"海蓝\"]=PRESETS[\"Xanh biển\"]; PRESETS[\"暖黄\"]=PRESETS[\"Vàng nắng\"]; PRESETS[\"青绿\"]=PRESETS[\"Xanh lá\"]; PRESETS[\"粉红\"]=PRESETS[\"Hồng phấn\"]; PRESETS[\"曜黑玻璃\"]=PRESETS[\"Đen kính\"]; const clsName = v => String(T(() => v.class(), \"\"));\nfunction passcodeRoot() {\n  const wins = T(() => views(\"SBCoverSheetWindow\"), []);\n  const win = wins && wins.length ? wins[0] : null; if (!win) return null;\n  let visited = 0; const queue = [win];\n  while (queue.length && visited < 800) {\n    const v = queue.shift(); visited++;\n    const c = clsName(v);\n    if (/Passcode/.test(c) && !/Background|Material|Backdrop/.test(c) &&\n        !T(() => v.hidden(), false) && T(() => Number(v.alpha()), 1) > 0.05) return v;\n    for (const sub of T(() => v.subviews(), []) || []) queue.push(sub);\n  }\n  return null;\n}\nfunction hexColor(hex, alpha) {\n  const m = /^#?([0-9a-fA-F]{6})$/.exec(String(hex || \"\")); if (!m) return null;\n  const n = parseInt(m[1], 16);\n  return cls(\"UIColor\").colorWithRed_green_blue_alpha_(((n >> 16) & 255) / 255, ((n >> 8) & 255) / 255, (n & 255) / 255, alpha);\n}\nlet themedKeys = [];\nfunction restoreKeys() {\n  for (const k of themedKeys) {\n    T(() => k.view.setBackgroundColor_(k.bg));\n    const l = T(() => k.view.layer(), null);\n    if (l) { T(() => l.setBorderWidth_(k.bw)); T(() => l.setBorderColor_(k.bc)); T(() => l.setCornerRadius_(k.cr)); T(() => l.setMasksToBounds_(k.mb)); }\n    for (const s of T(() => k.view.subviews(), []) || [])\n      if (T(() => String(s.tag()), \"\") === \"987001\") T(() => s.removeFromSuperview());\n  }\n  themedKeys = [];\n}\nfunction theme() {\n  let t = null;\n  try { t = JSON.parse(String(T(() => pref(\"themeJSON\"), \"\") || \"\")) || null; } catch (e) {}\n  if (!t || typeof t !== \"object\" || Array.isArray(t)) t = Object.assign({}, PRESETS[String(T(() => pref(\"preset\"), \"Xanh tuyết\"))] || PRESETS[\"Xanh tuyết\"]);\n  t.keyAlpha = clamp(T(() => pref(\"keyAlpha\"), 15), 0, 100, 15) / 100;\n  t.cornerRadius = clamp(T(() => pref(\"cornerRadius\"), 34), 0, 60, 34);\n  return t;\n}\nfunction applyKeyTheme(t) {\n  restoreKeys(); if (!t) return 0;\n  const root = passcodeRoot(); if (!root) return 0;\n  const border = hexColor(t.keyBorderColor, 0.9);\n  const fill = hexColor(t.keyColor || \"FFFFFF\", clamp(t.keyAlpha, 0, 1, 0.15));\n  const radius = clamp(t.cornerRadius, 0, 60, 34);\n  const digits = (t.digitImages && typeof t.digitImages === \"object\") ? t.digitImages : {};\n  let count = 0, visited = 0; const queue = [root];\n  while (queue.length && visited < 800) {\n    const v = queue.shift(); visited++;\n    const c = clsName(v);\n    const label = T(() => String(v.accessibilityLabel() || \"\"), \"\");\n    const isKey = /Passcode.*(Button|Key)|Numeric.*Button|Keypad.*Button/.test(c) ||\n                  (/Button/.test(c) && /^[0-9]$/.test(label.trim()));\n    if (isKey && label.indexOf(\"Emergency\") < 0 && c.indexOf(\"Emergency\") < 0) {\n      const l = T(() => v.layer(), null);\n      themedKeys.push({ view: v, bg: T(() => v.backgroundColor(), null),\n        bw: l ? T(() => l.borderWidth(), 0) : 0, bc: l ? T(() => l.borderColor(), null) : null,\n        cr: l ? T(() => l.cornerRadius(), 0) : 0, mb: l ? T(() => l.masksToBounds(), false) : false });\n      if (fill) T(() => v.setBackgroundColor_(fill));\n      if (l) {\n        if (border) { T(() => l.setBorderColor_(border.CGColor())); T(() => l.setBorderWidth_(1.5)); }\n        T(() => l.setCornerRadius_(radius)); T(() => l.setMasksToBounds_(true));\n      }\n      const b64 = digits[label.trim()];\n      if (typeof b64 === \"string\" && b64.length < 700000) {\n        const img = T(() => { const d = cls(\"NSData\").alloc().initWithBase64EncodedString_options_(b64, 0);\n                              return d && cls(\"UIImage\").imageWithData_(d); }, null);\n        if (img) T(() => {\n          const iv = cls(\"UIImageView\").alloc().initWithImage_(img);\n          iv.setTag_(987001); iv.setContentMode_(1);\n          const b = v.bounds(); iv.setFrame_([b[2] * 0.22, b[3] * 0.22, b[2] * 0.56, b[3] * 0.56]);\n          iv.setUserInteractionEnabled_(false); v.addSubview_(iv);\n        });\n      }\n      count++;\n    }\n    for (const s of T(() => v.subviews(), []) || []) queue.push(s);\n  }\n  return count;\n}\nlet on = true, lastLog = \"\", lastSig = \"\", lastRoot = null;\nfunction apply() {\n  const root = passcodeRoot();\n  const sig = [on, T(() => pref(\"preset\"), \"\"), T(() => pref(\"keyAlpha\"), \"\"), T(() => pref(\"cornerRadius\"), \"\"),\n               String(T(() => pref(\"themeJSON\"), \"\") || \"\").length].join(\"/\");\n  let keys = themedKeys.length;\n  if (root !== lastRoot || sig !== lastSig) { lastRoot = root; lastSig = sig; keys = applyKeyTheme(on ? theme() : null); }\n  const msg = \"[PASSCODETHEME] on=\" + on + \" keys=\" + keys + \" root=\" + !!root;\n  if (msg !== lastLog) { lastLog = msg; log(msg); }\n}\napply(); onPrefs(apply); onSwitch(s => { on = !!s; apply(); }); every(3, apply);\n"
+}

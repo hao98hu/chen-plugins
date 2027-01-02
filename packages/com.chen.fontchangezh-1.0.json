@@ -1,0 +1,36 @@
+{
+ "id": "com.chen.fontchangezh",
+ "name": "字体更换 汉化版",
+ "version": "1.0",
+ "author": "Tiến · 007over汉化（Chen整理）",
+ "description": "按字体名+字号更换主屏幕、锁屏、通知与图标名称的字体。自备字体（.ttf/.otf）放进「文件 → 我的 iPhone → jinsb → Fonts」后在 jinsb「插件 → 字体」里选。 ⚠️注意：脚本不能自行注册字体文件 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "外观动画",
+ "prefs": [
+  {
+   "key": "fontName",
+   "title": "字体名（留空 = 不换）",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "boldName",
+   "title": "粗体字体名（可选）",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "size",
+   "title": "字号（%）",
+   "kind": "slider",
+   "default": 100,
+   "min": 70,
+   "max": 130,
+   "step": 5
+  },
+  {
+   "kind": "note",
+   "title": "导入自备字体：打开「文件 → 我的 iPhone → jinsb → Fonts」放入 .ttf/.otf（看不到 jinsb 文件夹就先打开一次 jinsb 的「插件 → 字体」再回「文件」），重开 jinsb 后在「插件 → 字体」里选文件名。脚本不能自行注册字体文件；本插件只调整已存在/已加载字体的名称与字号。关插件后下次重绘恢复原字体，最稳妥是注销一次。"
+  }
+ ],
+ "script": "// TienFont - font chu cho man hinh chinh/khoa/thong bao.\n// Gioi han that cua script jinsb: khong co ham C CTFontManager nen script KHONG tu\n// dang ky duoc file .ttf/.otf. Font tu nhap dung co che goc: Files > Tren iPhone >\n// jinsb > Fonts (chep file vao, mo lai jinsb, chon ten file trong Tweaks > Fonts).\n// Tweak nay ap ten font (font he thong hoac font da duoc Fonts goc nap) + co chu %\n// len moi UILabel va ten bieu tuong, giong 2 hook cua Fonts goc.\nconst T = (fn, or) => { try { const v = fn(); return v === undefined ? or : v; } catch (e) { return or; } };\nlet on = true, applying = false, lastLog = \"\";\nfunction cfg() {\n  const name = String(T(() => pref(\"fontName\"), \"\") || \"\").trim();\n  const bold = String(T(() => pref(\"boldName\"), \"\") || \"\").trim();\n  let size = Number(T(() => pref(\"size\"), 100)); if (!Number.isFinite(size)) size = 100;\n  size = Math.min(130, Math.max(70, size));\n  return { name, bold, scale: size / 100 };\n}\nfunction replacement(font) {\n  const c = cfg(); if (!on || !c.name || !font) return null;\n  const ps = T(() => Number(font.pointSize()), 0); if (!ps) return null;\n  const fname = String(T(() => font.fontName(), \"\") || \"\");\n  const want = (c.bold && /bold|semibold|heavy|black/i.test(fname)) ? c.bold : c.name;\n  if (fname === want && Math.abs(c.scale - 1) < 0.001) return null;\n  return T(() => cls(\"UIFont\").fontWithName_size_(want, ps * c.scale), null);\n}\nhook(\"UILabel\", \"setFont:\", (label, orig, font) => {\n  if (applying) return orig(font);\n  const r = replacement(font);\n  return orig(r || font);\n});\nhook(\"SBIconLabelImageParametersBuilder\", \"font\", (self, orig) => {\n  const f = orig(); const r = replacement(f); return r || f;\n});\nfunction apply() {\n  const c = cfg();\n  const msg = \"[FONT] on=\" + on + \" name=\" + (c.name || \"(trong)\") + \" size=\" + Math.round(c.scale * 100) + \"%\";\n  if (msg !== lastLog) { lastLog = msg; log(msg); }\n}\napply(); onPrefs(apply); onSwitch(s => { on = !!s; apply(); });\n"
+}
