@@ -1,0 +1,99 @@
+name: temp-unzip-933
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore, unpack, validate, clean and push
+        run: |
+          set -euo pipefail
+          cat chen-source-upload-933-sync1632.zip.000 chen-source-upload-933-sync1632.zip.001 chen-source-upload-933-sync1632.zip.002 > chen-source-upload-933-sync1632.zip
+          sha256sum chen-source-upload-933-sync1632.zip
+          python3 - <<'PY'
+          import hashlib
+          h=hashlib.sha256(open('chen-source-upload-933-sync1632.zip','rb').read()).hexdigest()
+          print('zip sha256',h)
+          assert h.startswith('5e721568'), h
+          PY
+          rm -rf /tmp/src && mkdir -p /tmp/src
+          unzip -q -o chen-source-upload-933-sync1632.zip -d /tmp/src
+          echo "extracted files: $(find /tmp/src -type f | wc -l)"
+          ls -la /tmp/src | head -50
+          SRC=/tmp/src
+          if [ ! -f "$SRC/repo.json" ]; then
+            FOUND=$(find /tmp/src -maxdepth 2 -name repo.json | head -1)
+            echo "repo.json found at $FOUND"
+            SRC=$(dirname "$FOUND")
+          fi
+          cp -f "$SRC/repo.json" repo.json
+          cp -f "$SRC/icon.png" icon.png
+          mkdir -p packages icons
+          cp -rf "$SRC/packages/." packages/
+          cp -rf "$SRC/icons/." icons/
+          python3 - <<'PY'
+          import json, hashlib, os, sys
+          data=json.load(open('repo.json',encoding='utf-8'))
+          pkgs=data.get('packages') if isinstance(data,dict) else data
+          print('entries',len(pkgs))
+          assert len(pkgs)==933, len(pkgs)
+          def norm(p):
+              if not p: return None
+              p=str(p).strip()
+              if '://' in p:
+                  for marker in ('/chen-plugins/','/packages/','/icons/'):
+                      if marker in p:
+                          p=p.split(marker,1)[1]
+                          if marker!='/chen-plugins/': p=marker.strip('/')+'/'+p
+                          break
+              return p.lstrip('./').lstrip('/')
+          referenced=set()
+          errors=[]
+          byid={}
+          for e in pkgs:
+              byid[e.get('id')]=e
+              f=norm(e.get('file'))
+              ic=norm(e.get('icon'))
+              if f: referenced.add(f)
+              if ic: referenced.add(ic)
+              if not f or not os.path.isfile(f):
+                  errors.append(f"missing file {e.get('id')} {f}")
+              elif e.get('sha256'):
+                  h=hashlib.sha256(open(f,'rb').read()).hexdigest()
+                  if h.lower()!=str(e['sha256']).lower(): errors.append(f"sha256 mismatch {e.get('id')} {f} {h} != {e['sha256']}")
+              if ic and not os.path.isfile(ic): errors.append(f"missing icon {e.get('id')} {ic}")
+          print('referenced files',len(referenced))
+          for k in ('com.chen.lagoonpluszh','com.chen.lenglengfloatingzh','com.chen.floatingwindow','com.chen.appdatazh2'):
+              e=byid.get(k); print('spot',k, e.get('version') if e else None, e.get('file') if e else None)
+          assert byid.get('com.chen.lagoonpluszh',{}).get('version')=='1.4.1'
+          assert byid.get('com.chen.lenglengfloatingzh',{}).get('version')=='1.0.37'
+          if errors:
+              print('\n'.join(errors[:100])); print('errors',len(errors)); sys.exit(1)
+          old='''packages/com.chen.hbshotzh-1.0.22.json packages/com.chen.noislandzh-1.0.6.json packages/com.chen.doubletapcommentzh-1.0.json packages/com.chen.duoclusterzh-1.7.3.json packages/com.chen.fakelocationzh-1.0.0.json packages/com.chen.locklyricszh-1.0.1.json packages/com.chen.cranelitezh-1.0.14.json packages/com.chen.dockpetzh-1.0.json packages/com.chen.homebarlenglengzh-1.0.3.json packages/com.chen.islandlyricszh-0.74.0.json packages/com.chen.milkywayfixzh-0.10.json packages/com.chen.ios18lookzh-1.1.json packages/com.chen.snapperzh-1.2.6.json packages/com.chen.duo27zh-1.0.5.json packages/com.chen.duobarjszh-2.8.json packages/com.chen.skfolderpluszh-1.0.json packages/com.chen.precisecczh-2.0.json packages/com.chen.ezswipe27zh-1.0.5.json packages/com.chen.notchcallzh-0.4.json packages/com.chen.notodayviewzh-1.0.5.json packages/com.chen.bstouchzh-1.6.0.json packages/com.chen.lenglengfloatingzh-1.0.36.json packages/com.chen.floatwindowzh-2.9.5.json packages/com.chen.controlcanvaszh-0.1.6.json packages/com.chen.podshudzh-0.1.23.json packages/com.chen.cornermenuzh-0.11.json packages/com.chen.triggrlitezh-1.0.6.json'''.split()
+          for p in old:
+              if os.path.exists(p) and p not in referenced:
+                  os.remove(p); print('deleted listed old',p)
+          removed=0
+          for root in ('packages','icons'):
+              for dirpath,dirs,files in os.walk(root):
+                  for name in files:
+                      p=os.path.join(dirpath,name)
+                      if p not in referenced:
+                          os.remove(p); removed+=1; print('deleted unreferenced',p)
+          print('deleted unreferenced total',removed)
+          print('packages files',sum(len(f) for _,_,f in os.walk('packages')))
+          print('icons files',sum(len(f) for _,_,f in os.walk('icons')))
+          print('VALIDATION OK 933')
+          PY
+          rm -f chen-source-upload-933-sync1632.zip chen-source-upload-933-sync1632.zip.000 chen-source-upload-933-sync1632.zip.001 chen-source-upload-933-sync1632.zip.002
+          rm -f .github/workflows/temp-unzip-933.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short | head -100
+          git commit -m 'Update Chen plugin source (933 entries)'
+          git push
