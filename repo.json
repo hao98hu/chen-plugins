@@ -1190,13 +1190,13 @@
     },
     {
       "id": "com.chen.sbsizezh",
-      "name": "状态栏尺寸+日期农历 汉化版",
-      "version": "3.0.2",
-      "author": "H250604 / charlesqin7 · 豆包合并改版（Chen整理）",
-      "description": "状态栏整体缩放、时钟与信号/电量组位置字号调节，合并日期农历与网速显示；3.0.2 区分控制中心运营商文字与三行时钟。 基于原版 3.0.2 汉化，功能不变（未装机验证）。",
+      "name": "状态栏尺寸+日期农历 2nd Pro 汉化版",
+      "version": "3.4.0",
+      "author": "Bighulu（Chen整理）",
+      "description": "状态栏三行时间、日期农历、网速 + 尺寸/横向竖向偏移，一个插件搞定；合并状态栏配色。网速数据来自 jinsb 内置 NetHUD，需保持内置 NetHUD 开启。基于原版 3.4.0 汉化，功能不变（未装机验证）。",
       "section": "状态栏与灵动岛",
-      "file": "packages/com.chen.sbsizezh-3.0.2.json",
-      "sha256": "d638e5caebb3fef171a817943ab1aad1a89fef6a00089eda399631517c9e0b86",
+      "file": "packages/com.chen.sbsizezh-3.4.0.json",
+      "sha256": "6ef17d1d1a2053e09955163d6e888bf45ec1addfef771f7069c8be4715607bcc",
       "icon": "icons/com.chen.sbsizezh.png"
     },
     {
@@ -1357,12 +1357,12 @@
     {
       "id": "com.chen.vpnindicatorzh",
       "name": "VPN 蓝色指示 汉化版",
-      "version": "1.2.0",
+      "version": "1.9.0",
       "author": "charlesqin7 · 豆包改版（Chen整理）",
-      "description": "VPN 连接时将 4G/5G 网络类型标识和 Wi-Fi 图标变为蓝色，断开后恢复原色。（豆包改版：绿色改蓝色）基于原版 1.2.0 汉化，功能不变（未装机验证）。",
+      "description": "VPN 连接时将 4G/5G 网络类型标识和 Wi-Fi 图标变为系统蓝色，断开后恢复原色。1.9.0 移除长按开关，仅保留系统蓝色指示。基于原版 1.9.0 汉化，功能不变（未装机验证）。",
       "section": "状态栏与灵动岛",
-      "file": "packages/com.chen.vpnindicatorzh-1.2.0.json",
-      "sha256": "a2fa2a8c88cf3dba2ab2486f274d8e6a65c4df0719d6c8cc89a524836c102156",
+      "file": "packages/com.chen.vpnindicatorzh-1.9.0.json",
+      "sha256": "8018d9bdaad9d18335e70c2a14791d5c7d068d5e68cc8cf5a223b107f6e6ebf4",
       "icon": "icons/com.chen.vpnindicatorzh.png"
     },
     {
@@ -5546,13 +5546,13 @@
     },
     {
       "id": "com.chen.lagoonzh",
-      "name": "灵动岛通知增强 Lagoon Plus 汉化版",
-      "version": "1.2.1",
-      "author": "jxyytf · y03110619（增强）（汉化：Chen）",
-      "description": "通知从灵动岛长出，液态玻璃背景随 App 取色，长通知可自动展开全文，配色方案与字号可调。基于 Lagoon 增强。 与 Lagoon、冷冷灵动岛通知同类，二选一，勿同时启用。基于原版 1.2.1 汉化，功能不变（未装机验证）。",
-      "section": "状态栏与灵动岛",
-      "file": "packages/com.chen.lagoonzh-1.2.1.json",
-      "sha256": "056b463e925c548d9fa8603f7fa3e8e7f87a0cc90efca2c8509f678b4a2510c3",
+      "name": "灵动岛渐变通知 Lagoon 汉化版",
+      "version": "4.0.0",
+      "author": "Bighulu（Chen整理）",
+      "description": "灵动岛通知增强（Lagoon Plus）与展开灵动岛玻璃背景共用一套玻璃效果：背景选玻璃时，通知和展开控件（音乐等）都是同一套黑到玻璃渐变，底部透明区域统一调节。基于原版 4.0.0 汉化，功能不变（未装机验证）。",
+      "section": "锁屏与通知",
+      "file": "packages/com.chen.lagoonzh-4.0.0.json",
+      "sha256": "68fed20ad6fbdbe76d9dcf84d9794135673c9ccff439aad10311f19254108579",
       "icon": "icons/com.chen.lagoonzh.png"
     },
     {
