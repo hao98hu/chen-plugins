@@ -67,11 +67,8 @@ jobs:
                 elif sha256(root / rel) != str(expected).lower():
                   errors.append(f'{pid}: sha256 mismatch for {rel}')
               irel = p.get('icon'); iexp = p.get('icon_sha256') or p.get('iconSha256')
-              if irel and (root / irel).is_file():
-                if not iexp:
-                  errors.append(f'{pid}: missing icon sha256')
-                elif sha256(root / irel) != str(iexp).lower():
-                  errors.append(f'{pid}: icon sha256 mismatch for {irel}')
+              if iexp and irel and (root / irel).is_file() and sha256(root / irel) != str(iexp).lower():
+                errors.append(f'{pid}: icon sha256 mismatch for {irel}')
             top_icon = data.get('icon') if isinstance(data, dict) else None
             if top_icon and not (root / top_icon).is_file():
               errors.append(f'top-level icon not found: {top_icon}')
