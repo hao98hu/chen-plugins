@@ -1,0 +1,68 @@
+{
+ "id": "com.chen.desktopbeautyzh",
+ "name": "桌面美化大口桌面美化 汉化版",
+ "version": "1.0",
+ "author": "大口吃饭（抖音@大口吃饭网络）（汉化：Chen）",
+ "description": "经典越狱桌面美化合集重构：图标名称透明度、隐藏翻页圆点、Dock 背景透明度、隐藏图标角标、隐藏文件夹背景、图标大小；每个开关关掉立即恢复。 ⚠️注意：多功能合集，与单项图标名称/Dock/角标类插件叠加可能冲突；关不掉时在 jinsb 里注销（Respring）即可全部恢复。 同类「桌面功能合集」与冷冷桌面功能合集等二选一 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "default": 100,
+   "key": "labelOpacity",
+   "kind": "slider",
+   "max": 100,
+   "min": 0,
+   "step": 5,
+   "title": "图标名称不透明度（%）"
+  },
+  {
+   "kind": "note",
+   "title": "0 为完全隐藏图标名称，100 为原样。"
+  },
+  {
+   "default": false,
+   "key": "hidePageDots",
+   "kind": "switch",
+   "title": "隐藏翻页圆点"
+  },
+  {
+   "default": 100,
+   "key": "dockOpacity",
+   "kind": "slider",
+   "max": 100,
+   "min": 0,
+   "step": 5,
+   "title": "Dock 背景不透明度（%）"
+  },
+  {
+   "kind": "note",
+   "title": "0 为 Dock 背景全透明，100 为原样。"
+  },
+  {
+   "default": false,
+   "key": "hideBadges",
+   "kind": "switch",
+   "title": "隐藏图标角标（小红点）"
+  },
+  {
+   "default": false,
+   "key": "hideFolderBG",
+   "kind": "switch",
+   "title": "隐藏文件夹背景"
+  },
+  {
+   "default": 100,
+   "key": "iconScale",
+   "kind": "slider",
+   "max": 120,
+   "min": 80,
+   "step": 5,
+   "title": "图标大小（%）"
+  },
+  {
+   "kind": "note",
+   "title": "作者大口吃饭、抖音@大口吃饭网络。关不掉时在 jinsb 里 Respring 即可全部恢复。"
+  }
+ ],
+ "script": "// 大口桌面美化 v1.0 —— 作者大口吃饭、抖音@大口吃饭网络\n// 经典越狱桌面美化合集，按 jinsb 脚本格式重构。每个开关关掉立即恢复；\n// 找不到目标视图就跳过，绝不因为某个类名不存在把 SpringBoard 带崩。\n// 类名证据（jinsb 官方源码）：SBIconView/setIconLabelAlpha:（LabelFade）、\n// SBIconListPageControl（NoPageDots）、SBFloatingDockPlatterView/sbh_removeGlass（ClearDock）、\n// SBIconBadgeView alpha/setAlpha:、SBFolderIconImageView setBackgroundView:、\n// SBDockView setBackgroundAlpha:、SBIconView iconContentScale（Atria）。\n\nlet on = true;\nconst safe = (what, fn) => { try { return fn(); } catch (e) { try { log(\"大口桌面美化 \" + what + \": \" + e); } catch (_) {} } };\nconst num = (key, fallback, lo, hi) => {\n  const raw = pref(key);\n  const n = raw == null || raw === \"\" ? fallback : Number(raw);\n  return Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : fallback;\n};\nconst labelScale = () => on ? num(\"labelOpacity\", 100, 0, 100) / 100 : 1;\nconst dockAlpha = () => on ? num(\"dockOpacity\", 100, 0, 100) / 100 : 1;\nconst iconScale = () => on ? num(\"iconScale\", 100, 80, 120) / 100 : 1;\nconst hideDots = () => on && !!pref(\"hidePageDots\");\nconst hideBadges = () => on && !!pref(\"hideBadges\");\nconst hideFolderBG = () => on && !!pref(\"hideFolderBG\");\n\n// ---- 图标名称透明度 ----\nsafe(\"label hook\", () => hook(\"SBIconView\", \"setIconLabelAlpha:\", (self, orig, alpha) => {\n  orig(alpha * labelScale());\n}));\n\n// ---- 图标大小 ----\nsafe(\"icon scale hook\", () => hook(\"SBIconView\", \"iconContentScale\", (self, orig) => {\n  return orig() * iconScale();\n}));\n\n// ---- 隐藏图标角标（保留系统自己的淡入淡出中间值，只压掉常显的 1）----\nsafe(\"badge alpha hook\", () => hook(\"SBIconBadgeView\", \"alpha\", (self, orig) => {\n  const a = orig();\n  return a === 1 && hideBadges() ? 0 : a;\n}));\nsafe(\"badge setAlpha hook\", () => hook(\"SBIconBadgeView\", \"setAlpha:\", (self, orig, alpha) => {\n  orig(alpha === 1 && hideBadges() ? 0 : alpha);\n}));\n\n// ---- Dock 背景透明度（经典 Dock）----\nsafe(\"dock alpha hook\", () => hook(\"SBDockView\", \"setBackgroundAlpha:\", (self, orig, alpha) => {\n  orig(on ? dockAlpha() : alpha);\n}));\n\n// ---- 隐藏文件夹背景：记住每个文件夹图标原来的背景视图，关掉时原样装回去 ----\nconst folderSaved = []; // [{ key, view, background }]\nconst keyOf = (obj) => safe(\"key\", () => String(obj.hash())) || String(obj);\nfunction folderRemember(view, background) {\n  const k = keyOf(view);\n  const hit = folderSaved.find(e => e.key === k);\n  if (hit) { if (background) hit.background = background; }\n  else folderSaved.push({ key: k, view, background });\n}\nsafe(\"folder hook\", () => hook(\"SBFolderIconImageView\", \"setBackgroundView:\", (self, orig, background) => {\n  if (hideFolderBG()) {\n    if (background) folderRemember(self, background);\n    const UIView = cls(\"UIView\");\n    orig(UIView ? UIView.alloc().init() : background);\n  } else {\n    orig(background);\n  }\n}));\nfunction applyFolders() {\n  for (const view of views(\"SBFolderIconImageView\")) safe(\"folder apply\", () => {\n    if (hideFolderBG()) {\n      const bg = safe(\"folder bg read\", () => view.backgroundView());\n      // 已经是空背景就别重复记，免得把空视图当成原背景存下来\n      if (bg && String(bg.class()) !== \"UIView\") folderRemember(view, bg);\n      const UIView = cls(\"UIView\");\n      if (UIView) view.setBackgroundView_(UIView.alloc().init());\n    }\n  });\n  if (!hideFolderBG()) {\n    for (const e of folderSaved) safe(\"folder restore\", () => {\n      if (e.background) e.view.setBackgroundView_(e.background);\n    });\n    folderSaved.length = 0;\n  }\n}\n\n// ---- 浮动 Dock（iPhone Duo / iPad）：背景不透明度 + 全透明时去玻璃去阴影 ----\nfunction applyFloatingDock() {\n  const a = dockAlpha();\n  for (const platter of views(\"SBFloatingDockPlatterView\")) safe(\"floating dock\", () => {\n    const bg = safe(\"platter bg\", () => platter.backgroundView());\n    if (bg) {\n      safe(\"platter opacity\", () => bg.layer().setOpacity_(a));\n    } else if (safe(\"platter glass state\", () => platter.sbh_hasGlass()) !== undefined) {\n      const clear = a === 0;\n      whenGone(platter, \"sbh_applyDockGlass\", 0);\n      if (platter.sbh_hasGlass() === clear) clear ? platter.sbh_removeGlass() : platter.sbh_applyDockGlass();\n    }\n    for (const part of platter.subviews()) safe(\"platter shadow\", () => {\n      if (String(part.class()) !== \"UIImageView\") return;\n      const hidden = a === 0;\n      whenGone(part, \"setHidden:\", 0);\n      if (part.isHidden() !== hidden) part.setHidden_(hidden);\n    });\n  });\n}\n\n// ---- 翻页圆点 ----\nfunction applyDots() {\n  const hide = hideDots();\n  for (const dots of views(\"SBIconListPageControl\")) safe(\"page dots\", () => {\n    whenGone(dots, \"setHidden:\", 0);\n    if (dots.isHidden() !== hide) dots.setHidden_(hide);\n  });\n}\n\n// ---- 刷新已在屏幕上的视图（值都走上面的 hook，关掉时 hook 放行原值，等于恢复）----\nfunction refresh() {\n  safe(\"refresh labels\", () => { for (const icon of views(\"SBIconView\")) safe(\"label\", () => icon.setIconLabelAlpha_(1)); });\n  safe(\"refresh badges\", () => { for (const badge of views(\"SBIconBadgeView\")) safe(\"badge\", () => badge.setAlpha_(1)); });\n  safe(\"refresh dock\", () => { for (const dock of views(\"SBDockView\")) safe(\"dock\", () => dock.setBackgroundAlpha_(1)); });\n  safe(\"refresh icons\", () => {\n    if (iconScale() === 1 && on) return; // 没改大小就不惊动图标\n    for (const icon of views(\"SBIconView\")) safe(\"icon redraw\", () => icon._updateIconImageViewAnimated_(true));\n  });\n  applyDots();\n  applyFloatingDock();\n  applyFolders();\n}\n\nrefresh();\nonPrefs(refresh);\nonSwitch(state => { on = state; refresh(); });\nevery(5, () => { applyDots(); applyFloatingDock(); if (hideFolderBG()) applyFolders(); });\nlog(\"大口桌面美化已加载\");\n"
+}

@@ -1,0 +1,88 @@
+{
+ "id": "com.chen.colorbatteryzh",
+ "name": "电池变色 汉化版",
+ "version": "1.1",
+ "author": "YV5B0 · 007over汉化（Chen整理）",
+ "description": "状态栏电池按电量变色：50% 以上、21%–50%、20% 及以下三档颜色可分别选预设或自定义代码，充电与低电量模式保留系统颜色。 同类「电池变色/样式」13 选 1，勿同时启用 更新：1.1 新增三档电量颜色设置与自定义颜色代码（此前无设置）。 基于原版 1.1 汉化，功能不变（未装机验证）。",
+ "section": "状态栏与灵动岛",
+ "prefs": [
+  {
+   "key": "haut",
+   "title": "50% 以上",
+   "kind": "choice",
+   "default": "绿色",
+   "options": [
+    "绿色",
+    "橙色",
+    "红色",
+    "黄色",
+    "青色",
+    "蓝色",
+    "紫色",
+    "粉色",
+    "白色",
+    "灰色",
+    "黑色",
+    "iOS 颜色",
+    "自定义"
+   ]
+  },
+  {
+   "key": "milieu",
+   "title": "电量 21%–50%",
+   "kind": "choice",
+   "default": "橙色",
+   "options": [
+    "绿色",
+    "橙色",
+    "红色",
+    "黄色",
+    "青色",
+    "蓝色",
+    "紫色",
+    "粉色",
+    "白色",
+    "灰色",
+    "黑色",
+    "iOS 颜色",
+    "自定义"
+   ]
+  },
+  {
+   "key": "bas",
+   "title": "20% 及以下",
+   "kind": "choice",
+   "default": "红色",
+   "options": [
+    "绿色",
+    "橙色",
+    "红色",
+    "黄色",
+    "青色",
+    "蓝色",
+    "紫色",
+    "粉色",
+    "白色",
+    "灰色",
+    "黑色",
+    "iOS 颜色",
+    "自定义"
+   ]
+  },
+  {
+   "key": "perso",
+   "title": "自定义颜色（高、中、低）",
+   "kind": "text",
+   "default": "#30D158, #FF9F0A, #FF453A"
+  },
+  {
+   "kind": "note",
+   "title": "上方选「自定义」即可使用自填颜色代码；只填一个代码则三档共用。"
+  },
+  {
+   "kind": "note",
+   "title": "作者 YV5B0 · X 上 @YV5B0"
+  }
+ ],
+ "script": "// 汉化：choice 中文新值映射回原值，旧值直通（双值兼容）\ntry{var __zhO=pref;pref=function(k){var v=__zhO(k);var m={\"haut\": {\"绿色\": \"Green\", \"橙色\": \"Orange\", \"红色\": \"Red\", \"黄色\": \"Yellow\", \"青色\": \"Teal\", \"蓝色\": \"Blue\", \"紫色\": \"Purple\", \"粉色\": \"Pink\", \"白色\": \"White\", \"灰色\": \"Gray\", \"黑色\": \"Black\", \"iOS 颜色\": \"iOS color\", \"自定义\": \"Custom\"}, \"milieu\": {\"绿色\": \"Green\", \"橙色\": \"Orange\", \"红色\": \"Red\", \"黄色\": \"Yellow\", \"青色\": \"Teal\", \"蓝色\": \"Blue\", \"紫色\": \"Purple\", \"粉色\": \"Pink\", \"白色\": \"White\", \"灰色\": \"Gray\", \"黑色\": \"Black\", \"iOS 颜色\": \"iOS color\", \"自定义\": \"Custom\"}, \"bas\": {\"绿色\": \"Green\", \"橙色\": \"Orange\", \"红色\": \"Red\", \"黄色\": \"Yellow\", \"青色\": \"Teal\", \"蓝色\": \"Blue\", \"紫色\": \"Purple\", \"粉色\": \"Pink\", \"白色\": \"White\", \"灰色\": \"Gray\", \"黑色\": \"Black\", \"iOS 颜色\": \"iOS color\", \"自定义\": \"Custom\"}};return (m[k]&&m[k][v]!==undefined)?m[k][v]:v;};}catch(e){}\n// ColorBattery : la batterie de la barre d'état est verte, orange ou rouge selon son niveau, ou des couleurs choisies dans les réglages.\n// Pendant la charge et en mode économie d'énergie, iOS garde ses propres couleurs (vert, jaune).\n// Par YV5B0. Licence GPLv3.\nconst CLASSES = [\"STUIStatusBarBatteryView\", \"STUIStatusBarStaticBatteryView\"].filter(n => cls(n));\nlet actif = true, occupe = false, avertis = {}, colorees = 0;\nconst origines = {};                                       // la couleur d'iOS pour chaque batterie, à lui rendre ensuite\nfunction noter(m) { if (!avertis[m]) { avertis[m] = true; log(\"ColorBattery : \" + m); } }\nconst connait = (o, s) => !!o && !!o.respondsToSelector_(s);\nconst adresse = v => (String(v).match(/0x[0-9a-f]+/i) || [])[0] || \"\";\nconst rvb = h => cls(\"UIColor\").call(\"colorWithRed:green:blue:alpha:\", parseInt(h.slice(0, 2), 16) / 255, parseInt(h.slice(2, 4), 16) / 255, parseInt(h.slice(4), 16) / 255, 1);\nconst TEINTES = { Green: \"30D158\", Orange: \"FF9F0A\", Red: \"FF453A\", Yellow: \"FFD60A\", Teal: \"40C8E0\", Blue: \"0A84FF\", Purple: \"BF5AF2\", Pink: \"FF375F\", White: \"FFFFFF\", Gray: \"8E8E93\", Black: \"000000\" };\nconst DEPART = [\"Green\", \"Orange\", \"Red\"];\n// Les trois couleurs, de la plus haute à la plus basse ; null : celle d'iOS. « Custom » les prend dans l'ordre du champ de texte\nlet palette = [], lue = \"\";\nfunction lirePalette() {\n  const choix = [\"haut\", \"milieu\", \"bas\"].map(k => String(pref(k))), perso = String(pref(\"perso\") || \"\"), cle = choix.join() + perso;\n  if (cle === lue) return;\n  lue = cle;\n  const codes = perso.split(/[\\s,;]+/).filter(x => x).map(x => x.replace(\"#\", \"\")).map(x => /^[0-9a-f]{3}$/i.test(x) ? x.replace(/./g, \"$&$&\") : x);\n  palette = choix.map((c, i) => {\n    if (c === \"iOS color\") return null;\n    const h = c === \"Custom\" ? codes[Math.min(i, codes.length - 1)] : TEINTES[c];\n    return rvb(/^[0-9a-f]{6}$/i.test(h || \"\") ? h : TEINTES[DEPART[i]]);\n  });\n}\nconst posees = {};                                         // la couleur que nous avons mise sur chaque batterie\nconst pareil = (a, b) => !!a && !!a.isEqual_(b);\n\nfunction niveau(b) {\n  let n = connait(b, \"chargePercent\") ? Number(b.chargePercent()) : -1;\n  if (!(n >= 0 && n <= 1)) { const a = cls(\"UIDevice\").currentDevice(); a.setBatteryMonitoringEnabled_(true); n = Number(a.batteryLevel()); }\n  return n >= 0 ? Math.round(n * 100) : -1;\n}\nfunction colorer(b) {\n  if (occupe) return;                                      // changer la couleur relance la mise à jour de la batterie\n  occupe = true;\n  try {\n    lirePalette();\n    const avant = b.fillColor(), a = adresse(b), notre = pareil(avant, posees[a]) || (!posees[a] && palette.some(c => pareil(avant, c)));\n    if (!actif) {\n      if (notre) b.setFillColor_(origines[a] || cls(\"UIColor\").labelColor());\n      delete origines[a]; delete posees[a];\n      return;\n    }\n    const n = niveau(b);\n    if (n < 0) return;\n    const voulue = palette[n > 50 ? 0 : n > 20 ? 1 : 2];\n    if (!notre && avant) origines[a] = avant;\n    if (!voulue) { if (notre) b.setFillColor_(origines[a] || cls(\"UIColor\").labelColor()); delete posees[a]; return; }\n    posees[a] = voulue;\n    if (!pareil(avant, voulue)) { b.setFillColor_(voulue); colorees++; }\n  } catch (e) { noter(\"couleur : \" + e); } finally { occupe = false; }\n}\nconst ours = b => CLASSES.some(n => b.isKindOfClass_(cls(n)));\nfunction toutes() { for (const n of CLASSES) for (const b of views(n)) colorer(b); }\n\nfunction demarrer() {\n  if (!CLASSES.length) { log(\"ColorBattery : batterie introuvable sur cette version d'iOS\"); return; }\n  const poses = [];\n  // le style change avec le fond, clair ou sombre : iOS remet alors sa couleur\n  for (const n of CLASSES) poses.push(!!hook(n, \"applyStyleAttributes:\", (b, orig) => { const r = orig(); colorer(b); return r; }));\n  for (const s of [\"setChargePercent:\", \"setChargingState:\", \"didMoveToWindow\"])\n    poses.push(!!hook(\"_UIBatteryView\", s, (b, orig) => { const r = orig(); if (ours(b)) colorer(b); return r; }));\n  toutes();\n  every(10, () => { if (actif) toutes(); });\n  log(\"ColorBattery : crochets\", poses.join(\" \"), \"- batteries colorées\", colorees);\n}\nonPrefs(() => { if (actif) toutes(); });\nonSwitch(etat => { actif = etat; avertis = {}; toutes(); });\nafter(2, demarrer);                                       // laisse l'injection se terminer\n"
+}

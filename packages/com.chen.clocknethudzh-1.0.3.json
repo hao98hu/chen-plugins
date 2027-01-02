@@ -1,0 +1,129 @@
+{
+ "id": "com.chen.clocknethudzh",
+ "name": "状态栏时钟左上角时钟网速 汉化版",
+ "version": "1.0.3",
+ "author": "manboy（汉化：Chen）",
+ "description": "iPhone 左上角显示到秒的时间、日期、星期、农历和实时上下行网速。 ⚠️注意：启用时请关闭 jinsb 内置的 2nd 与 NetHUD，避免重复显示；默认位置按 iPhone 13 刘海屏调的，其他机型用宽度和偏移微调。 同类「状态栏时钟/网速」与 2nd Plus、NetHUD 类勿同时启用 更新：1.0.3 日期/星期/农历合并为一行（星期改「周X」、农历去掉前缀），默认外观改为无底跟随状态栏，新增 setAlpha 钩子防系统时钟闪现并每秒巡查隐藏。 基于原版 1.0.3 汉化，功能不变（未装机验证）。",
+ "section": "状态栏与灵动岛",
+ "only": "bar",
+ "prefs": [
+  {
+   "default": true,
+   "key": "showSeconds",
+   "kind": "switch",
+   "title": "时间显示到秒"
+  },
+  {
+   "default": "24小时",
+   "key": "hourFormat",
+   "kind": "choice",
+   "options": [
+    "24小时",
+    "12小时"
+   ],
+   "title": "时间格式"
+  },
+  {
+   "default": true,
+   "key": "showLunar",
+   "kind": "switch",
+   "title": "显示农历"
+  },
+  {
+   "default": true,
+   "key": "showSpeed",
+   "kind": "switch",
+   "title": "显示实时网速"
+  },
+  {
+   "default": "上下两行",
+   "key": "speedLayout",
+   "kind": "choice",
+   "options": [
+    "上下两行",
+    "一行简写"
+   ],
+   "title": "网速布局"
+  },
+  {
+   "default": "无底跟随状态栏",
+   "key": "style",
+   "kind": "choice",
+   "options": [
+    "深色底白字",
+    "浅色底黑字",
+    "无底跟随状态栏"
+   ],
+   "title": "外观"
+  },
+  {
+   "default": 15,
+   "key": "timeSize",
+   "kind": "slider",
+   "max": 18,
+   "min": 12,
+   "step": 1,
+   "title": "时间字号"
+  },
+  {
+   "default": 10,
+   "key": "infoSize",
+   "kind": "slider",
+   "max": 13,
+   "min": 8,
+   "step": 1,
+   "title": "日期/网速字号"
+  },
+  {
+   "default": 110,
+   "key": "width",
+   "kind": "slider",
+   "max": 140,
+   "min": 96,
+   "step": 2,
+   "title": "宽度"
+  },
+  {
+   "default": 5,
+   "key": "leftOffset",
+   "kind": "slider",
+   "max": 30,
+   "min": 0,
+   "step": 1,
+   "title": "距左边缘"
+  },
+  {
+   "default": 3,
+   "key": "topOffset",
+   "kind": "slider",
+   "max": 30,
+   "min": 0,
+   "step": 1,
+   "title": "距上边缘"
+  },
+  {
+   "default": 38,
+   "key": "backgroundOpacity",
+   "kind": "slider",
+   "max": 90,
+   "min": 0,
+   "step": 2,
+   "title": "背景不透明度 (%)"
+  },
+  {
+   "default": true,
+   "key": "hideLandscape",
+   "kind": "switch",
+   "title": "横屏时隐藏"
+  },
+  {
+   "kind": "note",
+   "title": "为 iPhone 13 刘海屏调的默认位置；其它机型可用上面的宽度和偏移微调。"
+  },
+  {
+   "kind": "note",
+   "title": "请关闭 jinsb 内置的 2nd 和 NetHUD，避免时间、日期和网速重复显示。"
+  }
+ ],
+ "script": "// ClockNetHUD 1.0.3 — a jinsb script tweak for notched iPhones (made for iPhone 13).\n//\n// Top-left HUD:\n//   17:32:53\n//   1月2日 周六 冬月廿五\n//   ↓ 1.23 MB/s\n//   ↑ 456 KB/s\n//\n// It draws its own non-interactive overlay window (the same approach jinsb's\n// NetHUD uses for its top line) and hides the system status-bar clock while\n// it is on, so the two clocks do not overlap. Turn off jinsb's built-in\n// \"2nd\" and \"NetHUD\" tweaks while using this one.\n//\n// APIs used are the documented jinsb script APIs: cls(), views(), hook(),\n// every(), after(), pref(), onPrefs(), onSwitch(), whenGone(), traffic(),\n// device and log(). See source_template/README.md in 34306/jinsb.\n\n\"use strict\";\n\nconst VIEW = \"STUIStatusBarStringView\";\n// The short time as the status bar writes it (\"17:32\", \"5:32 PM\", \"17.32\").\n// Nothing else may be in the text, so a speed such as \"1.25 MB/s\" is never\n// mistaken for the clock.\nconst CLOCK = /^[\\p{L}.\\p{Z}]{0,8}\\p{Nd}{1,2}[:.]\\p{Nd}{2}([:.]\\p{Nd}{2})?[\\p{L}.\\p{Z}]{0,8}$/u;\nconst isClock = text =>\n  typeof text === \"string\" && text.length >= 4 && text.length <= 20 && CLOCK.test(text);\n\nlet enabled = true;\n\n// ---------- settings ----------\nfunction num(key, fallback, min, max) {\n  const n = Number(pref(key));\n  return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;\n}\nfunction flag(key, fallback) {\n  const v = pref(key);\n  return v === undefined || v === null ? fallback : !!v;\n}\nfunction choice(key, fallback) {\n  const v = pref(key);\n  return typeof v === \"string\" && v ? v : fallback;\n}\n\n// ---------- lunar calendar ----------\nconst LUNAR_MONTHS = [\"正月\", \"二月\", \"三月\", \"四月\", \"五月\", \"六月\",\n                      \"七月\", \"八月\", \"九月\", \"十月\", \"冬月\", \"腊月\"];\nfunction lunarDayName(day) {\n  const ones = [\"\", \"一\", \"二\", \"三\", \"四\", \"五\", \"六\", \"七\", \"八\", \"九\"];\n  if (day <= 10) return \"初\" + (day === 10 ? \"十\" : ones[day]);\n  if (day < 20) return \"十\" + ones[day - 10];\n  if (day === 20) return \"二十\";\n  if (day < 30) return \"廿\" + ones[day - 20];\n  return \"三十\";\n}\nfunction lunarFromIntl(date) {\n  if (typeof Intl === \"undefined\" || !Intl.DateTimeFormat) return null;\n  const parts = new Intl.DateTimeFormat(\"zh-CN-u-ca-chinese\", {\n    month: \"long\", day: \"numeric\"\n  }).formatToParts(date);\n  let month = \"\", day = 0;\n  for (const part of parts) {\n    if (part.type === \"month\") month = part.value;\n    if (part.type === \"day\") day = Number(part.value);\n  }\n  if (!month || !(day >= 1 && day <= 30)) return null;\n  // Intl writes 一月 / 十一月 / 十二月; the traditional names read better.\n  month = month.replace(\"十一月\", \"冬月\").replace(\"十二月\", \"腊月\");\n  if (month === \"一月\") month = \"正月\";\n  if (month === \"闰一月\") month = \"闰正月\";\n  return month + lunarDayName(day);\n}\nfunction lunarFromNSCalendar(date) {\n  // Fallback if Intl's Chinese calendar is unavailable in the script engine.\n  const calendarClass = cls(\"NSCalendar\");\n  if (!calendarClass) return null;\n  const calendar = calendarClass.alloc().initWithCalendarIdentifier_(\"chinese\");\n  if (!calendar) return null;\n  // NSCalendarUnitMonth = 8, NSCalendarUnitDay = 16.\n  const components = calendar.components_fromDate_(8 | 16, cls(\"NSDate\").date());\n  const month = Number(components.month());\n  const day = Number(components.day());\n  if (!(month >= 1 && month <= 12) || !(day >= 1 && day <= 30)) return null;\n  let leap = false;\n  try { leap = !!components.isLeapMonth(); } catch (e) { leap = false; }\n  return (leap ? \"闰\" : \"\") + LUNAR_MONTHS[month - 1] + lunarDayName(day);\n}\nlet lunarCacheKey = \"\", lunarCacheValue = \"\";\nfunction lunarText(date) {\n  const key = date.getFullYear() + \"-\" + date.getMonth() + \"-\" + date.getDate();\n  if (key === lunarCacheKey) return lunarCacheValue;\n  let value = null;\n  try { value = lunarFromIntl(date); } catch (e) { value = null; }\n  if (!value) {\n    try { value = lunarFromNSCalendar(date); } catch (e) { value = null; }\n  }\n  lunarCacheKey = key;\n  lunarCacheValue = value || \"\";\n  return lunarCacheValue;\n}\n\n// ---------- text ----------\nconst WEEKDAYS = [\"周日\", \"周一\", \"周二\", \"周三\", \"周四\", \"周五\", \"周六\"];\nconst pad2 = n => (n < 10 ? \"0\" : \"\") + n;\n\nfunction timeText(date) {\n  const seconds = flag(\"showSeconds\", true) ? \":\" + pad2(date.getSeconds()) : \"\";\n  if (choice(\"hourFormat\", \"24小时\") === \"12小时\") {\n    const h = date.getHours();\n    const hour12 = h % 12 === 0 ? 12 : h % 12;\n    return hour12 + \":\" + pad2(date.getMinutes()) + seconds + (h < 12 ? \" 上午\" : \" 下午\");\n  }\n  return pad2(date.getHours()) + \":\" + pad2(date.getMinutes()) + seconds;\n}\n\nfunction speedText(bytesPerSecond) {\n  const n = Math.max(0, bytesPerSecond || 0);\n  if (n < 1024) return n.toFixed(0) + \" B/s\";\n  if (n < 1024 * 1024) {\n    const kb = n / 1024;\n    return (kb < 100 ? kb.toFixed(1) : kb.toFixed(0)) + \" KB/s\";\n  }\n  if (n < 1024 * 1024 * 1024) {\n    const mb = n / (1024 * 1024);\n    return (mb < 10 ? mb.toFixed(2) : mb.toFixed(1)) + \" MB/s\";\n  }\n  return (n / (1024 * 1024 * 1024)).toFixed(2) + \" GB/s\";\n}\nfunction speedTextCompact(bytesPerSecond) {\n  const n = Math.max(0, bytesPerSecond || 0);\n  if (n < 1024) return n.toFixed(0) + \"B/s\";\n  if (n < 1024 * 1024) return (n / 1024).toFixed(n < 10240 ? 1 : 0) + \"K/s\";\n  if (n < 1024 * 1024 * 1024) return (n / (1024 * 1024)).toFixed(1) + \"M/s\";\n  return (n / (1024 * 1024 * 1024)).toFixed(2) + \"G/s\";\n}\n\n// ---------- overlay window ----------\n// SpringBoard has more scenes than that of its interface: the HUD belongs in\n// one with the role of an application (same selection NetHUD makes).\nfunction bestScene() {\n  let best = null, most = -1;\n  const scenes = cls(\"UIApplication\").sharedApplication().connectedScenes().allObjects();\n  for (const scene of scenes) {\n    if (!scene.isKindOfClass_(cls(\"UIWindowScene\"))) continue;\n    const score = (scene.activationState() === 0 ? 1 : 0) +\n      (scene.session().role() === \"UIWindowSceneSessionRoleApplication\" ? 2 : 0);\n    if (score > most) { most = score; best = scene; }\n  }\n  return best;\n}\n\nconst screenBounds = cls(\"UIScreen\").mainScreen().bounds();\nconst clearColor = cls(\"UIColor\").clearColor();\nconst firstScene = bestScene();\nconst emptyWindow = cls(\"UIWindow\").alloc();\nconst hudWindow = firstScene\n  ? emptyWindow.initWithWindowScene_(firstScene)\n  : emptyWindow.initWithFrame_(screenBounds);\nconst page = cls(\"UIViewController\").alloc().init();\nconst box = cls(\"UIView\").alloc().init();       // rounded background\nconst label = cls(\"UILabel\").alloc().init();    // the text\n\nhudWindow.setFrame_(screenBounds);\nhudWindow.setWindowLevel_(100000000);\nhudWindow.setBackgroundColor_(clearColor);\nhudWindow.setUserInteractionEnabled_(false);\npage.view().setBackgroundColor_(clearColor);\npage.view().setUserInteractionEnabled_(false);\nhudWindow.setRootViewController_(page);\n\nbox.setUserInteractionEnabled_(false);\nbox.layer().setCornerRadius_(10);\nbox.layer().setMasksToBounds_(true);\nlabel.setUserInteractionEnabled_(false);\nlabel.setBackgroundColor_(clearColor);\nlabel.setTextAlignment_(1);          // NSTextAlignmentCenter\nlabel.setNumberOfLines_(0);          // wrap instead of clipping\nlabel.setLineBreakMode_(0);          // NSLineBreakByWordWrapping\nbox.addSubview_(label);\npage.view().addSubview_(box);\n\n// ---------- appearance ----------\nlet statusBarColor = null;           // captured from applyStyleAttributes:\nlet fonts = null, paragraph = null, shownPlain = \"\", shownStyle = \"\";\n\nfunction makeFonts() {\n  const timeSize = num(\"timeSize\", 15, 11, 19);\n  const infoSize = num(\"infoSize\", 10, 8, 14);\n  fonts = {\n    time: cls(\"UIFont\").systemFontOfSize_weight_(timeSize, 0.3),\n    info: cls(\"UIFont\").systemFontOfSize_weight_(infoSize, 0),\n    date: cls(\"UIFont\").systemFontOfSize_weight_(Math.max(8, infoSize - 0.5), 0),\n    speed: cls(\"UIFont\").monospacedDigitSystemFontOfSize_weight_(Math.max(8, infoSize - 0.5), 0)\n  };\n  paragraph = cls(\"NSMutableParagraphStyle\").alloc().init();\n  paragraph.setAlignment_(1);\n  paragraph.setLineSpacing_(1);\n}\n\nfunction appearance() {\n  const style = choice(\"style\", \"无底跟随状态栏\");\n  const opacity = num(\"backgroundOpacity\", 38, 0, 90) / 100;\n  if (style === \"浅色底黑字\") {\n    return {\n      key: style + \"/\" + opacity,\n      text: cls(\"UIColor\").blackColor(),\n      background: cls(\"UIColor\").colorWithRed_green_blue_alpha_(1, 1, 1, opacity),\n      shadow: clearColor\n    };\n  }\n  if (style === \"无底跟随状态栏\") {\n    return {\n      key: style + \"/\" + (statusBarColor ? String(statusBarColor) : \"white\"),\n      text: statusBarColor || cls(\"UIColor\").whiteColor(),\n      background: clearColor,\n      shadow: clearColor\n    };\n  }\n  return {\n    key: \"dark/\" + opacity,\n    text: cls(\"UIColor\").whiteColor(),\n    background: cls(\"UIColor\").colorWithRed_green_blue_alpha_(0, 0, 0, opacity),\n    shadow: clearColor\n  };\n}\n\nfunction buildAttributed(lines, look) {\n  const result = cls(\"NSMutableAttributedString\").alloc().init();\n  lines.forEach((line, index) => {\n    const text = line[0] + (index < lines.length - 1 ? \"\\n\" : \"\");\n    result.appendAttributedString_(\n      cls(\"NSAttributedString\").alloc().initWithString_attributes_(text, {\n        NSFont: line[1],\n        NSForegroundColor: look.text,\n        NSParagraphStyle: paragraph\n      })\n    );\n  });\n  return result;\n}\n\nfunction layout() {\n  const root = page.view().bounds();\n  const rootWidth = root[2], rootHeight = root[3];\n  const width = num(\"width\", 110, 92, 150);\n  const innerWidth = width - 4;\n  const fitted = label.sizeThatFits_([innerWidth, 1000]);\n  const textHeight = Math.ceil(fitted[1]);\n  const height = textHeight + 8;\n  box.setFrame_([\n    num(\"leftOffset\", 5, 0, 40),\n    num(\"topOffset\", 3, 0, 40),\n    width,\n    height\n  ]);\n  label.setFrame_([2, 4, innerWidth, textHeight]);\n  return { rootWidth, rootHeight };\n}\n\nfunction isLocked() {\n  try {\n    const managerClass = cls(\"SBLockScreenManager\");\n    if (!managerClass) return false;\n    const manager = managerClass.sharedInstance();\n    return !!(manager && manager.isUILocked());\n  } catch (e) {\n    return false;\n  }\n}\n\n// ---------- network speed ----------\nlet lastTraffic = traffic();\nlet lastTrafficAt = Date.now();\nlet downSpeed = 0, upSpeed = 0;\nfunction sampleTraffic() {\n  const now = traffic();\n  const at = Date.now();\n  const seconds = (at - lastTrafficAt) / 1000;\n  if (seconds >= 0.5 && seconds <= 5) {\n    const down = Math.max(0, now[0] - lastTraffic[0]) / seconds;\n    const up = Math.max(0, now[1] - lastTraffic[1]) / seconds;\n    // Light smoothing so the readout does not jump wildly every second.\n    downSpeed = downSpeed * 0.4 + down * 0.6;\n    upSpeed = upSpeed * 0.4 + up * 0.6;\n    if (down === 0 && downSpeed < 128) downSpeed = 0;\n    if (up === 0 && upSpeed < 128) upSpeed = 0;\n  } else {\n    // Slept / locked for a while: start again from a fresh baseline.\n    downSpeed = 0;\n    upSpeed = 0;\n  }\n  lastTraffic = now;\n  lastTrafficAt = at;\n}\n\n// ---------- system clock ----------\nconst clocks = cls(\"NSHashTable\").weakObjectsHashTable();\nfunction hideClock(view) {\n  clocks.addObject_(view);\n  whenGone(view, \"setAlpha:\", 1);    // SpringBoard restores it if jinsb goes away\n  if (enabled && view.alpha() !== 0) {\n    view.setAlpha_(0);\n    // If the system was animating alpha back to 1, cancel that animation so\n    // the clock does not fade in for a moment before we hide it again.\n    try { view.layer().removeAllAnimations(); } catch (e) { /* best-effort */ }\n  }\n}\nfunction isClockView(view) {\n  return clocks.containsObject_(view) || isClock(view.text());\n}\nfunction adoptClocks() {\n  for (const view of views(VIEW)) {\n    if (clocks.containsObject_(view) || isClock(view.text())) hideClock(view);\n  }\n}\nfunction restoreClocks() {\n  for (const view of clocks.allObjects()) view.setAlpha_(1);\n}\n\nfunction mustHook(selector, fn) {\n  if (!hook(VIEW, selector, fn)) throw new Error(\"ClockNetHUD: no \" + selector);\n}\nmustHook(\"applyStyleAttributes:\", (self, orig, attributes) => {\n  orig();\n  if (attributes) {\n    try {\n      const color = attributes.valueForKey_(\"textColor\");\n      if (color && color.isKindOfClass_(cls(\"UIColor\"))) statusBarColor = color;\n    } catch (e) { /* colour capture is best-effort */ }\n  }\n  if (enabled && (clocks.containsObject_(self) || isClock(self.text()))) hideClock(self);\n});\nmustHook(\"setText:\", (self, orig, text) => {\n  orig();\n  if (enabled && isClock(text)) hideClock(self);\n});\nmustHook(\"setAttributedText:\", (self, orig, text) => {\n  orig();\n  const plain = text ? text.string() : null;\n  if (enabled && isClock(plain)) hideClock(self);\n});\nmustHook(\"didMoveToWindow\", (self, orig) => {\n  orig();\n  if (enabled && self.window() && isClock(self.text())) hideClock(self);\n});\n// The system occasionally resets the clock's alpha to 1 (status-bar style\n// changes, app switches), which used to leave it visible until the next\n// adoptClocks() sweep — a brief flash of the system time. Catch the reset\n// itself and hide it again in the same turn, before anything renders.\n// Optional: if this hook is unavailable, the per-second sweep still applies.\ntry {\n  hook(VIEW, \"setAlpha:\", (self, orig, alpha) => {\n    orig();\n    if (enabled && alpha !== 0 && isClockView(self)) hideClock(self);\n  });\n} catch (e) { log(\"ClockNetHUD: setAlpha hook unavailable\", e); }\n\n// ---------- refresh ----------\nfunction refresh() {\n  if (!enabled) {\n    hudWindow.setHidden_(true);\n    return;\n  }\n  const date = new Date();\n  const lines = [[timeText(date), fonts.time]];\n  let dateLine = (date.getMonth() + 1) + \"月\" + date.getDate() + \"日 \" + WEEKDAYS[date.getDay()];\n  if (flag(\"showLunar\", true)) {\n    const lunar = lunarText(date);\n    if (lunar) dateLine += \" \" + lunar;\n  }\n  lines.push([dateLine, fonts.date]);\n  if (flag(\"showSpeed\", true)) {\n    if (choice(\"speedLayout\", \"上下两行\") === \"一行简写\") {\n      lines.push([\"↓\" + speedTextCompact(downSpeed) + \" ↑\" + speedTextCompact(upSpeed), fonts.speed]);\n    } else {\n      lines.push([\"↓ \" + speedText(downSpeed), fonts.speed]);\n      lines.push([\"↑ \" + speedText(upSpeed), fonts.speed]);\n    }\n  }\n\n  const plain = lines.map(line => line[0]).join(\"\\n\");\n  const look = appearance();\n  if (plain !== shownPlain || look.key !== shownStyle) {\n    shownPlain = plain;\n    shownStyle = look.key;\n    box.setBackgroundColor_(look.background);\n    label.setShadowColor_(look.shadow);\n    label.setShadowOffset_([0, 1]);\n    label.setAttributedText_(buildAttributed(lines, look));\n  }\n  const root = layout();\n  const landscape = root.rootWidth > root.rootHeight;\n  const hide = isLocked() || (landscape && flag(\"hideLandscape\", true));\n  hudWindow.setHidden_(hide);\n}\n\nlet ticks = 0;\nfunction tick() {\n  ticks++;\n  if (enabled) adoptClocks();   // every second: catch any clock we missed\n  if ((ticks & 1) === 0) {\n    // After locking, the window can be hidden or left in a scene that is gone.\n    const scene = hudWindow.windowScene();\n    const lost = !scene || scene.activationState() === -1;\n    if (lost) {\n      const other = bestScene();\n      if (other) hudWindow.setWindowScene_(other);\n    }\n  }\n  sampleTraffic();\n  refresh();\n}\n\nmakeFonts();\nadoptClocks();\nrefresh();\nhudWindow.setHidden_(!enabled);\nevery(1, tick);\n\nonPrefs(() => {\n  makeFonts();\n  shownPlain = \"\";\n  shownStyle = \"\";\n  refresh();\n});\nonSwitch(on => {\n  enabled = !!on;\n  if (enabled) {\n    lastTraffic = traffic();\n    lastTrafficAt = Date.now();\n    downSpeed = 0;\n    upSpeed = 0;\n    adoptClocks();\n    refresh();\n  } else {\n    hudWindow.setHidden_(true);\n    restoreClocks();\n  }\n});\n\nlog(\"ClockNetHUD started on\", device.model, \"iOS\", device.system);\n"
+}

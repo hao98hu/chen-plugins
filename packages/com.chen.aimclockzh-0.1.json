@@ -1,0 +1,65 @@
+{
+ "id": "com.chen.aimclockzh",
+ "name": "时钟位置 AIM 时钟移位 汉化版",
+ "version": "0.1",
+ "author": "@weepek · 007over汉化（Chen整理）",
+ "description": "移动并缩放状态栏时钟与锁屏时钟的位置和大小。 ⚠️实验性：作者标注 Beta、未真机验证 基于原版 0.1 汉化，功能不变（未装机验证）。",
+ "section": "状态栏与灵动岛",
+ "prefs": [
+  {
+   "key": "barX",
+   "kind": "slider",
+   "title": "状态栏时钟：左右移动",
+   "default": 0,
+   "min": -200,
+   "max": 200,
+   "step": 1
+  },
+  {
+   "key": "barY",
+   "kind": "slider",
+   "title": "状态栏时钟：上下移动",
+   "default": 0,
+   "min": -20,
+   "max": 40,
+   "step": 1
+  },
+  {
+   "key": "barSize",
+   "kind": "slider",
+   "title": "状态栏时钟：大小（%）",
+   "default": 100,
+   "min": 50,
+   "max": 150,
+   "step": 1
+  },
+  {
+   "key": "lockX",
+   "kind": "slider",
+   "title": "锁屏时钟：左右移动",
+   "default": 0,
+   "min": -150,
+   "max": 150,
+   "step": 1
+  },
+  {
+   "key": "lockY",
+   "kind": "slider",
+   "title": "锁屏时钟：上下移动",
+   "default": 0,
+   "min": -100,
+   "max": 500,
+   "step": 1
+  },
+  {
+   "key": "lockSize",
+   "kind": "slider",
+   "title": "锁屏时钟：大小（%）",
+   "default": 100,
+   "min": 50,
+   "max": 150,
+   "step": 1
+  }
+ ],
+ "script": "// AIM: moves the status bar clock and the Lock Screen clock.\nlet on = true, warned = false;\nconst num = (key, def, min, max) => {\n  const v = Number(pref(key) ?? def);\n  return Math.max(min, Math.min(max, Number.isFinite(v) ? v : def));\n};\nfunction move(view, prefix) {\n  const s = on ? num(prefix + 'Size', 100, 50, 150) / 100 : 1;\n  const x = on ? num(prefix + 'X', 0, -200, 200) : 0;\n  const y = on ? num(prefix + 'Y', 0, -100, 500) : 0;\n  view.setTransform_([s, 0, 0, s, x, y]);\n}\nfunction isClock(view) {\n  const text = String(view.text() || '');\n  return /^\\D{0,8}\\d{1,2}:\\d{2}(?!\\d)/.test(text);\n}\nfunction apply() {\n  const targets = [['STUIStatusBarStringView', 'bar'], ['CSProminentTimeView', 'lock'], ['SBFLockScreenDateView', 'lock']];\n  for (const [name, prefix] of targets) {\n    for (const view of views(name)) {\n      try {\n        if (prefix === 'lock' || isClock(view)) move(view, prefix);\n      } catch (e) {\n        if (!warned) log('AIM: ' + name + ': ' + e);\n        warned = true;\n      }\n    }\n  }\n}\nonPrefs(() => { warned = false; apply(); });\nonSwitch(state => { on = state; apply(); });\nevery(0.5, () => { if (on) apply(); });\nlog('AIM 0.1 lock=' + views('CSProminentTimeView').length + '/' + views('SBFLockScreenDateView').length);\napply();\n"
+}

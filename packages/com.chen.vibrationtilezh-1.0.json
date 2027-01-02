@@ -1,0 +1,27 @@
+{
+ "id": "com.chen.vibrationtilezh",
+ "name": "振动开关磁贴 Vibration Tile 汉化版",
+ "version": "1.0",
+ "author": "n-gd · 007over汉化（Chen整理）",
+ "description": "把控制中心的一个现成按钮（深色模式/旋转锁定/静音模式）改成振动开关，振动开着时点亮。 ⚠️注意：会占用所选按钮原功能；关振动同时静默紧急警报的振动 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "控制中心",
+ "prefs": [
+  {
+   "key": "tile",
+   "title": "占用哪个控制中心按钮",
+   "kind": "choice",
+   "default": "深色模式",
+   "options": [
+    "深色模式",
+    "旋转锁定",
+    "静音模式",
+    "无（不占用）"
+   ]
+  },
+  {
+   "kind": "note",
+   "title": "把所选按钮加到控制中心，它会变成振动开关，振动开着时点亮。推荐占用深色模式按钮（长按亮度滑杆里还有深色模式）。关掉振动也会让紧急警报的振动静默。选「无」把按钮还回去。"
+  }
+ ],
+ "script": "try{var __zhO=pref;var __zhKeys=[\"tile\"];var __zhVals={\"深色模式\": \"Dark Mode\", \"旋转锁定\": \"Rotation Lock\", \"静音模式\": \"Silent Mode\", \"无（不占用）\": \"None\"};pref=function(k){var v=__zhO(k);return (__zhKeys.indexOf(k)>=0&&__zhVals[v]!==undefined)?__zhVals[v]:v;};}catch(e){}\n// Vibration Tile for jinsb, iOS 27: Settings, Accessibility, Touch, Vibration as a Control Center button.\n// Scripts cannot make a module of their own, so one of iOS's simple switches is used. Nothing is remembered here: the\n// button always shows what iOS has stored, whoever changed it.\n\nconst has = (obj, sel) => !!obj && !!obj.call(\"respondsToSelector:\", sel);\n\n// ---- the setting ----\n// iOS sets it with a C function, which scripts cannot call. It stores the value and posts Darwin notifications. CACHE\n// makes every process forget the value it has read, CHANGED makes them read it again, so CACHE has to arrive first.\nconst KEY = \"VibrationDisabled\", CACHE = \"com.apple.accessibility.cache.VibrationDisabled\", CHANGED = [\"com.apple.accessibility.vibration.disabled\", \"VibrationDisabledPreferenceDidChange\"];\nconst defaults = cls(\"NSUserDefaults\").alloc().call(\"initWithSuiteName:\", \"com.apple.Accessibility\");\nconst isOn = () => !Number(defaults.call(\"objectForKey:\", KEY) || 0);\nlet posters = null;\nfunction post(names) {\n  if (!posters) {\n    posters = [];\n    for (const [framework, name, make, selector] of [[\"Contacts\", \"CNChangeNotifierDarwinWrapper\", c => c.new(), \"postNotification:\"], [\"ClassKit\", \"CLSDarwinNotificationCenter\", c => c.defaultCenter(), \"postNotificationName:\"]]) {\n      if (!cls(name)) { const bundle = cls(\"NSBundle\").call(\"bundleWithPath:\", \"/System/Library/Frameworks/\" + framework + \".framework\"); if (has(bundle, \"load\")) bundle.call(\"load\"); }\n      const c = cls(name), poster = c && make(c);\n      if (has(poster, selector)) posters.push(n => poster.call(selector, n));\n    }\n    if (!posters.length) log(\"no way to tell iOS about the change\");\n  }\n  for (const n of names) posters.forEach(p => p(n));\n}\nlet haptic = null;\nfunction setVibration(on) {\n  defaults.call(\"setObject:forKey:\", !on, KEY); defaults.call(\"synchronize\");\n  post([CACHE]);\n  after(0.15, () => post(CHANGED));\n  log(\"vibrations\", on ? \"on\" : \"off\");\n  if (on) after(0.5, () => { haptic = haptic || cls(\"UIImpactFeedbackGenerator\").alloc().call(\"initWithStyle:\", 1); haptic.call(\"impactOccurred\"); });     // to feel that they are back\n}\n\n// ---- the button ----\nconst TILES = { \"Dark Mode\": \"CCUIAppearanceModule\", \"Rotation Lock\": \"CCUIOrientationLockModule\", \"Silent Mode\": \"CCUIMuteModule\" };\nconst wanted = () => TILES[pref(\"tile\")] || null;\nconst symbol = () => cls(\"UIImage\").call(\"systemImageNamed:\", \"iphone.radiowaves.left.and.right\");\nconst LOOK = {                                // what the module answers instead. null: nothing, such as no animated picture\n  \"isSelected\": isOn, \"appearsSelected\": isOn,\n  \"title\": () => \"Vibration\", \"iconGlyph\": symbol, \"selectedIconGlyph\": symbol,\n  \"glyphPackageDescription\": () => null, \"glyphState\": () => null, \"valueText\": () => null, \"selectedValueText\": () => null,\n  \"selectedColor\": () => cls(\"UIColor\").systemPinkColor(),\n};\nconst hooked = new Set(), controllers = new Map();      // controllers: class name => the button's view controllers, by address\nfunction refresh(controller) {\n  const module = controller.call(\"module\");\n  controller.call(\"reconfigureView\"); if (has(module, \"refreshState\")) module.call(\"refreshState\");\n}\nfunction take(name) {                         // a class is there only once its button has been in Control Center\n  if (hooked.has(name) || !cls(name)) return;\n  hooked.add(name);\n  for (const sel of Object.keys(LOOK)) hook(name, sel, (self, orig) => wanted() === name ? LOOK[sel]() : orig());\n  hook(name, \"setSelected:\", (self, orig) => {\n    if (wanted() !== name) return orig();\n    setVibration(!isOn());\n    after(0.05, () => { if (has(self, \"refreshState\")) self.call(\"refreshState\"); });\n  });\n  log(\"using the button\", name);\n}\nhook(\"CCUIToggleViewController\", \"viewWillAppear:\", (self, orig) => {\n  orig();\n  const module = self.call(\"module\");\n  for (const name of Object.values(TILES)) {\n    const c = cls(name);\n    if (!c || !module || !module.call(\"isKindOfClass:\", c)) continue;\n    controllers.set(String(self.call(\"hash\")), self);\n    if (wanted() === name) { take(name); refresh(self); }\n    return;\n  }\n});\nonPrefs(() => controllers.forEach(refresh));           // the one chosen before gets its own look back\nonSwitch(() => controllers.forEach(refresh));           // at once: timers do not run while the tweak is off\nlog(\"vibrations are\", isOn() ? \"on\" : \"off\");\n"
+}

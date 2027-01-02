@@ -1,0 +1,63 @@
+{
+ "id": "com.chen.upscalezh",
+ "name": "屏幕分辨率 Upscale 汉化版",
+ "version": "1.0.1",
+ "author": "@weepek · 007over汉化（Chen整理）",
+ "description": "实时改屏幕分辨率（显示放大 Magnify）：历代 iPhone 预设或手动宽高，移植自 bd452 的 Upscale 思路。默认原生分辨率且不自动应用。 ⚠️注意：性：作者标注 Beta、未真机验证；错误分辨率可能让界面难以操作，恢复方法见设置内说明 基于原版 1.0.1 汉化，功能不变（未装机验证）。",
+ "section": "系统工具",
+ "prefs": [
+  {
+   "kind": "note",
+   "title": "通过系统 Magnify（显示放大）实时改屏幕分辨率，界面大小立即变化。效果不好请选「原生（重置）」再应用。作者标注 Beta、未真机验证。"
+  },
+  {
+   "key": "preset",
+   "kind": "choice",
+   "title": "预设分辨率",
+   "default": "原生（重置）",
+   "options": [
+    "原生（重置）",
+    "iPhone 4/4s (640x960)",
+    "iPhone 5/5s/SE (640x1136)",
+    "iPhone 6/7/8 (750x1334)",
+    "iPhone 6+/7+/8+ (1242x2208)",
+    "iPhone X/XS/11 Pro (1125x2436)",
+    "iPhone XR/11 (828x1792)",
+    "iPhone XS Max/11 Pro Max (1242x2688)",
+    "iPhone 12/13 mini (1080x2340)",
+    "iPhone 12/13/14 (1170x2532)",
+    "iPhone 12/13 Pro Max/14 Plus (1284x2778)",
+    "iPhone 14 Pro (1179x2556)",
+    "iPhone 14 Pro Max (1290x2796)",
+    "iPhone 15/15 Pro/16 (1179x2556)",
+    "iPhone 15 Plus/15 Pro Max/16 Plus (1290x2796)",
+    "iPhone 16 Pro (1206x2622)",
+    "iPhone 16 Pro Max (1320x2868)",
+    "自定义（用下方字段）"
+   ]
+  },
+  {
+   "key": "customW",
+   "kind": "text",
+   "title": "自定义宽度（px）",
+   "default": ""
+  },
+  {
+   "key": "customH",
+   "kind": "text",
+   "title": "自定义高度（px）",
+   "default": ""
+  },
+  {
+   "key": "apply",
+   "kind": "switch",
+   "title": "应用所选分辨率",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "用法：选预设（或选「自定义」填宽高），再打开「应用所选分辨率」；恢复原生选「原生（重置）」并打开应用。应用后把开关关回去。"
+  }
+ ],
+ "script": "try{var __zhO=pref;var __zhVals={\"preset\": {\"原生（重置）\": \"Родное (сброс)\", \"自定义（用下方字段）\": \"Своё (из полей ниже)\"}};pref=function(k){var v=__zhO(k);var t=__zhVals[k];return (t&&t[v]!==undefined)?t[v]:v;};}catch(e){}\n// Upscale 1.0.0 for jinsb (SpringBoard) — port of bd452/Upscale idea.\n// Uses private PSMagnifyController / PSMagnifyMode (Display Zoom magnify) to set canvas size.\n// BETA / untested on device.\n\nconst VER = '1.0.1';\nlet applying = false;\nlet lastApply = 0;\nconst warned = {};\n\nfunction warn(msg) {\n  const k = String(msg);\n  if (warned[k]) return;\n  warned[k] = true;\n  try { log('Upscale: ' + k); } catch (e) {}\n}\n\nfunction tryLoad(path) {\n  try {\n    const b = cls('NSBundle').bundleWithPath_(path);\n    if (!b) return false;\n    const ok = b.load();\n    return !!ok;\n  } catch (e) { return false; }\n}\n\nfunction loadPrefsFramework() {\n  if (cls('PSMagnifyController') && cls('PSMagnifyMode')) return true;\n  const paths = [\n    '/System/Library/PrivateFrameworks/Preferences.framework',\n    '/System/Library/PrivateFrameworks/PreferencesUI.framework',\n    '/System/Library/PrivateFrameworks/PreferencesUI.framework/PreferencesUI',\n    '/System/Library/PreferenceBundles/DisplayAndBrightnessSettings.bundle',\n  ];\n  for (let i = 0; i < paths.length; i++) {\n    tryLoad(paths[i]);\n    if (cls('PSMagnifyController') && cls('PSMagnifyMode')) return true;\n  }\n  // log what we see\n  const hasPC = !!cls('PSMagnifyController');\n  const hasPM = !!cls('PSMagnifyMode');\n  warn('Magnify API не найден после загрузки фреймворков (PSMagnifyController=' + hasPC + ', PSMagnifyMode=' + hasPM + ')');\n  return false;\n}\n\nconst PRESETS = {\n  'Родное (сброс)': null,\n  'iPhone 4/4s (640x960)': [640, 960],\n  'iPhone 5/5s/SE (640x1136)': [640, 1136],\n  'iPhone 6/7/8 (750x1334)': [750, 1334],\n  'iPhone 6+/7+/8+ (1242x2208)': [1242, 2208],\n  'iPhone X/XS/11 Pro (1125x2436)': [1125, 2436],\n  'iPhone XR/11 (828x1792)': [828, 1792],\n  'iPhone XS Max/11 Pro Max (1242x2688)': [1242, 2688],\n  'iPhone 12/13 mini (1080x2340)': [1080, 2340],\n  'iPhone 12/13/14 (1170x2532)': [1170, 2532],\n  'iPhone 12/13 Pro Max/14 Plus (1284x2778)': [1284, 2778],\n  'iPhone 14 Pro (1179x2556)': [1179, 2556],\n  'iPhone 14 Pro Max (1290x2796)': [1290, 2796],\n  'iPhone 15/15 Pro/16 (1179x2556)': [1179, 2556],\n  'iPhone 15 Plus/15 Pro Max/16 Plus (1290x2796)': [1290, 2796],\n  'iPhone 16 Pro (1206x2622)': [1206, 2622],\n  'iPhone 16 Pro Max (1320x2868)': [1320, 2868],\n};\n\nfunction parseNum(v) {\n  const n = Number(String(v || '').replace(',', '.').trim());\n  return isFinite(n) && n > 0 ? Math.round(n) : 0;\n}\n\nfunction chosenSize() {\n  const preset = String(pref('preset') || 'Родное (сброс)');\n  if (preset === 'Своё (из полей ниже)') {\n    const w = parseNum(pref('customW'));\n    const h = parseNum(pref('customH'));\n    if (w < 320 || h < 480 || w > 4000 || h > 4000) return { err: 'нужны ширина/высота в пределах 320..4000' };\n    return { w, h, label: 'custom ' + w + 'x' + h };\n  }\n  if (!(preset in PRESETS)) return { err: 'неизвестный пресет: ' + preset };\n  const v = PRESETS[preset];\n  if (v === null) return { reset: true, label: 'native/reset' };\n  return { w: v[0], h: v[1], label: preset };\n}\n\nfunction applyResolution() {\n  if (applying) return;\n  const now = Date.now();\n  if (now - lastApply < 1500) return; // debounce\n  applying = true;\n  lastApply = now;\n  try {\n    if (!pref('apply')) { applying = false; return; }\n    const sel = chosenSize();\n    if (sel.err) { warn(sel.err); applying = false; return; }\n\n    loadPrefsFramework();\n    let PC = cls('PSMagnifyController') || cls('DBSMagnifyController');\n    let PM = cls('PSMagnifyMode') || cls('DBSMagnifyMode');\n    if (!PC || !PM) {\n      warn('классы Magnify не найдены (PC=' + !!cls('PSMagnifyController') + '/DBS=' + !!cls('DBSMagnifyController') + ', PM=' + !!cls('PSMagnifyMode') + '/DBS=' + !!cls('DBSMagnifyMode') + '). На iOS 27 API мог измениться.');\n      applying = false;\n      return;\n    }\n\n    function makeMode(w,h,zoomed) {\n    // try known selectors\n    try { return PM.magnifyModeWithSize_name_localizedName_isZoomed_([w,h], '', '', zoomed ? 1 : 0); } catch (e) {}\n    try { return PM.magnifyModeWithSize_name_localizedName_isZoomed_([w,h], '', '', zoomed ? true : false); } catch (e) {}\n    try { return PM.call('magnifyModeWithSize:name:localizedName:isZoomed:', [w,h], '', '', zoomed ? 1 : 0); } catch (e) {}\n    return null;\n  }\n  function commit(mode) {\n    try { PC.commitMagnifyMode_(mode); return true; } catch (e) {}\n    try { PC.call('commitMagnifyMode:', mode); return true; } catch (e) {}\n    // some systems use setMagnifyMode:\n    try { PC.setMagnifyMode_(mode); return true; } catch (e) {}\n    return false;\n  }\n\n  if (sel.reset) {\n    // reset: try zoomed 0 with current screen size\n    let w = 0, h = 0;\n    try {\n      const scr = cls('UIScreen').mainScreen();\n      const b = scr.bounds();\n      const scale = Number(scr.scale() || 2);\n      // b is [x,y,w,h] in points\n      w = Math.round(Number(b[2]) * scale);\n      h = Math.round(Number(b[3]) * scale);\n    } catch (e) {}\n    if (!w || !h) { w = 1170; h = 2532; }\n    const mode = makeMode(w, h, false);\n    if (!mode) { warn('не удалось создать MagnifyMode для сброса'); applying = false; return; }\n    if (!commit(mode)) { warn('не удалось применить MagnifyMode (сброс)'); applying = false; return; }\n    try { log('Upscale ' + VER + ': сброс к родному (' + w + 'x' + h + ', zoomed=0)'); } catch (e) {}\n    applying = false;\n    return;\n  }\n\n    const mode = makeMode(sel.w, sel.h, true);\n    if (!mode) { warn('не удалось создать MagnifyMode'); applying = false; return; }\n    if (!commit(mode)) { warn('не удалось применить MagnifyMode'); applying = false; return; }\n    try { log('Upscale ' + VER + ': применено ' + sel.label + ' (' + sel.w + 'x' + sel.h + ')'); } catch (e) {}\n  } catch (e) {\n    warn('apply: ' + e);\n  }\n  applying = false;\n}\n\nonPrefs(() => {\n  try { applyResolution(); } catch (e) { warn('onPrefs: ' + e); }\n});\n\nonSwitch(state => {\n  // when tweak is enabled, do not auto-apply unless apply switch is on\n  try {\n    if (state && pref('apply')) applyResolution();\n    if (!state) log('Upscale ' + VER + ': выключен (разрешение не менялось автоматически)');\n  } catch (e) { warn('onSwitch: ' + e); }\n});\n\n(function start() {\n  loadPrefsFramework();\n  const dev = typeof device !== 'undefined' ? (', ' + device.system + ' ' + device.model) : '';\n  const hasPC = !!(cls('PSMagnifyController') || cls('DBSMagnifyController'));\n  const hasPM = !!(cls('PSMagnifyMode') || cls('DBSMagnifyMode'));\n  try { log('Upscale ' + VER + ': запущен' + dev + ', Magnify API: ' + ((hasPC && hasPM) ? 'найден' : 'не найден (PC=' + hasPC + ' PM=' + hasPM + ')')); } catch (e) {}\n  // do not auto-apply at startup unless explicitly enabled\n  try { if (pref('apply')) after(0.5, () => { try { applyResolution(); } catch (e) {} }); } catch (e) {}\n})();\n"
+}

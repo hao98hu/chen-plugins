@@ -1,0 +1,11 @@
+{
+ "id": "com.chen.autoscrollwechatzh",
+ "name": "自动滚动微信自动滚动 AutoScroll 汉化版",
+ "version": "1.0.1",
+ "author": "Yan（汉化：Chen）",
+ "description": "微信自动滑动：手指上滑一下，页面按滑动速度一直滚下去，触摸屏幕停下。在 jinsb 的 Apps 页注入微信后生效，关掉微信需重新注入。 同类：与全系统自动滚动 Scroll automático 同类，按需选一；三件套（支付宝/抖音/微信）各注入对应应用，可分别启用 基于原版 1.0.1 汉化，功能不变（未装机验证）。",
+ "section": "效率与手势",
+ "app": "com.tencent.xin",
+ "prefs": [],
+ "script": "// AutoScroll v1.0.1 - 手指滑一下一直滚，触摸停下\nlet on=true;\nfunction fix(v){ try{ if(on && v.isScrollEnabled() && v.decelerationRate()<0.999) v.setDecelerationRate_(0.9999); }catch(e){} }\nhook(\"UIScrollView\",\"setDecelerationRate:\",(self,orig,rate)=>{ orig(on?0.9999:rate); });\nhook(\"UIScrollView\",\"didMoveToWindow\",(self,orig)=>{ orig(); fix(self); });\nhook(\"UIScrollView\",\"layoutSubviews\",(self,orig)=>{ orig(); fix(self); });\nfor(const c of [\"UIScrollView\",\"UITableView\",\"UICollectionView\",\"UITextView\",\"WKScrollView\"]) for(const v of views(c)) fix(v);\nevery(1,()=>{ for(const c of [\"UITableView\",\"UICollectionView\"]) for(const v of views(c)) fix(v); });\nonSwitch(s=>{on=s;});\nlog(\"AutoScroll 1.0.1 ready\");\n"
+}

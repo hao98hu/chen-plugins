@@ -1,0 +1,28 @@
+{
+ "id": "com.chen.standbyunpluggedzh",
+ "name": "待机显示不插电待机 StandBy Unplugged 汉化版",
+ "version": "0.1.3",
+ "author": "Ibrahim · 007over汉化（Chen整理）",
+ "description": "不插充电器也能进入原生待机显示（StandBy）：锁屏后横放静置即可，低电量模式下可恢复原本的充电要求。 ⚠️注意：作者称面向 iOS 27.0–27.2.1，已在 iPhone 16 Pro / 27.0.1 与 iPhone 18 Pro Max / 27.2 确认可用，其余组合未验证；原包 only:bar 标记。 基于原版 0.1.3 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "only": "bar",
+ "prefs": [
+  {
+   "key": "allowOnBattery",
+   "title": "不插电也允许待机显示",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "respectLowPower",
+   "title": "低电量模式下恢复需充电要求",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "title": "面向 iOS 27.0–27.2.1 且 jinsb 注入可用的设备。已确认：iPhone 16 Pro / 27.0.1、iPhone 18 Pro Max / 27.2。先开启原生待机显示，锁屏后横放静置即可。",
+   "kind": "note"
+  }
+ ],
+ "script": "// SPDX-License-Identifier: GPL-3.0-only\n// StandBy Unplugged 0.1.0 — experimental JinSB compatibility prototype.\n// Charging-check target identified in shalamand3r/StandByNow, commit\n// ba6f0918ffd2069d5c637e688baba9d47e4b919e. This script is a new implementation.\n// No mounting-state promotion: native orientation, lock and motion rules remain.\n(function () {\n  const TAG = 'StandBy Unplugged';\n  const TARGET = 'AMAmbientPresentationTriggerManager';\n  const SELECTOR = '_isDeviceBatteryCharging';\n  let enabled = true;\n  let turn = null;\n  let applied = false;\n  let stop = null;\n  let lastStatus = '';\n\n  function report(message) {\n    if (message !== lastStatus) { log(TAG, message); lastStatus = message; }\n  }\n\n  function restore() {\n    if (turn) turn(false);\n    applied = false;\n  }\n\n  function refresh() {\n    if (!turn) return;\n    try {\n      let wanted = enabled && !!pref('allowOnBattery');\n      if (wanted && pref('respectLowPower')) {\n        const process = cls('NSProcessInfo').processInfo();\n        wanted = !process.isLowPowerModeEnabled();\n      }\n      if (wanted !== applied) { turn(wanted); applied = wanted; }\n      report(wanted ? '已绕过充电要求；仍需真机验证。'\n        : '已恢复待机显示原本的充电检查。');\n    } catch (error) {\n      restore();\n      report('因 API 错误已停用： ' + String(error));\n    }\n  }\n\n  function startPolling() {\n    if (!stop) stop = every(2, refresh);\n  }\n\n  try {\n    const target = cls(TARGET);\n    if (!target || !target.instancesRespondToSelector_(SELECTOR)) {\n      report('不支持：缺少待机显示充电检查方法，未做改动。');\n      return;\n    }\n    const signature = target.instanceMethodSignatureForSelector_(SELECTOR);\n    if (!signature || Number(signature.numberOfArguments()) !== 2 ||\n        !/^[Bc]$/.test(String(signature.methodReturnType()))) {\n      report('不支持：充电检查方法签名已变化，未做改动。');\n      return;\n    }\n    const processClass = cls('NSProcessInfo');\n    if (!processClass || !processClass.instancesRespondToSelector_('isLowPowerModeEnabled')) {\n      report('不支持：低电量模式 API 不可用，未做改动。');\n      return;\n    }\n    // The constant helper works on every thread; a JS hook only sees main-thread calls.\n    turn = always(TARGET, SELECTOR, 1);\n    if (typeof turn !== 'function') throw new Error('jinsb 常量挂钩 API 不可用');\n    turn(false);\n    onPrefs(refresh);\n    onSwitch(function (on) {\n      enabled = !!on;\n      if (!enabled) {\n        if (stop) { stop(); stop = null; }\n        restore();\n        report('已关闭；已恢复原本的充电检查。');\n      } else { refresh(); startPolling(); }\n    });\n    refresh();\n    startPolling();\n  } catch (error) {\n    restore();\n    report('设置失败： ' + String(error));\n  }\n})();\n"
+}
