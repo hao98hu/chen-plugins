@@ -1,0 +1,35 @@
+{
+  "id": "com.chen.gravitydisabledzh",
+  "name": "图标重力（已禁用） · Gravity 汉化版",
+  "version": "1.1",
+  "author": "Houdini27 · 007over汉化",
+  "description": "原意摇一摇让主屏幕图标掉落；当前包脚本已被作者禁用，只打日志，无任何功能，设置项无效。\n⚠️特殊栏位：作者简介原文「Temporarily disabled: the original shake hook caused SpringBoard to respring on iOS 27. Do not enable until a safe motion-event trigger is verified.」曾致 SpringBoard respring，现为禁用占位。审计：无联网/文件操作，仅 log。\n关键词：特殊栏位 gravity 基于原版 1.1 汉化，功能不变（未装机验证）。",
+  "section": "特殊 · 实验/损坏/慎用",
+  "prefs": [
+    {
+      "key": "dropDistance",
+      "title": "掉落距离（已禁用，无效）",
+      "kind": "slider",
+      "default": 180,
+      "min": 60,
+      "max": 420,
+      "step": 20
+    },
+    {
+      "key": "duration",
+      "title": "掉落时长（已禁用，无效）",
+      "kind": "slider",
+      "default": 0.55,
+      "min": 0.2,
+      "max": 1.2,
+      "step": 0.05
+    },
+    {
+      "key": "rotation",
+      "title": "掉落时旋转图标（已禁用，无效）",
+      "kind": "switch",
+      "default": true
+    }
+  ],
+  "script": "// 图标重力（已禁用） · Gravity 汉化版（基于原版 1.1 汉化，仅翻译界面文字，功能不变；未装机验证）\n// Gravity is temporarily disabled.\n// The SBHomeScreenWindow motionEnded:withEvent: hook caused SpringBoard\n// to respring on the target iOS 27 build. No hooks or animations are installed.\nlog(\"Gravity disabled: shake hook is not safe on this iOS 27 build.\");\n"
+}

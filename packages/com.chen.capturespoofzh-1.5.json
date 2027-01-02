@@ -1,0 +1,23 @@
+{
+  "id": "com.chen.capturespoofzh",
+  "name": "截屏检测绕过 · Capture Spoof 汉化版",
+  "version": "1.5",
+  "author": "Your Name · 007over汉化",
+  "description": "让 SpringBoard 报告未在截屏/录屏：hook UIScreen.isCaptured 恒返回 false、UITraitCollection.sceneCaptureState 恒返回未截屏。\n⚠️特殊栏位：绕过截屏/录屏检测，可能违反应用规则与他人隐私预期，自行承担后果。作者简介原文「SpringBoard capture spoof (safe build)」。审计：无联网/文件操作。\n关键词：特殊栏位 myfirsttweak 基于原版 1.5 汉化，功能不变（未装机验证）。",
+  "section": "特殊 · 实验/损坏/慎用",
+  "prefs": [
+    {
+      "key": "enabled",
+      "title": "启用",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "debug",
+      "title": "输出日志到 jinsb 控制台",
+      "kind": "switch",
+      "default": true
+    }
+  ],
+  "script": "// 截屏检测绕过 · Capture Spoof 汉化版（基于原版 1.5 汉化，仅翻译界面文字，功能不变；未装机验证）\n// Capture Spoof v1.5 — safe SpringBoard-only build\n\nfunction log(msg) {\n    if (pref(\"debug\")) console.log(\"[CaptureSpoof v1.5] \" + msg);\n}\n\n// Safe hook wrapper: checks class exists, wraps in try/catch\nfunction safeHook(clsName, selName, handler) {\n    try {\n        if (typeof cls === \"function\" && !cls(clsName)) {\n            log(\"Class missing: \" + clsName);\n            return false;\n        }\n        hook(clsName, selName, function(self, orig) {\n            var args = Array.prototype.slice.call(arguments, 2);\n            try {\n                if (!pref(\"enabled\")) return orig.apply(self, args);\n                return handler(self, orig, args);\n            } catch (e) {\n                log(\"Hook error \" + clsName + \" \" + selName + \": \" + e);\n                return orig.apply(self, args);\n            }\n        });\n        log(\"Hooked \" + clsName + \" -\" + selName);\n        return true;\n    } catch (e) {\n        log(\"Hook fail \" + clsName + \" \" + selName + \": \" + e);\n        return false;\n    }\n}\n\nlog(\"starting v1.5\");\n\n// 1. UIScreen.isCaptured — confirmed to exist\nsafeHook(\"UIScreen\", \"isCaptured\", function(self, orig, args) {\n    return false;\n});\n\n// 2. UITraitCollection.sceneCaptureState — confirmed to exist\nsafeHook(\"UITraitCollection\", \"sceneCaptureState\", function(self, orig, args) {\n    return 0; // NotCaptured\n});\n\n// 3. Optional: if jinsb supports always(), force these to return false/0 without a callback\n// (Uncomment if your jinsb version has always())\n// always(\"UIScreen\", \"isCaptured:\", 0);\n// always(\"UITraitCollection\", \"sceneCaptureState:\", 0);\n\nlog(\"CaptureSpoof v1.5 loaded in SpringBoard\");\n"
+}

@@ -1,0 +1,22 @@
+{
+  "id": "com.chen.wechatpluszh",
+  "name": "微信增强（骨架版） · WeChatPlus 汉化版",
+  "version": "0.1.0",
+  "author": "Jonny · 007over汉化",
+  "description": "微信增强骨架验证版：仅启动日志与开关回显，无 hook、无实际功能。注入微信。\n⚠️特殊栏位：作者简介原文「微信增强插件（骨架验证版，暂无功能）。」装了不会有任何微信增强效果。\n关键词：特殊栏位 wechatplus 基于原版 0.1.0 汉化，功能不变（未装机验证）。",
+  "section": "特殊 · 实验/损坏/慎用",
+  "app": "com.tencent.xin",
+  "prefs": [
+    {
+      "default": false,
+      "key": "probe",
+      "kind": "switch",
+      "title": "骨架探针（无害，仅日志）"
+    },
+    {
+      "kind": "note",
+      "title": "骨架验证版：验证注入、开关与回滚。功能一个一个上。"
+    }
+  ],
+  "script": "// 微信增强（骨架版） · WeChatPlus 汉化版（基于原版 0.1.0 汉化，仅翻译界面文字，功能不变；未装机验证）\n// WeChatPlus 0.1.0 - 骨架验证版：启动日志 + 无害开关回显，无 hook。\n// 功能一个一个上：每功能一个 register 函数 + 一个 pref 开关（默认关），探针实测后再挂。\n\nconst VERSION = \"0.1.0\";\n\nlog(\"WeChatPlus\", VERSION, \"loaded in\", device.model, \"iOS\", device.system);\nlog(\"WeChatPlus probe switch:\", pref(\"probe\") ? \"on\" : \"off\");\n\nonPrefs(() => log(\"WeChatPlus settings changed, probe:\", pref(\"probe\") ? \"on\" : \"off\"));\nonSwitch(on => log(\"WeChatPlus switched\", on ? \"on\" : \"off\"));\n\n// 功能注册表（空）：Jonny 点一个，加一个 registerXxx()，内部先查自己的开关。\nconst features = [];\nfor (const register of features) {\n  try { register(); } catch (e) { log(\"WeChatPlus feature failed:\", String(e)); }\n}\n"
+}

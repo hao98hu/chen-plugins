@@ -1,0 +1,35 @@
+{
+  "id": "com.chen.mobilegoosezh",
+  "name": "桌面鹅（已停用） · MobileGoose 汉化版",
+  "version": "1.1",
+  "author": "Houdini27 / pixelomer · 007over汉化",
+  "description": "原意一只鹅在主屏幕走动、冒 HONK 气泡、可拖动；当前脚本已停用，只打日志，设置项无效。\n⚠️特殊栏位：作者停用占位，脚本注释原文称旧版全局 hook UIWindow sendEvent: 可能拦截无关触摸、 destabilize SpringBoard，已移除。无实际功能。\n关键词：特殊栏位 mobilegoose 基于原版 1.1 汉化，功能不变（未装机验证）。",
+  "section": "特殊 · 实验/损坏/慎用",
+  "prefs": [
+    {
+      "key": "speed",
+      "title": "鹅的速度（已停用，无效）",
+      "kind": "slider",
+      "default": 1,
+      "min": 0.25,
+      "max": 3,
+      "step": 0.25
+    },
+    {
+      "key": "size",
+      "title": "鹅的大小（已停用，无效）",
+      "kind": "slider",
+      "default": 54,
+      "min": 30,
+      "max": 80,
+      "step": 2
+    },
+    {
+      "key": "sound",
+      "title": "显示 HONK 气泡（已停用，无效）",
+      "kind": "switch",
+      "default": true
+    }
+  ],
+  "script": "// 桌面鹅（已停用） · MobileGoose 汉化版（基于原版 1.1 汉化，仅翻译界面文字，功能不变；未装机验证）\n// MobileGoose is temporarily parked.\n// The previous implementation installed a custom UIWindow and globally hooked\n// UIWindow sendEvent:. That can intercept unrelated touches and destabilize\n// SpringBoard. No overlay or global event hook is installed in this safe build.\nlog(\"MobileGoose disabled: unsafe global UIWindow event interception removed.\");\n"
+}

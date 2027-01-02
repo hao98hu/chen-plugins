@@ -1,0 +1,29 @@
+{
+  "id": "com.chen.motionlabzh",
+  "name": "动画实验室（已停用） · MotionLab 汉化版",
+  "version": "1.0",
+  "author": "Houdini27 · 007over汉化",
+  "description": "原意全局缩放 UIView 动画时长；当前脚本已停用，只打日志，设置项无效。\n⚠️特殊栏位：作者停用占位，脚本注释原文称全局 +UIView 动画 hook 影响 SpringBoard 每个动画并与 LaunchFX 冲突，已移除。无实际功能。\n关键词：特殊栏位 motionlab 基于原版 1.0 汉化，功能不变（未装机验证）。",
+  "section": "特殊 · 实验/损坏/慎用",
+  "prefs": [
+    {
+      "key": "duration",
+      "title": "动画时长倍率（已停用，无效）",
+      "kind": "slider",
+      "default": 1,
+      "min": 0.25,
+      "max": 2,
+      "step": 0.05
+    },
+    {
+      "key": "spring",
+      "title": "弹簧强度（已停用，无效）",
+      "kind": "slider",
+      "default": 1,
+      "min": 0,
+      "max": 2,
+      "step": 0.05
+    }
+  ],
+  "script": "// 动画实验室（已停用） · MotionLab 汉化版（基于原版 1.0 汉化，仅翻译界面文字，功能不变；未装机验证）\n// MotionLab is temporarily parked.\n// A global +UIView animation hook affects every animation in SpringBoard and\n// can conflict with LaunchFX. No global animation hook is installed.\nlog(\"MotionLab disabled: global animation hook removed pending a scoped animation API.\");\n"
+}

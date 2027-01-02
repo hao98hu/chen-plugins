@@ -1,0 +1,10 @@
+{
+  "id": "com.chen.chargefxzh",
+  "name": "充电特效（已禁用） · ChargeFX 汉化版",
+  "version": "1.0",
+  "author": "Houdini27 · 007over汉化",
+  "description": "原意充电覆盖层特效；当前为作者禁用占位包，只打日志，不改充电界面。\n⚠️特殊栏位：作者简介原文「Disabled placeholder: charging overlay selectors are not verified on iOS 27. No charging UI is modified.」无实际功能。\n关键词：特殊栏位 chargefx 基于原版 1.0 汉化，功能不变（未装机验证）。",
+  "section": "特殊 · 实验/损坏/慎用",
+  "prefs": [],
+  "script": "// 充电特效（已禁用） · ChargeFX 汉化版（基于原版 1.0 汉化，仅翻译界面文字，功能不变；未装机验证）\n// ChargeFX remains safely inactive: no stable iOS 27 charging-overlay selector has been verified.\nlog(\"ChargeFX: charging overlay hooks are unavailable on this build.\");\n"
+}

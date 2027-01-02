@@ -1,0 +1,10 @@
+{
+  "id": "com.chen.appkillerzh",
+  "name": "一键关闭应用（已禁用） · AppKiller 汉化版",
+  "version": "1.0",
+  "author": "Houdini27 · 007over汉化",
+  "description": "原意一键关闭全部应用；当前为作者禁用占位包，只打日志，不关闭任何应用。\n⚠️特殊栏位：作者简介原文「Disabled placeholder: a safe close-all implementation requires a verified iOS 27 app-dismissal API. No apps are terminated.」无实际功能。\n关键词：特殊栏位 appkiller 基于原版 1.0 汉化，功能不变（未装机验证）。",
+  "section": "特殊 · 实验/损坏/慎用",
+  "prefs": [],
+  "script": "// 一键关闭应用（已禁用） · AppKiller 汉化版（基于原版 1.0 汉化，仅翻译界面文字，功能不变；未装机验证）\n// AppKiller is intentionally disabled until a verified iOS 27 app-dismissal API is available.\n// It does not terminate applications or modify the app switcher.\nlog(\"AppKiller: no supported close-all action is installed.\");\n"
+}

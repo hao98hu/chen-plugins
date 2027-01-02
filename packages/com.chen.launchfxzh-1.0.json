@@ -1,0 +1,26 @@
+{
+  "id": "com.chen.launchfxzh",
+  "name": "启动动画（已停用） · LaunchFX 汉化版",
+  "version": "1.0",
+  "author": "Houdini27 · 007over汉化",
+  "description": "原意调整 App 启动动画时长；当前脚本已停用，只打日志，设置项无效。\n⚠️特殊栏位：作者停用占位，脚本注释原文称全局 UIView 动画 hook 与 MotionLab 冲突、影响整个 SpringBoard 与注入应用，已移除待作用域明确的启动 API。无实际功能。\n关键词：特殊栏位 launchfx 基于原版 1.0 汉化，功能不变（未装机验证）。",
+  "section": "特殊 · 实验/损坏/慎用",
+  "prefs": [
+    {
+      "key": "duration",
+      "title": "动画时长（已停用，无效）",
+      "kind": "slider",
+      "default": 1,
+      "min": 0.3,
+      "max": 2,
+      "step": 0.1
+    },
+    {
+      "key": "reduce",
+      "title": "减弱启动动画（已停用，无效）",
+      "kind": "switch",
+      "default": false
+    }
+  ],
+  "script": "// 启动动画（已停用） · LaunchFX 汉化版（基于原版 1.0 汉化，仅翻译界面文字，功能不变；未装机验证）\n// LaunchFX is temporarily parked.\n// Its global +UIView animation hook conflicts with MotionLab and changes\n// animations throughout SpringBoard and injected applications.\nlog(\"LaunchFX disabled: global animation hook removed pending a scoped launch API.\");\n"
+}
