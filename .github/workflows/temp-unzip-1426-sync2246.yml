@@ -1,0 +1,88 @@
+name: temp-unzip-1426-sync2246
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+      - name: Merge unzip validate and commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -lh chen-source-upload-1426-sync2246.zip.00*
+          cat chen-source-upload-1426-sync2246.zip.000 chen-source-upload-1426-sync2246.zip.001 chen-source-upload-1426-sync2246.zip.002 chen-source-upload-1426-sync2246.zip.003 > /tmp/chen-source-upload-1426-sync2246.zip
+          ls -lh /tmp/chen-source-upload-1426-sync2246.zip
+          unzip -t /tmp/chen-source-upload-1426-sync2246.zip | tail -5
+          rm -rf /tmp/chen-src
+          mkdir -p /tmp/chen-src
+          unzip -q -o /tmp/chen-source-upload-1426-sync2246.zip -d /tmp/chen-src
+          find /tmp/chen-src -maxdepth 3 -print | head -100
+          python3 - <<'PY'
+          import hashlib, json, os, shutil
+          from pathlib import Path
+          root = Path.cwd()
+          base = Path('/tmp/chen-src')
+          cands = [p.parent for p in base.rglob('repo.json') if (p.parent/'packages').is_dir() and (p.parent/'icons').is_dir()]
+          assert cands, 'repo.json with packages/icons not found in zip'
+          src = sorted(cands, key=lambda p: len(p.parts))[0]
+          print('zip source root:', src)
+          for name in ('repo.json', 'icon.png'):
+              assert (src/name).is_file(), f'missing {name} in zip'
+          shutil.copy2(src/'repo.json', root/'repo.json')
+          shutil.copy2(src/'icon.png', root/'icon.png')
+          for name in ('packages', 'icons'):
+              if (root/name).exists():
+                  shutil.rmtree(root/name)
+              shutil.copytree(src/name, root/name)
+          data = json.loads((root/'repo.json').read_text(encoding='utf-8'))
+          pkgs = data.get('packages')
+          assert isinstance(pkgs, list), 'repo.json packages is not a list'
+          assert len(pkgs) == 1426, f'expected 1426 entries, got {len(pkgs)}'
+          ids = [p.get('id') for p in pkgs]
+          assert all(ids), 'empty id found'
+          assert len(set(ids)) == 1426, f'unique ids {len(set(ids))} != 1426'
+          referenced = set()
+          for p in pkgs:
+              for key in ('file', 'icon'):
+                  rel = p.get(key)
+                  assert rel and not rel.startswith('/') and '..' not in Path(rel).parts, f"bad {key} for {p.get('id')}: {rel}"
+                  referenced.add(Path(rel).as_posix())
+          removed = 0
+          for name in ('packages', 'icons'):
+              for f in sorted((root/name).rglob('*'), reverse=True):
+                  if f.is_file() and f.relative_to(root).as_posix() not in referenced:
+                      f.unlink(); removed += 1
+                  elif f.is_dir() and not any(f.iterdir()):
+                      f.rmdir()
+          print('removed unreferenced files:', removed)
+          assert (root/data.get('icon', 'icon.png')).is_file(), 'top-level icon missing'
+          files = [p['file'] for p in pkgs]
+          assert len(set(files)) == len(files), 'duplicate package file paths'
+          for p in pkgs:
+              f = root/p['file']; icon = root/p['icon']
+              assert f.is_file(), f"missing file {p['file']} for {p['id']}"
+              assert icon.is_file(), f"missing icon {p['icon']} for {p['id']}"
+              digest = hashlib.sha256(f.read_bytes()).hexdigest()
+              assert digest == str(p.get('sha256', '')).lower(), f"sha256 mismatch {p['id']}: {digest} != {p.get('sha256')}"
+          pkg_count = sum(1 for _ in (root/'packages').rglob('*') if _.is_file())
+          icon_count = sum(1 for _ in (root/'icons').rglob('*') if _.is_file())
+          msg = f"validated entries=1426 unique_ids=1426 package_files={pkg_count} icon_files={icon_count} removed_unreferenced={removed} sha256=all_ok"
+          print(msg)
+          summary = os.environ.get('GITHUB_STEP_SUMMARY')
+          if summary:
+              Path(summary).write_text('## Chen source 1426 sync2246\n\n' + msg + '\n', encoding='utf-8')
+          PY
+          rm -f chen-source-upload-1426-sync2246.zip.000 chen-source-upload-1426-sync2246.zip.001 chen-source-upload-1426-sync2246.zip.002 chen-source-upload-1426-sync2246.zip.003
+          rm -f .github/workflows/temp-unzip-1426-sync2246.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short | head -200
+          git diff --cached --stat | tail -20
+          git commit -m "Update Chen plugin source (1426 entries)"
+          git push origin HEAD:main
