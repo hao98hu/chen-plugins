@@ -1,0 +1,24 @@
+{
+ "id": "com.chen.roundwindowzh",
+ "name": "小窗圆角 RoundWindow 汉化版",
+ "version": "1.2.1",
+ "author": "田（汉化：Chen）",
+ "description": "给悬浮小窗（PullOver/2nd 风格）加大四角圆角，半径可调，改完立即生效。需配合悬浮小窗类插件使用。 基于原版 1.2.1 汉化，功能不变（未装机验证）。",
+ "section": "悬浮窗",
+ "prefs": [
+  {
+   "kind": "note",
+   "title": "打开悬浮小窗后生效，圆角半径可调，改完立即生效。"
+  },
+  {
+   "default": 36,
+   "key": "radius",
+   "kind": "slider",
+   "max": 60,
+   "min": 0,
+   "step": 2,
+   "title": "圆角半径"
+  }
+ ],
+ "script": "// RoundWindow - rounder corners for the floating app window (PullOver/2nd style).\n// Finds the large inset window view and sets its layer corner radius + clipping.\nlet on = true;\nfunction className(o){try{return o?String(o.class()):\"\";}catch(e){return \"\";}}\nfunction responds(o,s){try{return !!o&&!!o.call(\"respondsToSelector:\",s);}catch(e){return false;}}\nfunction safe(o,s,...a){if(!responds(o,s))return null;try{return o.call(s,...a);}catch(e){return null;}}\n\nfunction roundView(v, radius){\n  const layer = safe(v,\"layer\");\n  if(!layer) return false;\n  safe(layer,\"setCornerRadius:\", on?radius:0);\n  safe(layer,\"setMasksToBounds:\", on);\n  safe(v,\"setClipsToBounds:\", on);\n  return true;\n}\n\nfunction scan(view, depth, radius, hits){\n  if(!view || depth>3) return;\n  const f = safe(view,\"frame\");\n  if(f && f.length===4){\n    const x=+f[0], y=+f[1], w=+f[2], h=+f[3];\n    // Floating window: big, inset from screen edges, not full screen.\n    if(w>device.width*0.6 && w<device.width-8 && h>device.height*0.5 && x>4){\n      if(roundView(view, radius)) hits.push(className(view)+\" \"+Math.round(w)+\"x\"+Math.round(h)+\"@\"+Math.round(x)+\",\"+Math.round(y));\n    }\n  }\n  const subs = safe(view,\"subviews\") || [];\n  for(const s of subs) scan(s, depth+1, radius, hits);\n}\n\nlet lastStyle=-1;\nfunction systemStyle(){\n  let wins=[]; try{wins=views(\"UIWindow\")||[];}catch(e){}\n  for(const w of wins){\n    const f=safe(w,\"frame\");\n    if(f && +f[2]>=device.width-2 && +f[3]>=device.height-2){\n      const tc=safe(w,\"traitCollection\");\n      const st=tc?safe(tc,\"userInterfaceStyle\"):null;\n      if(st===1||st===2) return st;\n    }\n  }\n  return 0;\n}\nfunction applyStyle(){\n  if(!on || !pref(\"darkfollow\")) return;\n  const st=systemStyle();\n  if(!st || st===lastStyle) return;\n  lastStyle=st;\n  let wins=[]; try{wins=views(\"UIWindow\")||[];}catch(e){}\n  const hits=[];\n  for(const w of wins){\n    const walk=(v,d)=>{\n      if(!v||d>3)return;\n      const f=safe(v,\"frame\");\n      if(f && +f[2]>device.width*0.6 && +f[2]<device.width-8 && +f[3]>device.height*0.5 && +f[0]>4){\n        if(responds(v,\"setOverrideUserInterfaceStyle:\")){safe(v,\"setOverrideUserInterfaceStyle:\",st);hits.push(className(v));}\n      }\n      for(const sub of (safe(v,\"subviews\")||[])) walk(sub,d+1);\n    };\n    walk(w,0);\n  }\n  log(\"RoundWindow: style\", st===2?\"dark\":\"light\", \"applied\", hits.join(\" | \")||\"none\");\n}\nfunction apply(){\n  const radius = Number(pref(\"radius\")) || 36;\n  const hits=[];\n  let wins=[]; try{wins=views(\"UIWindow\")||[];}catch(e){}\n  for(const w of wins) scan(w,0,radius,hits);\n  log(\"RoundWindow: radius\", on?radius:0, \"windows\", wins.length, \"rounded\", hits.join(\" | \")||\"none\");\n}\napply(); after(2,apply); every(15,apply);\nonPrefs(apply);\nonSwitch(s=>{on=s; apply(); log(\"RoundWindow: switched\", on?\"on\":\"off\");});\nlog(\"RoundWindow: loaded on\", device.model, \"iOS\", device.system);\n"
+}

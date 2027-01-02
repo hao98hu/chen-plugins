@@ -1,0 +1,68 @@
+{
+ "id": "com.chen.badgehiderzh",
+ "name": "隐藏/玻璃角标 汉化版",
+ "version": "2.0",
+ "author": "Afnas · 007over汉化（Chen整理）",
+ "description": "★最优推荐 · 隐藏主屏幕图标角标，或改成带数字的玻璃/紫色/蓝色/黑色角标；新增弹出摇晃、下滑消失、关闭角标振动和玻璃透明度调节。（同类「隐藏角标」4 选 1，勿同时启用） 基于原版 2.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "default": false,
+   "key": "hide",
+   "kind": "switch",
+   "title": "隐藏角标"
+  },
+  {
+   "default": true,
+   "key": "glass",
+   "kind": "switch",
+   "title": "玻璃角标"
+  },
+  {
+   "default": false,
+   "key": "purple",
+   "kind": "switch",
+   "title": "紫色角标"
+  },
+  {
+   "default": false,
+   "key": "blue",
+   "kind": "switch",
+   "title": "蓝色角标"
+  },
+  {
+   "default": false,
+   "key": "black",
+   "kind": "switch",
+   "title": "黑色角标"
+  },
+  {
+   "default": false,
+   "key": "bounce",
+   "kind": "switch",
+   "title": "弹出并抖动"
+  },
+  {
+   "default": false,
+   "key": "tap",
+   "kind": "switch",
+   "title": "下滑消失"
+  },
+  {
+   "default": false,
+   "key": "noVibrate",
+   "kind": "switch",
+   "title": "关闭角标振动"
+  },
+  {
+   "default": 0.12,
+   "key": "glassAlpha",
+   "kind": "slider",
+   "title": "透明 ←→ 着色",
+   "min": 0,
+   "max": 1,
+   "step": 0.01
+  }
+ ],
+ "script": "// GlassBadge for jinsb\n// Event-driven only: no timers, no polling.\n\nconst BADGE = \"SBIconBadgeView\";\nconst SCALE = 0.85;\nconst TAPPED = 7341; // view tag: this badge was tapped away\nconst GLASS = 7342;  // view tag: our Liquid Glass layer\n\n// First switched-on entry wins. Values are [red, green, blue, alpha].\nconst STYLES = [\n  [\"purple\", [0.55, 0.35, 1, 0.9]],\n  [\"blue\",   [0.2, 0.6, 1, 0.9]],\n  [\"black\",  [0.05, 0.05, 0.05, 0.85]],\n  [\"glass\",  [1, 1, 1, 0.12]],\n];\n\nlet enabled = true;\nlet hidden = false;  // current setting, cached so hooks stay cheap\nlet liquid = false;  // Glass badge is the active style\nlet tint = null;     // cached UIColor, null = stock red badge\nlet bounce = false;\nlet tapToHide = false;\nlet noVibrate=false;\nlet didEnableTouch = false;\nlet didHide = false; // restore alpha only if this tweak changed it\n\nfunction makeColor(rgba) {\n  try {\n    return cls(\"UIColor\").colorWithRed_green_blue_alpha_(...rgba);\n  } catch (e) {\n    log(\"[GlassBadge] color error\", e);\n    return null;\n  }\n}\n\nfunction readSettings() {\n  hidden = enabled && !!pref(\"hide\");\n  const style = enabled && !hidden && STYLES.find(([key]) => pref(key));\n  liquid = !!style && style[0] === \"glass\" && !!cls(\"UIGlassEffect\");\n  // Clear background under real glass; flat colors otherwise.\n  let ga = Number(pref(\"glassAlpha\")); if(!(ga>=0 && ga<=1)) ga=0.12;\n  tint = style ? makeColor(liquid ? [0,0,0,0] : style[1]) : null; globalThis.__ga=ga;\n  bounce = enabled && !hidden && !!pref(\"bounce\");\n  tapToHide = enabled && !hidden && !!pref(\"tap\");\n  noVibrate = enabled && !!pref(\"noVibrate\");\n}\n\n// Add or remove the system glass behind the number.\nfunction updateGlass(badge) {\n  try {\n    const old = badge.viewWithTag_(GLASS);\n    if (!liquid) {\n      if (old) old.removeFromSuperview();\n      return;\n    }\n    if (old) {\n      old.setFrame_(badge.bounds()); try{old.setAlpha_(0.35+(globalThis.__ga||0.12)*0.65);}catch(e){}\n      return;\n    }\n    const effect = cls(\"UIGlassEffect\").effectWithStyle_((globalThis.__ga||0.12)>0.5?1:0);\n    const glass = cls(\"UIVisualEffectView\").alloc().initWithEffect_(effect);\n    glass.setTag_(GLASS);\n    glass.setFrame_(badge.bounds());\n    glass.setAutoresizingMask_(18); // follow the badge's width and height\n    glass.setUserInteractionEnabled_(false);\n    try{glass.setAlpha_(0.35+(globalThis.__ga||0.12)*0.65);}catch(e){}\n    glass.setCornerConfiguration_(cls(\"UICornerConfiguration\").capsuleConfiguration());\n    badge.insertSubview_atIndex_(glass, 0);\n  } catch (e) {\n    log(\"[GlassBadge] glass error\", e);\n  }\n}\n\n// Bring back a badge that was tapped away.\nfunction restoreTapped(badge) {\n  if (badge.tag() !== TAPPED) return;\n  badge.setTag_(0);\n  badge.setAlpha_(1);\n}\n\nfunction styleBadge(badge) {\n  try {\n    if (tapToHide || didEnableTouch) badge.setUserInteractionEnabled_(tapToHide);\n    // Hide first, so a color or scale error can't block it.\n    if (hidden) badge.setAlpha_(0);\n    else if (didHide) badge.setAlpha_(1);\n    updateGlass(badge);\n    badge.setOverrideBadgeBackgroundColor_(tint);\n    badge.setValue_forKeyPath_(tint ? SCALE : 1, \"layer.transform.scale\");\n  } catch (e) {\n    log(\"[GlassBadge] style error\", e);\n  }\n}\n\n// A spring from one value to rest. Core Animation removes it when done.\nfunction addSpring(layer, keyPath, from, to, damping, duration) {\n  const spring = cls(\"CASpringAnimation\").animationWithKeyPath_(keyPath);\n  spring.setFromValue_(from);\n  spring.setToValue_(to);\n  spring.setStiffness_(400);\n  spring.setDamping_(damping);\n  spring.setDuration_(duration);\n  layer.addAnimation_forKey_(spring, \"glassBadge.\" + keyPath);\n}\n\n// Pop in, then wiggle to a stop. Plays once.\nfunction playPop(badge) {\n  try {\n    if (!badge.window()) return; // called on removal too\n    const size = tint ? SCALE : 1;\n    const layer = badge.layer();\n    addSpring(layer, \"transform.scale\", size * 0.4, size, 14, 0.45);\n    addSpring(layer, \"transform.rotation.z\", 0.35, 0, 8, 0.7); // radians\n  } catch (e) {\n    log(\"[GlassBadge] pop error\", e);\n  }\n}\n\nfunction refresh() {\n  readSettings();\n  for (const badge of views(BADGE)) {\n    try{const g=badge.viewWithTag_(GLASS); if(g) g.removeFromSuperview();}catch(e){}\n    restoreTapped(badge);\n    styleBadge(badge);\n  }\n  didEnableTouch = tapToHide;\n  didHide = hidden;\n}\n\n// Keep SpringBoard from undoing the style.\nhook(BADGE, \"setAlpha:\", (self, orig, alpha) => {\n  const tapped = tapToHide && self.tag() === TAPPED;\n  orig(hidden || tapped ? 0 : alpha);\n});\nhook(BADGE, \"setOverrideBadgeBackgroundColor:\", (self, orig, color) => orig(tint || color));\n\n// Style badges that appear later.\nhook(BADGE, \"didMoveToWindow\", (self, orig) => {\n  orig();\n  if (hidden || tint || bounce || tapToHide) after(0, () => {\n    if (self.window()) restoreTapped(self);\n    styleBadge(self);\n    if (bounce) playPop(self);\n  });\n});\n\n// Bigger tap area: badge is small and sits on the icon corner.\nhook(BADGE, \"pointInside:withEvent:\", (self, orig, point, event) => {\n  if (!tapToHide) return orig(point, event);\n  try {\n    const b = self.bounds();\n    const x = point.x !== undefined ? point.x : point[0];\n    const y = point.y !== undefined ? point.y : point[1];\n    return x >= -14 && y >= -14 && x <= b.size.width + 14 && y <= b.size.height + 14;\n  } catch (e) { return orig(point, event); }\n});\n// Swipe down on badge hides it.\nlet swipeStartY = null;\nfunction touchY(self, touches){ try{const touch=touches.anyObject(); const pt=touch.locationInView_(self); return pt.y!==undefined?pt.y:pt[1];}catch(e){return null;} }\nhook(BADGE, \"touchesBegan:withEvent:\", (self, orig, touches, event) => {\n  swipeStartY = tapToHide ? touchY(self, touches) : null;\n  if (!tapToHide) orig(touches, event);\n});\nhook(BADGE, \"touchesEnded:withEvent:\", (self, orig, touches, event) => {\n  if (!tapToHide) { orig(touches, event); return; }\n  const y = touchY(self, touches);\n  if (swipeStartY !== null && y !== null && y - swipeStartY > 18) {\n    self.setTag_(TAPPED); self.setAlpha_(0);\n  }\n  swipeStartY = null;\n});\n\nonPrefs(refresh);\nonSwitch(on => {\n  enabled = on;\n  refresh();\n});\nrefresh();\n\n// Turn off Apple's default SpringBoard vibration/haptics.\ntry{hook(\"UIImpactFeedbackGenerator\",\"impactOccurred\",(s,o)=>{if(!noVibrate)o();});}catch(e){}\ntry{hook(\"UIImpactFeedbackGenerator\",\"impactOccurredWithIntensity:\",(s,o,i)=>{if(!noVibrate)o(i);});}catch(e){}\ntry{hook(\"UINotificationFeedbackGenerator\",\"notificationOccurred:\",(s,o,i)=>{if(!noVibrate)o(i);});}catch(e){}\ntry{hook(\"UISelectionFeedbackGenerator\",\"selectionChanged\",(s,o)=>{if(!noVibrate)o();});}catch(e){}\n\n// Bounce badges when Home Screen page changes.\nlet lastPage = -1;\ntry {\n  hook(\"SBIconScrollView\", \"setContentOffset:\", (self, orig, offset) => {\n    orig(offset);\n    try {\n      if (!bounce) return;\n      const w = self.bounds().size ? self.bounds().size.width : self.bounds()[1][0];\n      const x = offset.x !== undefined ? offset.x : offset[0];\n      if (!w) return;\n      const page = Math.round(x / w);\n      if (page !== lastPage) {\n        const first = lastPage === -1;\n        lastPage = page;\n        if (!first) for (const badge of views(BADGE)) if (badge.window()) playPop(badge);\n      }\n    } catch (e) {}\n  });\n} catch (e) { log(\"[GlassBadge] page hook error\", e); }\n"
+}
