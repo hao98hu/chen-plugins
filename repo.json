@@ -1191,12 +1191,12 @@
   {
    "id": "com.chen.sbsizezh",
    "name": "状态栏尺寸+日期农历 2nd Pro 汉化版",
-   "version": "3.4.0",
+   "version": "3.4.1",
    "author": "Bighulu（Chen整理）",
-   "description": "状态栏三行时间、日期农历、网速 + 尺寸/横向竖向偏移，一个插件搞定；合并状态栏配色。网速数据来自 jinsb 内置 NetHUD，需保持内置 NetHUD 开启。基于原版 3.4.0 汉化，功能不变（未装机验证）。",
+   "description": "状态栏三行时间、日期农历、网速 + 尺寸/横向竖向偏移，一个插件搞定；合并状态栏配色。网速数据来自 jinsb 内置 NetHUD，需保持内置 NetHUD 开启。基于原版 3.4.1 汉化（修复 5G 下移），功能不变（未装机验证）。",
    "section": "状态栏与灵动岛",
-   "file": "packages/com.chen.sbsizezh-3.4.0.json",
-   "sha256": "6ef17d1d1a2053e09955163d6e888bf45ec1addfef771f7069c8be4715607bcc",
+   "file": "packages/com.chen.sbsizezh-3.4.1.json",
+   "sha256": "067513459947cb71d0b138d8ccee687845ddc71a76b12c265f8798bf306119dd",
    "icon": "icons/com.chen.sbsizezh.png"
   },
   {
@@ -8292,12 +8292,12 @@
   {
    "id": "com.chen.duostatusorigzh",
    "name": "状态栏胶囊 · Duo状态栏（冷冷版·原版） 汉化版",
-   "version": "1.0.4",
+   "version": "1.0.6",
    "author": "冷冷（汉化：Chen）",
-   "description": "【优化版·精简】调整双卡信号、紧凑布局、灵动岛跟随与网络制式识别。请勿同时开启其他 DuoBar。 本版将内嵌状态栏素材降至 102px（34pt 显示的 @3x 分辨率）并量化精简，脚本体积降至驻留上限内，功能与原版一致。\n关键词：Duo 状态栏 Duo状态栏 基于原版 1.0.4 汉化，功能不变（未装机验证）。",
+   "description": "调整双卡信号、紧凑布局、灵动岛跟随与网络制式识别。请勿同时开启其他 DuoBar。 新增两侧电池圆弧粗细（0–100），0 保留原样。 电池效果 1–5：双圆弧、胶囊双柱、分段圆弧、圆角方弧、点阵电量。 基于冷冷原版 1.0.6 汉化，界面设置原已简体中文，功能不变（未装机验证）。精简版仍为 1.0.4，未含本版新增的电池圆弧粗细与电池效果。",
    "section": "状态栏与灵动岛",
-   "file": "packages/com.chen.duostatusorigzh-1.0.4.json",
-   "sha256": "d17f565b0f3fa6b75e9b1a1353376c0e17f75c4b28668541d716995f4122dd56",
+   "file": "packages/com.chen.duostatusorigzh-1.0.6.json",
+   "sha256": "562ff673d2ba404d741c08f76c5e74ce0c50e71f535ae0bb23976c95d5b991b8",
    "icon": "icons/com.chen.duostatusorigzh.png"
   },
   {
@@ -8573,12 +8573,12 @@
   {
    "id": "com.chen.islandnotifylenglengzh",
    "name": "灵动岛通知（冷冷版） 汉化版",
-   "version": "1.0.3",
+   "version": "1.0.4",
    "author": "冷冷（汉化：Chen）",
-   "description": "通知横幅从灵动岛展开，可调图标大小、背景样式（纯背景液态/纯黑液态/纯背景色/纯黑背景）、背景颜色和边缘发光，点按截断通知显示全文；横屏或无灵动岛时保留横幅位置，含展示效果预览。请勿与 Lagoon 及其它灵动岛通知插件同时开启。基于冷冷原版 1.0.3 汉化，界面设置原已简体中文，功能不变（未装机验证）。",
+   "description": "通知横幅从灵动岛展开，可调图标大小、背景样式（纯背景液态/纯黑液态/纯背景色/纯黑背景）、背景颜色和边缘发光，点按截断通知显示全文；横屏或无灵动岛时保留横幅位置，含展示效果预览。请勿与 Lagoon 及其它灵动岛通知插件同时开启。基于冷冷原版 1.0.4 汉化，界面设置原已简体中文，功能不变（未装机验证）。",
    "section": "状态栏与灵动岛",
-   "file": "packages/com.chen.islandnotifylenglengzh-1.0.3.json",
-   "sha256": "4784d1dde0ea6f3aec885c35f3116e1279f076de8e6cf98202bfe4d5b4add566",
+   "file": "packages/com.chen.islandnotifylenglengzh-1.0.4.json",
+   "sha256": "f37fa421e78aa985248e2962f1fe9d3391efa6ef0ee347a6ff21610e47c89ec7",
    "icon": "icons/com.chen.islandnotifylenglengzh.png"
   },
   {
@@ -11005,12 +11005,12 @@
   {
    "id": "com.chen.regionshotlenglengzh",
    "name": "区域截图（冷冷版） 汉化版",
-   "version": "1.0.2",
+   "version": "1.0.3",
    "author": "冷冷（汉化：Chen）",
-   "description": "按顺序支持下滑灵动岛、上滑灵动岛、状态栏左右滑动；改用 PinShot 同类原生系统滑动识别器，其他区域截图界面和功能不变。 基于原版 1.0.2 汉化，功能不变（未装机验证）。",
+   "description": "按顺序支持下滑灵动岛、上滑灵动岛、状态栏左右滑动；改用 PinShot 同类原生系统滑动识别器，其他区域截图界面和功能不变。 基于冷冷原版 1.0.3 汉化，界面设置原已简体中文，功能不变（未装机验证）。",
    "section": "效率与手势",
-   "file": "packages/com.chen.regionshotlenglengzh-1.0.2.json",
-   "sha256": "3eac5b3492affe2187d7b01cc60cf89a0da44a213dd32b7ec43e003f738a4188",
+   "file": "packages/com.chen.regionshotlenglengzh-1.0.3.json",
+   "sha256": "c9b03fabba78f56252c65456d7d20c3c071411046487035bc52b895bc7ff17b1",
    "icon": "icons/com.chen.regionshotlenglengzh.png"
   },
   {
@@ -11193,6 +11193,17 @@
    "file": "packages/com.chen.siricapsulezh-1.0.2.json",
    "sha256": "31da0732c118e085c3da497a415e083a3cd94af9a5a9f56f2eee29ae67150fcc",
    "icon": "icons/com.chen.siricapsulezh.png"
+  },
+  {
+   "id": "com.chen.foldereffectlenglengzh",
+   "name": "文件夹效果（冷冷版） 汉化版",
+   "version": "1.0.4",
+   "author": "冷冷（汉化：Chen）",
+   "description": "效果一：水滴原地展开。效果二：iOS 4 式横向抽屉展开，使用原生裁切层合成优化开合流畅度。保留三种玻璃、横竖排数和标题隐藏。 请勿与 ClassicFolders 3 及其它文件夹样式插件同时启用。基于冷冷原版 1.0.4 汉化，界面设置原已简体中文，功能不变（未装机验证）。",
+   "section": "主屏幕",
+   "file": "packages/com.chen.foldereffectlenglengzh-1.0.4.json",
+   "sha256": "81eedf2cfbc35151836bb28e35f1e5bedbdb0fd2cec0fef966f93e13fe9f5422",
+   "icon": "icons/com.chen.foldereffectlenglengzh.png"
   }
  ]
 }
