@@ -1,0 +1,15 @@
+{
+ "id": "com.chen.reverseislandzh",
+ "name": "灵动岛点按长按互换 Reverse Island 汉化版",
+ "version": "1.0.3",
+ "author": "FreZZyBuilds · 007over汉化（Chen整理）",
+ "description": "互换灵动岛的点按与长按：点按展开，长按打开应用。 ⚠️注意：无设置项，用开关启停；与其它灵动岛手势插件勿同时启用。 基于原版 1.0.3 汉化，功能不变（未装机验证）。",
+ "section": "状态栏与灵动岛",
+ "prefs": [
+  {
+   "kind": "note",
+   "title": "互换灵动岛操作：启用时点按展开、长按打开应用。没有设置项，用开关启停。"
+  }
+ ],
+ "script": "// Reverse Island 1.0.3 - Swap Dynamic Island tap and long-press actions.\n// Hooks SAUIElementViewController handleElementTap: / handleElementLongPress: (long long).\n\nlet enabled = true;\nlet shouldOverride = true;\n\nonSwitch(on => {\n  enabled = !!on;\n  shouldOverride = true;\n});\n\nlet okTap = false;\nlet okLongPress = false;\n\ntry {\n  okLongPress = !!hook(\"SAUIElementViewController\", \"handleElementLongPress:\", (self, orig, arg) => {\n    if (!enabled) return orig();\n    if (!shouldOverride) {\n      shouldOverride = true;\n      return orig();\n    }\n    shouldOverride = false;\n    let other;\n    let ok = false;\n    try {\n      other = self.call(\"handleElementTap:\", arg === undefined ? null : arg);\n      ok = true;\n    } catch (e) {\n    } finally {\n      shouldOverride = true;\n    }\n    if (ok && Number.isFinite(Number(other))) return other;\n    return orig();\n  });\n} catch (e) {}\n\ntry {\n  okTap = !!hook(\"SAUIElementViewController\", \"handleElementTap:\", (self, orig, arg) => {\n    if (!enabled) return orig();\n    if (!shouldOverride) {\n      shouldOverride = true;\n      return orig();\n    }\n    shouldOverride = false;\n    let other;\n    let ok = false;\n    try {\n      other = self.call(\"handleElementLongPress:\", arg === undefined ? null : arg);\n      ok = true;\n    } catch (e) {\n    } finally {\n      shouldOverride = true;\n    }\n    if (ok && Number.isFinite(Number(other))) return other;\n    return orig();\n  });\n} catch (e) {}\n\nif (okTap && okLongPress) {\n  log(\"ReverseIsland: hooks installed\");\n} else {\n  log(\"ReverseIsland: failed to install hooks (handleElementTap=\" + okTap + \", handleElementLongPress=\" + okLongPress + \")\");\n}\n"
+}

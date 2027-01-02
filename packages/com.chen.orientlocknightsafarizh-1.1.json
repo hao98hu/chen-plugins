@@ -1,0 +1,21 @@
+{
+ "id": "com.chen.orientlocknightsafarizh",
+ "name": "夜间滤镜 Safari 汉化版",
+ "version": "1.1",
+ "author": "Akuu · 007over汉化（Chen整理）",
+ "description": "给 Safari 盖一层夜间滤镜，强度可调，夜里看更柔和。 ⚠️注意 同类「夜间滤镜」按应用分包，只装对应应用版。基于原版 1.1 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilesafari",
+ "prefs": [
+  {
+   "key": "force",
+   "title": "强度 (%)",
+   "kind": "slider",
+   "default": 35,
+   "min": 0,
+   "max": 80,
+   "step": 5
+  }
+ ],
+ "script": "const windows = () => cls(\"UIApplication\").sharedApplication().connectedScenes().allObjects() .filter(s => s.isKindOfClass_(cls(\"UIWindowScene\"))).flatMap(s => s.windows()); const TAG = 778899; let isOn = true; function apply() { for (const w of windows()) { let v = w.viewWithTag_(TAG); if (!v) { v = cls(\"UIView\").alloc().initWithFrame_(w.bounds()); v.setTag_(TAG); v.setUserInteractionEnabled_(false); v.setAutoresizingMask_(18); v.setBackgroundColor_(cls(\"UIColor\").blackColor()); w.addSubview_(v); } w.bringSubviewToFront_(v); v.setAlpha_(isOn ? Number(pref(\"force\")) / 100 : 0); } } apply(); every(1, apply); onPrefs(apply); onSwitch(on => { isOn = on; apply(); });"
+}

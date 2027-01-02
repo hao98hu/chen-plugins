@@ -1,0 +1,63 @@
+{
+ "id": "com.chen.smartpowersaverzh",
+ "name": "系统工具 智能省电 EcoSleep 汉化版",
+ "version": "1.0.1",
+ "author": "xiaochen（汉化：Chen）",
+ "description": "锁屏自动开启系统低电量模式降频省电、解锁恢复流畅；支持低电量自动开与插电自动关。 ⚠️注意：手动开启的低电量模式解锁时不会被擅自关掉。基于原版 1.0.1 汉化，功能不变（未装机验证）。",
+ "section": "系统工具",
+ "prefs": [
+  {
+   "key": "lockEnable",
+   "title": "锁屏后自动开启低电量模式",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "unlockRestore",
+   "title": "解锁后自动恢复正常性能",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "lockDelay",
+   "title": "锁屏延迟 (秒)",
+   "kind": "slider",
+   "default": 5,
+   "min": 0,
+   "max": 60,
+   "step": 5
+  },
+  {
+   "key": "lowBatteryEnable",
+   "title": "电量低于阈值时自动开启",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "lowBatteryThreshold",
+   "title": "低电量阈值 (%)",
+   "kind": "slider",
+   "default": 30,
+   "min": 10,
+   "max": 80,
+   "step": 5
+  },
+  {
+   "key": "disableOnCharge",
+   "title": "插电充电时自动关闭低电量模式",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "alwaysOn",
+   "title": "始终保持低电量模式（强制长续航）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "说明：如果你手动打开了系统低电量模式，解锁时本插件不会擅自帮你关掉，只管理插件自己自动开启的状态。"
+  }
+ ],
+ "script": "// SmartPowerSaver (智能低电量省电) - runs resident inside SpringBoard\n// Controls iOS native Low Power Mode via _PMLowPowerMode (iOS 16-27) with _CDBatterySaver fallback:\n//  - Auto-enable on screen lock (with configurable delay), auto-restore on unlock if enabled by this tweak.\n//  - Auto-enable below battery threshold, auto-disable while charging.\n//  - Respects user's manual Low Power Mode state.\n\nlet active = true;\nlet autoEnabledByLock = false;\nlet autoEnabledByBattery = false;\nlet lockSeq = 0;\nlet stopBatteryTimer = null;\n\nconst safe = (where, fn) => { try { return fn(); } catch (e) { log(where + \": \" + e); return null; } };\nconst boolPref = (k, d) => { const v = pref(k); return v === null || v === undefined ? d : !!v; };\nconst numPref = (k, d) => { const n = Number(pref(k)); return Number.isFinite(n) ? n : d; };\n\n// ---------------- Native Low Power Mode Bridge ----------------\nfunction pmController() {\n  const pm = cls(\"_PMLowPowerMode\");\n  if (pm && pm.respondsToSelector_(\"sharedInstance\")) {\n    const inst = pm.sharedInstance();\n    if (inst) return { kind: \"pm\", obj: inst };\n  }\n  const cd = cls(\"_CDBatterySaver\");\n  if (cd && cd.respondsToSelector_(\"batterySaver\")) {\n    const inst = cd.batterySaver();\n    if (inst) return { kind: \"cd\", obj: inst };\n  }\n  return null;\n}\n\nfunction getLowPowerMode() {\n  return safe(\"getLPM\", () => {\n    const c = pmController();\n    if (!c) return false;\n    return Number(c.obj.getPowerMode()) === 1;\n  }) === true;\n}\n\nfunction setLowPowerMode(on, reason) {\n  const target = on ? 1 : 0;\n  const cur = getLowPowerMode();\n  if (cur === !!on) return true;\n  return safe(\"setLPM\", () => {\n    const c = pmController();\n    if (!c) { log(\"未找到系统低电量控制接口\"); return false; }\n    if (c.kind === \"pm\") {\n      if (c.obj.respondsToSelector_(\"setPowerMode:fromSource:\")) {\n        c.obj.setPowerMode_fromSource_(target, \"SpringBoard\");\n      } else {\n        c.obj.setPowerMode_(target);\n      }\n    } else {\n      c.obj.setMode_(target);\n    }\n    log((on ? \"已开启\" : \"已关闭\") + \"系统低电量模式（\" + reason + \"）\");\n    return true;\n  }) === true;\n}\n\n// ---------------- Battery & Lock State ----------------\nfunction batteryInfo() {\n  return safe(\"battery\", () => {\n    const dev = cls(\"UIDevice\").currentDevice();\n    if (!dev) return { level: -1, charging: false };\n    if (!dev.isBatteryMonitoringEnabled()) dev.setBatteryMonitoringEnabled_(true);\n    const lv = Number(dev.batteryLevel());\n    const st = Number(dev.batteryState()); // 2 = charging, 3 = full\n    return {\n      level: lv >= 0 ? Math.round(lv * 100) : -1,\n      charging: st === 2 || st === 3\n    };\n  }) || { level: -1, charging: false };\n}\n\nfunction isScreenLocked() {\n  return safe(\"lockState\", () => {\n    const mgr = cls(\"SBLockScreenManager\").sharedInstance();\n    if (!mgr) return false;\n    if (mgr.respondsToSelector_(\"isUILocked\")) return !!mgr.isUILocked();\n    if (mgr.respondsToSelector_(\"isLockScreenVisible\")) return !!mgr.isLockScreenVisible();\n    return false;\n  }) === true;\n}\n\n// ---------------- Policy Evaluation ----------------\nfunction evaluateBatteryPolicy() {\n  if (!active) return;\n  const { level, charging } = batteryInfo();\n\n  if (boolPref(\"alwaysOn\", false)) {\n    if (!getLowPowerMode()) {\n      autoEnabledByBattery = true;\n      setLowPowerMode(true, \"强制长续航模式\");\n    }\n    return;\n  }\n\n  if (charging && boolPref(\"disableOnCharge\", true)) {\n    if (getLowPowerMode()) {\n      autoEnabledByLock = false;\n      autoEnabledByBattery = false;\n      setLowPowerMode(false, \"正在充电\");\n    }\n    return;\n  }\n\n  if (boolPref(\"lowBatteryEnable\", true) && level > 0) {\n    const threshold = numPref(\"lowBatteryThreshold\", 30);\n    if (level <= threshold) {\n      if (!getLowPowerMode()) {\n        autoEnabledByBattery = true;\n        setLowPowerMode(true, \"电量 \" + level + \"% <= \" + threshold + \"%\");\n      }\n    } else if (autoEnabledByBattery && !isScreenLocked()) {\n      autoEnabledByBattery = false;\n      setLowPowerMode(false, \"电量已回升至 \" + level + \"%\");\n    }\n  }\n}\n\nfunction handleLockStateChange() {\n  if (!active) return;\n  const locked = isScreenLocked();\n  const mySeq = ++lockSeq;\n\n  if (locked) {\n    if (!boolPref(\"lockEnable\", true)) return;\n    const { charging } = batteryInfo();\n    if (charging && boolPref(\"disableOnCharge\", true)) return;\n\n    const delay = Math.max(0, numPref(\"lockDelay\", 5));\n    const applyLock = () => {\n      if (!active || mySeq !== lockSeq || !isScreenLocked()) return;\n      const b = batteryInfo();\n      if (b.charging && boolPref(\"disableOnCharge\", true)) return;\n      if (!getLowPowerMode()) {\n        if (setLowPowerMode(true, \"锁屏自动省电\")) {\n          autoEnabledByLock = true;\n        }\n      }\n    };\n    if (delay > 0) after(delay, applyLock);\n    else applyLock();\n  } else {\n    // Unlocked\n    if (!boolPref(\"unlockRestore\", true)) return;\n    if (boolPref(\"alwaysOn\", false)) return;\n    if (autoEnabledByLock) {\n      autoEnabledByLock = false;\n      const { level } = batteryInfo();\n      const threshold = numPref(\"lowBatteryThreshold\", 30);\n      const stillLow = boolPref(\"lowBatteryEnable\", true) && level > 0 && level <= threshold;\n      if (!stillLow) {\n        setLowPowerMode(false, \"解锁恢复性能\");\n      }\n    }\n  }\n}\n\n// Listen to iOS native lock/unlock Darwin notification (zero-overhead!)\nif (typeof onPost === \"function\") {\n  onPost(\"com.apple.springboard.lockstate\", () => {\n    after(0.25, handleLockStateChange);\n  });\n}\n\n// Fallback lightweight lock check + battery check every 30s\nlet lastLocked = false;\nfunction startTimers() {\n  if (stopBatteryTimer) { stopBatteryTimer(); stopBatteryTimer = null; }\n  lastLocked = isScreenLocked();\n  stopBatteryTimer = every(30, () => {\n    if (!active) return;\n    evaluateBatteryPolicy();\n    if (typeof onPost !== \"function\") {\n      const curLocked = isScreenLocked();\n      if (curLocked !== lastLocked) {\n        lastLocked = curLocked;\n        handleLockStateChange();\n      }\n    }\n  });\n}\n\nafter(1.5, () => {\n  if (!active) return;\n  evaluateBatteryPolicy();\n  startTimers();\n  log(\"智能低电量省电已启动（当前模式: \" + (getLowPowerMode() ? \"低电量\" : \"正常\") + \"）\");\n});\n\nonPrefs(() => {\n  if (!active) return;\n  if (!boolPref(\"alwaysOn\", false) && autoEnabledByBattery) {\n    const { level } = batteryInfo();\n    const threshold = numPref(\"lowBatteryThreshold\", 30);\n    if (level > threshold) {\n      autoEnabledByBattery = false;\n      setLowPowerMode(false, \"设置更新\");\n    }\n  }\n  evaluateBatteryPolicy();\n});\n\nonSwitch(on => {\n  active = !!on;\n  if (!active) {\n    lockSeq++;\n    if (stopBatteryTimer) { stopBatteryTimer(); stopBatteryTimer = null; }\n    if (autoEnabledByLock || autoEnabledByBattery) {\n      autoEnabledByLock = false;\n      autoEnabledByBattery = false;\n      setLowPowerMode(false, \"插件已关闭\");\n    }\n  } else {\n    evaluateBatteryPolicy();\n    startTimers();\n  }\n});\n"
+}

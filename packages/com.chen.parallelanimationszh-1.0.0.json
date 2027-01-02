@@ -1,0 +1,24 @@
+{
+ "id": "com.chen.parallelanimationszh",
+ "name": "动画 并行动画 Parallel Animations 汉化版",
+ "version": "1.0.0",
+ "author": "Myofa · 007over汉化（Chen整理）",
+ "description": "让符合条件的 SpringBoard UIKit 过渡从当前视觉状态直接开始，不必等上一个动画结束。 ⚠️Duo/bar 标记：原包 only:bar。基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "外观动画",
+ "only": "bar",
+ "prefs": [
+  {
+   "key": "fromCurrent",
+   "title": "从当前动画状态开始",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "allowTouches",
+   "title": "这些动画期间允许触摸交互",
+   "kind": "switch",
+   "default": false
+  }
+ ],
+ "script": "// Parallel Animations\n// Adds UIViewAnimationOptionBeginFromCurrentState to eligible SpringBoard UIView animations.\n// This interrupts/rebases an animation already affecting the same view; it does not force\n// unrelated Core Animation or private SpringBoard transitions to run concurrently.\n// Existing animation/completion blocks are forwarded unchanged to the original UIKit method.\n\nlet enabled = true;\nconst BEGIN_FROM_CURRENT_STATE = 1 << 2;\nconst ALLOW_USER_INTERACTION = 1 << 1;\n\nfunction adjustedOptions(options) {\n  let result = Number(options);\n  if (!Number.isFinite(result)) result = 0;\n  if (!enabled) return result;\n  if (pref(\"fromCurrent\")) result |= BEGIN_FROM_CURRENT_STATE;\n  if (pref(\"allowTouches\")) result |= ALLOW_USER_INTERACTION;\n  return result;\n}\n\nif (cls(\"UIView\")) {\n  hook(\"+UIView\", \"animateWithDuration:delay:options:animations:completion:\",\n    (self, orig, duration, delay, options, animations, completion) => {\n      return orig(duration, delay, adjustedOptions(options), animations, completion);\n    });\n\n  hook(\"+UIView\", \"animateWithDuration:delay:usingSpringWithDamping:initialSpringVelocity:options:animations:completion:\",\n    (self, orig, duration, delay, damping, velocity, options, animations, completion) => {\n      return orig(duration, delay, damping, velocity, adjustedOptions(options), animations, completion);\n    });\n  log(\"Parallel Animations: UIKit animation hooks installed.\");\n} else {\n  log(\"Parallel Animations: UIView class not found; no hooks installed.\");\n}\n\nonSwitch(state => { enabled = state; });\n"
+}

@@ -1,0 +1,31 @@
+{
+ "id": "com.chen.dockedgezh",
+ "name": "程序坞布局 侧边 Dock Dock Edge 汉化版",
+ "version": "1.0",
+ "author": "ApexT · 007over汉化（Chen整理）",
+ "description": "用 SpringBoard 自带 dockEdge 把 Dock 移到右边缘或左边缘，可隐藏 Dock 玻璃；关闭恢复底部。 同类「程序坞布局」与已收录 SideDock 相近，二选一，勿同时启用。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "程序坞与多任务",
+ "prefs": [
+  {
+   "key": "edge",
+   "title": "边缘",
+   "kind": "choice",
+   "default": "右侧",
+   "options": [
+    "右侧",
+    "左侧"
+   ]
+  },
+  {
+   "key": "hideGlass",
+   "title": "隐藏 Dock 玻璃",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "图标保持 SpringBoard 的横向 Dock 网格。关掉插件或注销，Dock 回到底部。"
+  }
+ ],
+ "script": "// 汉化双值兼容：中文选项映射回原存储值，旧英文/原值直通\nconst __zhOrigPref=pref;const __zhMap={\"edge\": {\"右侧\": \"Right\", \"左侧\": \"Left\"}};function __zhPref(k){const v=__zhOrigPref(k);const m=__zhMap[k];return m&&Object.prototype.hasOwnProperty.call(m,v)?m[v]:v;}\n// dockEdge is a UIRectEdge: 2 = left, 4 = bottom, 8 = right.\nfunction safe(label, fn) {\n  try { return fn(); } catch (e) { log(\"DockEdge\", label, \"ERROR\", String(e)); return null; }\n}\n\nlet origEdge = null;\n\nfunction applyEdge(on) {\n  if (origEdge === null) {\n    const r0 = views(\"SBRootFolderView\")[0];\n    if (r0) safe(\"read\", () => { origEdge = Number(r0.dockEdge()); log(\"DockEdge original edge =\", origEdge); });\n  }\n  const w = on ? (String(__zhPref(\"edge\")) === \"Left\" ? 2 : 8) : (origEdge === null ? 4 : origEdge);\n  for (const root of views(\"SBRootFolderView\")) {\n    safe(\"root\", () => {\n      if (Number(root.dockEdge()) !== w) {\n        root.setDockEdge_(w);\n        root.updateDockViewOrientation();\n        root.setNeedsLayout();\n        root.layoutIfNeeded();\n        log(\"DockEdge edge ->\", w);\n      }\n    });\n  }\n  for (const dock of views(\"SBDockView\")) {\n    safe(\"dock\", () => {\n      if (Number(dock.dockEdge()) !== w) { dock.setDockEdge_(w); dock.setNeedsLayout(); }\n    });\n  }\n}\n\nfunction applyGlass(on) {\n  for (const d of views(\"SBDockView\")) {\n    safe(\"glass\", () => {\n      const bg = d.backgroundView();\n      if (!bg) return;\n      const hide = on && !!__zhPref(\"hideGlass\");\n      if (bg.isHidden() !== hide) bg.setHidden_(hide);\n    });\n  }\n}\n\nlet on = true;\nfunction apply() { applyEdge(on); applyGlass(on); }\napply();\nonPrefs(apply);\nonSwitch(state => { on = state; apply(); });\nevery(3, apply);\nlog(\"DockEdge started 1.0\");\n"
+}

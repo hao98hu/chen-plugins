@@ -1,0 +1,70 @@
+{
+ "id": "com.chen.pulloverlitezh",
+ "name": "侧边快捷打开 PullOver X 汉化版",
+ "version": "0.3",
+ "author": "mlgm · 007over汉化（Chen整理）",
+ "description": "jinsb 精简版（无悬浮窗）：点按屏幕边缘的把手，打开常用应用。基于 mlgm 的 PullOver X（GPL-3.0）。 与 PullOver Pro/X 同类，二选一，勿同时启用。基于原版 0.3 汉化，功能不变（未装机验证）。",
+ "section": "效率与手势",
+ "prefs": [
+  {
+   "key": "recents",
+   "title": "应用列表：最近使用（关闭=收藏）",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "slots",
+   "title": "应用槽位数量",
+   "kind": "slider",
+   "default": 8,
+   "min": 1,
+   "max": 8,
+   "step": 1
+  },
+  {
+   "key": "apps",
+   "title": "收藏应用（Bundle ID，逗号分隔）",
+   "kind": "text",
+   "default": "com.ss.iphone.ugc.Ame,com.facebook.Facebook,com.apple.mobilesafari"
+  },
+  {
+   "key": "n1",
+   "title": "点按把手，再点按应用。",
+   "kind": "note"
+  },
+  {
+   "key": "size",
+   "title": "把手大小",
+   "kind": "slider",
+   "default": 34,
+   "min": 24,
+   "max": 60,
+   "step": 1
+  },
+  {
+   "key": "hidden",
+   "title": "隐藏部分（%）",
+   "kind": "slider",
+   "default": 40,
+   "min": 0,
+   "max": 80,
+   "step": 1
+  },
+  {
+   "key": "position",
+   "title": "垂直位置（%）",
+   "kind": "slider",
+   "default": 40,
+   "min": 10,
+   "max": 80,
+   "step": 5
+  },
+  {
+   "key": "left",
+   "title": "放在左侧",
+   "kind": "switch",
+   "default": false
+  }
+ ],
+ "script": "// PullOver Lite: an edge handle that opens a column of favorite apps.\nconst ACTION = \"jsbPullOver:\", HANDLE = 7000, APP = 7001;\nlet win = null, open = false, on = true, list = [], recent = [];\n\nconst num = (key, fallback) => { const v = Number(pref(key)); return pref(key) == null || !v ? fallback : v; };\nconst white = a => cls(\"UIColor\").colorWithWhite_alpha_(1, a);\n\nfunction button(frame, tag, radius) {\n  const b = cls(\"UIButton\").buttonWithType_(0);\n  b.setFrame_(frame);\n  b.setTag_(tag);\n  b.layer().setCornerRadius_(radius);\n  b.setClipsToBounds_(true);\n  b.addTarget_action_forControlEvents_(null, ACTION, 64);\n  win.addSubview_(b);\n  return b;\n}\n\nfunction makeWindow() {\n  const all = cls(\"UIWindow\").allWindowsIncludingInternalWindows_onlyVisibleWindows_(true, true);\n  for (let i = 0; i < all.length; i++) {\n    const scene = all[i].windowScene();\n    if (!scene) continue;\n    win = cls(\"UIWindow\").alloc().initWithWindowScene_(scene);\n    win.setWindowLevel_(999);\n    return true;\n  }\n  return false;\n}\n\nfunction draw() {\n  if (!win && !makeWindow()) return;\n  const old = win.subviews();\n  for (let i = old.length - 1; i >= 0; i--) if (Number(old[i].tag()) >= HANDLE) old[i].removeFromSuperview();\n\n  const screen = cls(\"UIScreen\").mainScreen(), s = screen.bounds(), W = s[2], H = s[3];\n  const favorites = String(pref(\"apps\") || \"\").split(\",\").map(x => x.trim()).filter(x => x);\n  list = (pref(\"recents\") && recent.length ? recent : favorites).slice(0, num(\"slots\", 8));\n  const size = num(\"size\", 34), left = !!pref(\"left\"), icon = 48, gap = 10;\n  const panelH = open ? list.length * (icon + gap) + gap : size * 2;\n  const width = open ? size + icon + gap * 2 : size;\n  const height = Math.max(panelH, size * 2);\n  const y = Math.max(50, Math.min(H - height - 30, H * num(\"position\", 40) / 100));\n\n  // while closed, part of the handle stays outside the screen\n  const out = open ? 0 : size * Math.min(80, Number(pref(\"hidden\")) || 0) / 100;\n  win.setFrame_([left ? -out : W - width + out, y, width, height]);\n\n  const handle = button([left ? width - size : 0, 0, size, size * 2], HANDLE, size / 2);\n  handle.setBackgroundColor_(white(0.92));\n  handle.setTitle_forState_(open === left ? \"‹\" : \"›\", 0);\n  handle.setTitleColor_forState_(cls(\"UIColor\").blackColor(), 0);\n\n  if (open) list.forEach((id, i) => {\n    const b = button([left ? gap : size + gap, gap + i * (icon + gap), icon, icon], APP + i, 11);\n    const image = cls(\"UIImage\")._applicationIconImageForBundleIdentifier_format_scale_(id, 2, screen.scale());\n    if (image) b.setBackgroundImage_forState_(image, 0);\n    else b.setBackgroundColor_(white(0.6));\n  });\n  win.setHidden_(!on);\n}\n\nhook(\"UIApplication\", \"sendAction:to:from:forEvent:\", (self, orig, action, to, from, event) => {\n  if (!on || String(action) !== ACTION || !from) return orig(action, to, from, event);\n  const tag = Number(from.tag());\n  if (tag === HANDLE) open = !open;\n  else {\n    const id = list[tag - APP];\n    open = false;\n    if (id) cls(\"LSApplicationWorkspace\").defaultWorkspace().openApplicationWithBundleID_(id);\n  }\n  after(0.05, draw);\n  return true;\n});\n\ndraw();\nonPrefs(draw);\nonSwitch(state => { on = state; open = false; if (win) win.setHidden_(!on); if (on) draw(); });\n// the apps that were in front since the tweak started, newest first\nfunction track() {\n  const app = cls(\"UIApplication\").sharedApplication()._accessibilityFrontMostApplication();\n  const id = app ? String(app.bundleIdentifier()) : \"\";\n  if (id && recent[0] !== id) recent = [id].concat(recent.filter(x => x !== id)).slice(0, 8);\n}\nevery(2, () => { if (!on) return; track(); if (!win) draw(); });\n"
+}

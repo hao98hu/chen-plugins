@@ -1,0 +1,27 @@
+{
+ "id": "com.chen.realcecelitezh",
+ "name": "控制中心真关闭 Wi-Fi/蓝牙 RealCeCe Lite 汉化版",
+ "version": "1.0",
+ "author": "eskaseptian · 007over汉化（Chen整理）",
+ "description": "控制中心 Wi-Fi 与蓝牙按钮真正关闭无线，而非仅断开到次日；再点一次重新打开。 ⚠️注意：关闭后隔空投送不可用，蓝牙键盘/鼠标/耳机等外设停止工作。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "控制中心",
+ "prefs": [
+  {
+   "key": "wifi",
+   "title": "彻底关闭 Wi-Fi",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "bluetooth",
+   "title": "彻底关闭蓝牙",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "再点一次按钮重新打开。隔空投送两者都需要。蓝牙关闭后，蓝牙键盘、鼠标、Apple Pencil 与耳机停止工作。"
+  }
+ ],
+ "script": "// RealCeCe Lite - the Wi-Fi and Bluetooth buttons in Control Center turn the radio off, as the switches in Settings do.\n// The idea is that of RealCC by Jake James (iOS 11). Every tap on one of the buttons ends in _toggleState of its controller.\n// A button that is lit: the radio is turned off here, and iOS's own \"disconnect until tomorrow\" is left out.\n// A button that is not lit: iOS does what it always does, which also turns a radio on that is off.\nfunction button(name, key, turnOff) {\n  try {\n    hook(name, \"_toggleState\", (self, orig) => {\n      let done = false;\n      try {\n        if (pref(key) && self._enabledForState_(self._currentState())) {\n          turnOff();\n          done = true;\n        }\n      } catch (e) { log(key + \" not turned off: \" + e); }\n      if (!done) return orig();\n      log(key + \" turned off\");\n      after(0.5, () => { try { self._updateStateAnimated_(true); } catch (e) { log(key + \" button: \" + e); } });\n    });\n  } catch (e) { log(name + \" not hooked: \" + e); }\n}\nfunction there(object, what) {    // a message to null does nothing and says nothing: then iOS's own way is better\n  if (!object) throw \"no \" + what;\n  return object;\n}\n\nbutton(\"CCUIWiFiModuleViewController\", \"wifi\", () =>\n  there(cls(\"UIApplication\").sharedApplication().wifiManager(), \"Wi-Fi manager\").setWiFiEnabled_(false));\nbutton(\"CCUIBluetoothModuleViewController\", \"bluetooth\", () =>\n  there(there(cls(\"BluetoothManager\"), \"BluetoothManager\").sharedInstance(), \"Bluetooth manager\").setEnabled_(false));\n"
+}

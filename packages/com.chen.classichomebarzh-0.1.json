@@ -1,0 +1,27 @@
+{
+ "id": "com.chen.classichomebarzh",
+ "name": "经典小白条 Classic Home Bar 汉化版",
+ "version": "0.1",
+ "author": "Lumid · 007over汉化（Chen整理）",
+ "description": "小白条像 iOS 18 那样常驻应用底部，不再一秒后淡出；全屏视频仍可隐藏它。 同类「小白条/手势条」勿同时启用多个横条插件。基于原版 0.1 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "kind": "switch",
+   "key": "enabled",
+   "title": "常驻小白条",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "video",
+   "title": "全屏视频和游戏中也常驻",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "立即生效、无需注销。不要与隐藏或替换小白条的插件同时使用。"
+  }
+ ],
+ "script": "// Classic Home Bar for jinsb: the bar at the bottom of apps stays, as in iOS 18, instead of fading after a second.\n//\n// iOS 27 still has both ways. SBHomeGrabberView has a \"behavior\": 0 = always fade (with Liquid Glass), 1 = fade only when the\n// app asks for it, as a full-screen video does. A new bar asks its class which one to take; this script answers 1, and gives\n// it to the bars that are already there. Everything else is iOS's own doing, nothing runs while you use the iPhone.\nconst BAR = \"SBHomeGrabberView\", APP = \"SBDeviceApplicationSceneView\", FADES = 0, STAYS = 1;\nconst say = (...a) => log(\"HomeBar:\", ...a);\nconst has = (o, sel) => !!o && !!o.call(\"respondsToSelector:\", sel);\nconst flag = (key, d) => { const v = pref(key); return v === null || v === undefined ? d : !!v; };\nconst attempt = (what, fn) => { try { return fn(); } catch (e) { say(what, \"failed:\", String(e)); return null; } };\n\nlet active = true, pinned = null, tries = 0, hooked = false;\nconst on = () => active && flag(\"enabled\", true);\nconst inVideo = () => flag(\"video\", false);\n\n// the bars on the screen now: the other behavior, and what the app in front asks for\nfunction refresh() {\n  const stay = on(); let n = 0;\n  if (pinned) pinned(stay);\n  for (const bar of views(BAR)) attempt(\"bar\", () => { if (has(bar, \"setBehavior:\")) { bar.call(\"setBehavior:\", stay ? STAYS : FADES); n++; } });\n  if (stay) for (const app of views(APP)) attempt(\"app\", () => {\n    const bar = has(app, \"homeGrabberView\") ? app.homeGrabberView() : null, scene = bar && has(app, \"sceneHandle\") ? app.sceneHandle() : null;\n    if (scene && has(scene, \"isAutoHideEnabledForHomeAffordance\")) bar.call(\"setAutoHides:\", !!scene.isAutoHideEnabledForHomeAffordance());   // (through our hook)\n  });\n  say(stay ? \"stays\" : \"fades as iOS likes\", \"bars now\", n);\n}\nfunction start() {\n  const C = cls(BAR);\n  if (!C) { if (tries++ < 20) after(3, start); else say(\"no\", BAR); return; }   // SpringBoard is not up yet\n  if (!hooked) {\n    hooked = true;\n    if (!has(C, \"defaultBehavior\")) { say(\"this iOS has no such switch, nothing to do\"); return; }\n    hook(\"+\" + BAR, \"defaultBehavior\", (self, orig) => on() ? STAYS : orig());\n    hook(BAR, \"setAutoHides:\", (self, orig, hides) => { if (hides && on() && inVideo()) orig(false); else orig(); });\n    // the same answer for those who ask in another way; as a constant it costs nothing (jinsb 2.0 and later)\n    if (typeof always === \"function\" && has(C, \"wantsAutoHideAlwaysEnabled\")) pinned = attempt(\"always\", () => always(\"+\" + BAR, \"wantsAutoHideAlwaysEnabled\", false)) || null;\n  }\n  refresh();\n}\nonPrefs(() => { if (hooked) refresh(); });\nonSwitch(now => { active = now; if (hooked) refresh(); });\nstart();\n"
+}

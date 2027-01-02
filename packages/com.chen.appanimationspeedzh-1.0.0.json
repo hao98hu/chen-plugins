@@ -1,0 +1,36 @@
+{
+ "id": "com.chen.appanimationspeedzh",
+ "name": "动画速度 应用开关速度 App Animation Speed 汉化版",
+ "version": "1.0.0",
+ "author": "Myofa · 007over汉化（Chen整理）",
+ "description": "调节 SpringBoard 应用打开与关闭动画速度（1.0x 为原厂），可连带主屏幕与壁纸过渡。 ⚠️Duo/bar 标记：原包 only:bar 同类「动画速度」勿同时启用。基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "外观动画",
+ "only": "bar",
+ "prefs": [
+  {
+   "key": "openSpeed",
+   "title": "应用打开速度（1.0x = 原厂）",
+   "kind": "slider",
+   "default": 1.25,
+   "min": 0.5,
+   "max": 2.5,
+   "step": 0.05
+  },
+  {
+   "key": "closeSpeed",
+   "title": "应用关闭速度（1.0x = 原厂）",
+   "kind": "slider",
+   "default": 1.25,
+   "min": 0.5,
+   "max": 2.5,
+   "step": 0.05
+  },
+  {
+   "key": "syncHome",
+   "title": "同时调节主屏幕与壁纸过渡",
+   "kind": "switch",
+   "default": false
+  }
+ ],
+ "script": "// App Animation Speed\n// Uses SpringBoard's live SBAppSwitcherDomain animation settings.\n// A speed of 1.0x is stock; higher values shorten the response, lower values lengthen it.\n// Every path is read before it is changed. Missing paths are skipped and logged.\n\nconst OPEN_KEYS = [\n  \"homeGestureCenterRowZoomUpSettings.response\",\n  \"homeGestureEdgeRowZoomUpSettings.response\",\n  \"zoomUpSettings.response\",\n  \"genieFullScreenCenterRowZoomUpSettings.response\",\n  \"genieFullScreenEdgeRowZoomUpSettings.response\",\n  \"genieWindowedZoomUpSettings.response\",\n  \"centerZoomSettings.response\",\n  \"launchAppFromSwitcherSettings.response\",\n  \"iconFadeInSettings.response\"\n];\n\nconst CLOSE_KEYS = [\n  \"homeGestureBottomRowZoomDownLayoutSettings.response\",\n  \"homeGestureBottomRowZoomDownPositionSettings.response\",\n  \"homeGestureBottomRowZoomDownScaleSettings.response\",\n  \"homeGestureTopRowZoomDownLayoutSettings.response\",\n  \"homeGestureTopRowZoomDownPositionSettings.response\",\n  \"homeGestureTopRowZoomDownScaleSettings.response\",\n  \"homeGestureSmallWidgetZoomDownLayoutSettings.response\",\n  \"homeGestureSmallWidgetZoomDownPositionSettings.response\",\n  \"homeGestureSmallWidgetZoomDownScaleSettings.response\",\n  \"homeGestureMediumWidgetZoomDownLayoutSettings.response\",\n  \"homeGestureMediumWidgetZoomDownPositionSettings.response\",\n  \"homeGestureMediumWidgetZoomDownScaleSettings.response\",\n  \"homeGestureLargeWidgetZoomDownLayoutSettings.response\",\n  \"homeGestureLargeWidgetZoomDownPositionSettings.response\",\n  \"homeGestureLargeWidgetZoomDownScaleSettings.response\",\n  \"iconZoomDownSettings.response\",\n  \"switcherToHomeSettings.response\",\n  \"switcherZoomDownIconFadeOutSettings.response\"\n];\n\nconst HOME_KEYS = [\n  \"homeScreenScaleSettings.response\",\n  \"homeScreenOpacitySettings.response\",\n  \"wallpaperScaleSettings.response\",\n  \"floatingDockIconFadeSettings.response\"\n];\n\nconst original = Object.create(null);\nlet enabled = true;\n\nfunction speed(key) {\n  const n = Number(pref(key));\n  if (!Number.isFinite(n)) return 1.0;\n  return Math.max(0.5, Math.min(2.5, n));\n}\n\nfunction getAnimationSettings() {\n  const domain = cls(\"SBAppSwitcherDomain\");\n  if (!domain) throw new Error(\"SBAppSwitcherDomain class not found\");\n  const root = domain.rootSettings();\n  if (!root) throw new Error(\"SBAppSwitcherDomain.rootSettings returned nil\");\n  const settings = root.valueForKey_(\"animationSettings\");\n  if (!settings) throw new Error(\"animationSettings returned nil\");\n  return settings;\n}\n\nfunction captureBase(settings, path) {\n  if (Object.prototype.hasOwnProperty.call(original, path)) return true;\n  const raw = settings.valueForKeyPath_(path);\n  if (raw === null || raw === undefined) return false;\n  const value = Number(raw);\n  if (!Number.isFinite(value) || value <= 0) return false;\n  original[path] = value;\n  return true;\n}\n\nfunction writeGroup(settings, paths, multiplier) {\n  let changed = 0;\n  let skipped = 0;\n  for (const path of paths) {\n    try {\n      if (!captureBase(settings, path)) { skipped++; continue; }\n      settings.setValue_forKeyPath_(original[path] / multiplier, path);\n      changed++;\n    } catch (error) {\n      skipped++;\n      log(\"App Animation Speed: skipped \" + path + \" — \" + error);\n    }\n  }\n  return [changed, skipped];\n}\n\nfunction restoreGroup(settings, paths) {\n  let restored = 0;\n  let skipped = 0;\n  for (const path of paths) {\n    if (!Object.prototype.hasOwnProperty.call(original, path)) continue;\n    try {\n      settings.setValue_forKeyPath_(original[path], path);\n      restored++;\n    } catch (error) {\n      skipped++;\n      log(\"App Animation Speed: restore failed for \" + path + \" — \" + error);\n    }\n  }\n  return [restored, skipped];\n}\n\nfunction apply() {\n  let settings;\n  try {\n    settings = getAnimationSettings();\n  } catch (error) {\n    log(\"App Animation Speed: cannot access SpringBoard animation settings — \" + error);\n    return;\n  }\n\n  if (!enabled) {\n    const all = restoreGroup(settings, OPEN_KEYS.concat(CLOSE_KEYS, HOME_KEYS));\n    log(\"App Animation Speed: disabled; restored \" + all[0] + \" values, skipped \" + all[1] + \".\");\n    return;\n  }\n\n  const open = writeGroup(settings, OPEN_KEYS, speed(\"openSpeed\"));\n  const close = writeGroup(settings, CLOSE_KEYS, speed(\"closeSpeed\"));\n  let home = [0, 0];\n  if (pref(\"syncHome\")) {\n    const homeSpeed = (speed(\"openSpeed\") + speed(\"closeSpeed\")) / 2;\n    home = writeGroup(settings, HOME_KEYS, homeSpeed);\n  } else {\n    home = restoreGroup(settings, HOME_KEYS);\n  }\n  log(\"App Animation Speed: open \" + open[0] + \"/\" + OPEN_KEYS.length + \", close \" + close[0] + \"/\" + CLOSE_KEYS.length + \", Home/wallpaper \" + home[0] + \". Skipped \" + (open[1] + close[1] + home[1]) + \".\");\n}\n\napply();\nonPrefs(apply);\nonSwitch(state => {\n  enabled = state;\n  apply();\n});\n"
+}

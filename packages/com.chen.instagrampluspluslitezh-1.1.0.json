@@ -1,0 +1,238 @@
+{
+ "id": "com.chen.instagrampluspluslitezh",
+ "name": "Instagram 增强 Instagram++ Lite 汉化版",
+ "version": "1.1.0",
+ "author": "local · 007over汉化（Chen整理）",
+ "description": "Instagram 增强开关合集（37 个）：去广告（动态流、快拍、Reels、探索）、隐藏 Meta AI、截图不通知，以及快拍/Reels/动态流多项调整。开关默认关闭，按需开启。 基于原版 1.1.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.burbn.instagram",
+ "prefs": [
+  {
+   "key": "hideAds",
+   "title": "隐藏全部广告（总开关）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideFeedAds",
+   "title": "隐藏动态流广告",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideStoriesAds",
+   "title": "隐藏快拍广告",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideReelsAds",
+   "title": "隐藏 Reels 广告",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideExploreAds",
+   "title": "隐藏探索与搜索广告",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideMetaAIFeed",
+   "title": "隐藏动态流 Meta AI",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideMetaAIReels",
+   "title": "隐藏 Reels Meta AI",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideMetaAIStories",
+   "title": "隐藏快拍 Meta AI（卡片与 AI 回复）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideMetaAIComments",
+   "title": "隐藏评论区 Meta AI",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideMetaAISearch",
+   "title": "隐藏搜索 Meta AI",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideMetaAICreation",
+   "title": "隐藏创建快拍/帖子时的 AI 功能",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideMetaAIDM",
+   "title": "隐藏私信 Meta AI（按钮、贴纸、主题与 AI 聊天）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideDMStoryRings",
+   "title": "隐藏私信头像的快拍圈",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideChatsCallButtons",
+   "title": "隐藏聊天栏通话按钮",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideChatsLabelButton",
+   "title": "隐藏标签按钮（专业账户）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideChatsFlagButton",
+   "title": "隐藏旗帜按钮",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideChatsBlendButton",
+   "title": "隐藏 Blend 按钮",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "blockIncomingCalls",
+   "title": "拦截来电",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideDisappearingScreenshots",
+   "title": "阅后即焚聊天截图不通知对方",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideVisualMessageScreenshots",
+   "title": "一次性照片可截图不通知对方",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "holdLikeHideLiveComments",
+   "title": "长按点赞隐藏直播评论",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideStoryComments",
+   "title": "隐藏快拍评论",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideFeedComments",
+   "title": "隐藏动态流评论预览",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "disableStoryAutoAdvance",
+   "title": "快拍播完不自动跳下一条",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideFeedFullScreenHint",
+   "title": "隐藏动态流视频全屏按钮",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "disableFeedVideoAutoplay",
+   "title": "关闭动态流视频自动播放",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "storiesPickVideos",
+   "title": "快拍贴纸可选用视频",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideExploreContent",
+   "title": "隐藏全部探索内容（只留搜索）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideFeedAllPosts",
+   "title": "隐藏动态流全部帖子",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideSuggestedPosts",
+   "title": "隐藏动态流推荐帖子",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideSuggestedReels",
+   "title": "隐藏动态流推荐 Reels",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideSuggestedUsers",
+   "title": "隐藏推荐用户（动态流与 Reels）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideThreadsPosts",
+   "title": "隐藏动态流 Threads 帖子",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideExploreReels",
+   "title": "隐藏探索页 Reels",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideIGPlusOffers",
+   "title": "隐藏 Instagram Plus 推广",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideDiscoverPeople",
+   "title": "隐藏个人页推荐关注",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "bypassMaxAccountsLimit",
+   "title": "解除账户数量上限",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "移植自 Regram 7.4.1，仅使用 jinsb 接口。开关默认关闭，开启想要的后在「应用 > Instagram」点注入。挂钩在主线程运行；关闭某些隐藏项后可能需要重新打开页面才恢复。"
+  }
+ ],
+ "script": "// Instagram++ Lite 1.0.0 para jinsb — Instagram (com.burbn.instagram) 458.0.0 / iOS 27.0.1.\n//\n// Portado de Regram 7.4.1 (analisis estatico del dylib) usando solo la API JavaScript de jinsb:\n//   - always(clase, selector, 0|1): sustituye el metodo por una constante o un no-op que corre en\n//     CUALQUIER hilo y no ejecuta JavaScript en cada llamada. Al apagar el interruptor jinsb\n//     restaura el IMP original. Aqui solo se usa 0 (no-op / NO / nil).\n//   - hook(clase, selector, fn): ejecuta JavaScript SOLO cuando el metodo se llama en el hilo\n//     principal; en otros hilos corre el metodo original. \"+Clase\" para metodos de clase.\n//   - pref()/onPrefs()/log(): ajustes, cambios y registro.\n//\n// Todos los interruptores vienen apagados por defecto. Los objetivos (clase + selector) se\n// verificaron contra la metadata ObjC de Instagram 458.0.0 (binario principal y FBSharedFramework):\n// solo se registran los que existen en esa version. Regram tambien trae funciones que necesitan\n// archivos, red, alertas, bases de datos o metodos que ya no existen en 458; esas no se portan.\n\n// ---------------------------------------------------------------------------\n// Ayudas\n// ---------------------------------------------------------------------------\nfunction prefOn(key) { return !!pref(key); }\n\nfunction safeAlways(clsName, sel, value) {\n  try {\n    return always(clsName, sel, value) || null;\n  } catch (e) {\n    log(\"always no disponible:\", clsName, sel, String(e));\n    return null;\n  }\n}\n\nfunction classNameOf(obj) {\n  try { return String(obj.class()); } catch (e) { return \"\"; }\n}\n\nfunction responds(obj, sel) {\n  try { return !!(obj && obj.respondsToSelector_(sel)); } catch (e) { return false; }\n}\n\nfunction flagOf(obj, sel) {\n  try { return responds(obj, sel) && !!obj[sel](); } catch (e) { return false; }\n}\n\n// Equivalente a -[IGMedia rgProductType] de Regram: productTypeString y luego productType.\nfunction productTypeOf(obj) {\n  try {\n    if (responds(obj, \"productTypeString\")) {\n      const value = obj.productTypeString();\n      if (value != null && String(value).length) return String(value);\n    }\n    if (responds(obj, \"productType\")) {\n      const value = obj.productType();\n      if (value != null && String(value).length) return String(value);\n    }\n  } catch (e) {}\n  return \"\";\n}\n\nfunction explorePostInFeedFlag(item) {\n  try {\n    if (!responds(item, \"explorePostInFeed\")) return false;\n    const value = item.explorePostInFeed();\n    if (value == null) return false;\n    if (typeof value === \"boolean\") return value;\n    if (typeof value === \"number\") return value !== 0;\n    if (typeof value === \"object\" && responds(value, \"boolValue\")) return !!value.boolValue();\n  } catch (e) {}\n  return false;\n}\n\n// Regram marca los anuncios por clase (IGAdItem / wrapper de multiads) o por\n// isSponsored / isSponsoredApp / productType == \"ad\" (equivalente a rgIsAdItem).\nfunction looksLikeAd(obj) {\n  if (!obj) return false;\n  const name = classNameOf(obj);\n  if (name === \"IGAdItem\" || name === \"IGMultiAdsAdPlatformSponsoredItemWrapper\") return true;\n  if (flagOf(obj, \"isSponsored\") || flagOf(obj, \"isSponsoredApp\")) return true;\n  return productTypeOf(obj) === \"ad\";\n}\n\nfunction isAdObject(obj) {\n  if (!obj) return false;\n  if (looksLikeAd(obj)) return true;\n  for (const prop of [\"media\", \"model\"]) {\n    try {\n      if (responds(obj, prop)) {\n        const inner = obj[prop]();\n        if (inner && inner !== obj && looksLikeAd(inner)) return true;\n      }\n    } catch (e) {}\n  }\n  return false;\n}\n\nfunction adsHiddenFor(placement) {\n  return prefOn(\"hideAds\") || prefOn(placement);\n}\n\nconst filterLogged = {};\nfunction noteFilter(tag, removed) {\n  if (removed > 0 && !filterLogged[tag]) {\n    filterLogged[tag] = true;\n    log(\"filtro \" + tag + \": \" + removed + \" objeto(s) quitado(s)\");\n  }\n}\n\n// Filtro de listas al estilo de RGListsFilter de Regram (feed, Reels y Explorar).\n// Los objetos llegan de objectsForListAdapter: y se devuelven como array JS -> NSArray.\nfunction filterFeedObjects(arr, isMainFeed) {\n  if (!Array.isArray(arr) || !arr.length) return arr;\n  const hideAds = adsHiddenFor(\"hideFeedAds\");\n  const hideAll = isMainFeed && prefOn(\"hideFeedAllPosts\");\n  const hideSuggestedPosts = prefOn(\"hideSuggestedPosts\");\n  const hideSuggestedReels = prefOn(\"hideSuggestedReels\");\n  const hideSuggestedUsers = prefOn(\"hideSuggestedUsers\");\n  const hideThreadsPosts = prefOn(\"hideThreadsPosts\");\n  if (!hideAds && !hideAll && !hideSuggestedPosts && !hideSuggestedReels && !hideSuggestedUsers && !hideThreadsPosts) return arr;\n  try {\n    const kept = arr.filter(item => {\n      try {\n        const name = classNameOf(item);\n        // Regram conserva el objeto de la barra de historias aunque se oculten todos los posts.\n        if (name === \"IGStoryDataController\") return true;\n        if (hideAll) return false;\n        if (hideAds && isAdObject(item)) return false;\n        if (hideThreadsPosts && name === \"IGThreadsInFeedModels.IGThreadsInFeedModel\") return false;\n        if (hideSuggestedUsers && name === \"IGHScrollAYMFModel\") return false;\n        if (hideSuggestedReels && name === \"IGFeedScrollableClipsModel\") return false;\n        if (hideSuggestedPosts) {\n          if (name === \"IGMultiAdsAdPlatformSponsoredItemWrapper\") return false;\n          if (explorePostInFeedFlag(item)) return false;\n        }\n        return true;\n      } catch (e) { return true; }\n    });\n    noteFilter(\"feed\", arr.length - kept.length);\n    return kept;\n  } catch (e) { return arr; }\n}\n\nfunction filterReelsObjects(arr) {\n  if (!Array.isArray(arr) || !arr.length) return arr;\n  const hideAds = adsHiddenFor(\"hideReelsAds\");\n  const hideSuggestedUsers = prefOn(\"hideSuggestedUsers\");\n  if (!hideAds && !hideSuggestedUsers) return arr;\n  try {\n    const kept = arr.filter(item => {\n      try {\n        if (hideAds && isAdObject(item)) return false;\n        if (hideSuggestedUsers && classNameOf(item) === \"IGSuggestedUserInReelsModel\") return false;\n        return true;\n      } catch (e) { return true; }\n    });\n    noteFilter(\"reels\", arr.length - kept.length);\n    return kept;\n  } catch (e) { return arr; }\n}\n\nfunction filterExploreObjects(arr) {\n  if (!Array.isArray(arr) || !arr.length) return arr;\n  const hideAds = adsHiddenFor(\"hideExploreAds\");\n  const hideReels = prefOn(\"hideExploreReels\");\n  if (!hideAds && !hideReels) return arr;\n  try {\n    const kept = arr.filter(item => {\n      try {\n        let model = null;\n        try { if (responds(item, \"model\")) model = item.model(); } catch (e) { model = null; }\n        if (hideAds && (isAdObject(item) || (model && isAdObject(model)))) return false;\n        if (hideReels) {\n          const name = classNameOf(model || item);\n          if (name === \"IGDiscoveryTopReelsModel\" || classNameOf(item) === \"IGDiscoveryTopReelsModel\") return false;\n          if (productTypeOf(model || item) === \"clips\") return false;\n        }\n        return true;\n      } catch (e) { return true; }\n    });\n    noteFilter(\"explorar\", arr.length - kept.length);\n    return kept;\n  } catch (e) { return arr; }\n}\n\nfunction filterSearchObjects(arr) {\n  if (!Array.isArray(arr) || !arr.length) return arr;\n  if (!adsHiddenFor(\"hideExploreAds\")) return arr;\n  try {\n    const kept = arr.filter(item => {\n      try { return !isAdObject(item); } catch (e) { return true; }\n    });\n    noteFilter(\"busqueda\", arr.length - kept.length);\n    return kept;\n  } catch (e) { return arr; }\n}\n\nfunction filterStoryItems(arr) {\n  if (!Array.isArray(arr) || !arr.length || !adsHiddenFor(\"hideStoriesAds\")) return arr;\n  try {\n    const kept = arr.filter(item => {\n      try { return !isAdObject(item); } catch (e) { return true; }\n    });\n    noteFilter(\"historias\", arr.length - kept.length);\n    return kept;\n  } catch (e) { return arr; }\n}\n\n// Array que llega de la app (NSArray -> array JS). Devuelve el mismo array si no se quita nada.\nfunction withoutItems(arr, shouldRemove) {\n  if (!Array.isArray(arr)) return arr;\n  try {\n    const kept = arr.filter(item => {\n      try { return !shouldRemove(item); } catch (e) { return true; }\n    });\n    return kept.length === arr.length ? arr : kept;\n  } catch (e) {\n    return arr;\n  }\n}\n\n// ---------------------------------------------------------------------------\n// Interruptores con always() (cualquier hilo, coste cero)\n// ---------------------------------------------------------------------------\nconst alwaysFeatures = {\n  // Anuncios. hideAds (maestro) activa los cuatro grupos a la vez.\n  hideFeedAds: [\n    [\"IGProfileAdsResponseParser\", \"parsedObjectFromResponse:\", 0],\n    [\"IGIntentAwareFeedAdsResponseParser\", \"parsedObjectFromResponse:\", 0],\n  ],\n  hideStoriesAds: [\n    [\"IGStoryAdsResponseParser\", \"parsedObjectFromResponse:\", 0],\n    [\"IGIntentAwareStoryAdsResponseParser\", \"parsedObjectFromResponse:\", 0],\n    [\"IGHighIntentDiscoveryStoryAdsResponseParser\", \"parsedObjectFromResponse:\", 0],\n  ],\n  hideReelsAds: [\n    [\"IGSundialAdsResponseParser\", \"parsedObjectFromResponse:\", 0],\n    [\"IGIntentAwareSundialAdsResponseParser\", \"parsedObjectFromResponse:\", 0],\n  ],\n  hideExploreAds: [\n    [\"IGExploreAdsResponseParser\", \"parsedObjectFromResponse:\", 0],\n    [\"IGSearchFeedAdsResponseParser\", \"parsedObjectFromResponse:\", 0],\n  ],\n\n  // Meta AI.\n  hideMetaAIFeed: [\n    [\"_TtC14IGMetaAIInFeed35IGMetaAIInFeedUnitSectionController\", \"numberOfItems\", 0],\n  ],\n  hideMetaAIReels: [\n    [\"_TtC23IGMetaAIMidcardsInReels37IGMetaAIReelsMidcardSectionController\", \"numberOfItems\", 0],\n  ],\n  hideMetaAIComments: [\n    [\"_TtC34IGCommentThreadAICarouselPillSwift30IGCommentThreadAICarouselSwift\", \"updateWithTitles:\", 0],\n  ],\n  hideMetaAIStories: [\n    [\"_TtC11IGAIRewrite32IGAIRewriteStoryRepliesPresenter\", \"isEnabled\", 0],\n  ],\n  hideMetaAIDM: [\n    [\"_TtC48IGDirectThreadViewMetaAISummaryFeatureController48IGDirectThreadViewMetaAISummaryFeatureController\",\n      \"shouldShowInThreadFloatingButtonForNewMessagesSeparatorViewModel:entryPointIsInboxSummaryShortcut:\", 0],\n    [\"_TtC54IGDirectThreadViewMetaAISummaryModernFeatureController54IGDirectThreadViewMetaAISummaryModernFeatureController\",\n      \"shouldShowInThreadFloatingButtonForNewMessagesSeparatorViewModel:entryPointIsInboxSummaryShortcut:\", 0],\n    [\"+_TtC46IGDirectThreadViewWriteWithAIFeatureController46IGDirectThreadViewWriteWithAIFeatureController\",\n      \"writeWithAIEnabledWithLauncherSet:\", 0],\n    [\"_TtC46IGDirectThreadViewWriteWithAIFeatureController46IGDirectThreadViewWriteWithAIFeatureController\",\n      \"writeWithAIEnabled\", 0],\n    [\"_TtC46IGDirectThreadViewWriteWithAIFeatureController46IGDirectThreadViewWriteWithAIFeatureController\",\n      \"shouldShowWriteWithAIButton\", 0],\n  ],\n\n  // Botones de la barra del chat.\n  hideChatsCallButtons: [\n    [\"IGDirectThreadCallButtonsCoordinator\", \"initWithDelegate:videoCallIcon:audioCallIcon:\", 0],\n    [\"IGDirectThreadCallButtonsCoordinator\", \"initWithDelegate:\", 0],\n  ],\n  hideChatsLabelButton: [\n    [\"IGDirectThreadLabelButtonComponent\", \"makeLabelButtonWithTintColor:\", 0],\n  ],\n  hideChatsFlagButton: [\n    [\"_TtC28IGDirectThreadFlagController28IGDirectThreadFlagController\",\n      \"initWithUserSession:threadId:threadIsFlagged:flagButton:presentingViewController:\", 0],\n  ],\n  hideChatsBlendButton: [\n    [\"IGDirectThreadBlendButtonController\", \"initWithUserSession:threadId:canStartBlend:tintColor:\", 0],\n  ],\n\n  // Llamadas entrantes: el coordinador no llega a preparar la llamada de CallKit.\n  blockIncomingCalls: [\n    [\"IGVideoCallCallKitCoordinator\",\n      \"handleIncomingCallWithJoinInfo:joinContext:threadDataSource:isCurrentUserForegrounded:loggingContext:channel:willAnswerBlock:didEndBlock:\", 0],\n  ],\n\n  // Avisos de captura en chats que desaparecen (texto, foto, video y visualizaciones).\n  hideDisappearingScreenshots: [\n    [\"_TtC46IGDirectThreadViewMessageListFeatureController46IGDirectThreadViewMessageListFeatureController\",\n      \"messageListViewControllerDidTakeScreenshot:isRecording:productType:\", 0],\n    [\"_TtC33IGDirectMessageListViewController33IGDirectMessageListViewController\",\n      \"aggregatedMediaViewerDidStartRecordingScreen:productType:\", 0],\n    [\"_TtC33IGDirectMessageListViewController33IGDirectMessageListViewController\",\n      \"aggregatedMediaViewerDidTakeScreenShot:productType:\", 0],\n    [\"IGDirectMessageListScreenshotAdapter\", \"screenshotObserverDidSeeScreenshotTaken:\", 0],\n    [\"IGDirectMessageListScreenshotAdapter\", \"screenshotObserverDidSeeActiveScreenCapture:event:\", 0],\n  ],\n  // Mensajes visuales (view once): no se avisa la captura.\n  hideVisualMessageScreenshots: [\n    [\"IGDirectVisualMessageViewerEventHandler\",\n      \"visualMessageViewerController:didDetectScreenshotForVisualMessage:atIndex:\", 0],\n  ],\n\n  // Historias y feed.\n  hideStoryComments: [\n    [\"IGStoryFullscreenOverlayView\", \"configureWithComments:media:isSelfStory:showLatestCommentFirst:\", 0],\n    [\"_TtC20IGStoryCommentsSwift26IGStoryCommentsPreviewView\",\n      \"configureWithComments:mediaAccess:shouldShowLatestCommentFirst:isFastForwarding:\", 0],\n    [\"_TtC20IGStoryCommentsSwift26IGStoryCommentsPreviewView\", \"playComments\", 0],\n    [\"_TtC20IGStoryCommentsSwift28IGStoryCommentsFaceswarmView\", \"configureWithComments:media:\", 0],\n    [\"_TtC20IGStoryCommentsSwift28IGStoryCommentsFaceswarmView\", \"playComments\", 0],\n  ],\n  disableStoryAutoAdvance: [\n    [\"_TtC34IGStoryFullscreenSectionController34IGStoryFullscreenSectionController\",\n      \"advanceToNextItemWithNavigationAction:\", 0],\n    [\"_TtC34IGStoryFullscreenSectionController34IGStoryFullscreenSectionController\",\n      \"storyPlayerMediaViewDidPlayToEnd:\", 0],\n  ],\n  hideFeedFullScreenHint: [\n    [\"_TtC25IGModernFeedVideoOverlays34IGVideoPlayerFullScreenHintOverlay\",\n      \"overlayStatusAdapterDidBeginPlayingVideo:withMediaViewReference:\", 0],\n  ],\n\n  // Perfil, cuentas y feed vacio.\n  hideDiscoverPeople: [\n    [\"_TtC30IGProfileSuggestedUserDelegate30IGProfileSuggestedUserDelegate\",\n      \"findUsersViewDataSource:didLoadUserList:andNearbyBusinesses:\", 0],\n    [\"_TtC30IGProfileSuggestedUserDelegate30IGProfileSuggestedUserDelegate\",\n      \"findUsersViewDataSource:didLoadAllUserIDs:\", 0],\n    [\"_TtC30IGProfileSuggestedUserDelegate30IGProfileSuggestedUserDelegate\",\n      \"findUsersViewDataSource:didLoadMoreUsers:allUsers:\", 0],\n  ],\n  bypassMaxAccountsLimit: [\n    [\"IGMultipleAccountHandler\", \"hasMaximumNumberOfAccounts\", 0],\n  ],\n  hideFeedAllPosts: [\n    [\"IGMainFeedNetworkSource\", \"canFetchMoreItems\", 0],\n  ],\n};\n\nconst alwaysTurns = {};\nlet alwaysCount = 0;\nfor (const key in alwaysFeatures) {\n  alwaysTurns[key] = alwaysFeatures[key].map(([clsName, sel, value]) => {\n    alwaysCount++;\n    return safeAlways(clsName, sel, value);\n  });\n}\n\nfunction effective(key) {\n  if (key === \"hideFeedAds\" || key === \"hideStoriesAds\" || key === \"hideReelsAds\" || key === \"hideExploreAds\") {\n    return prefOn(\"hideAds\") || prefOn(key);\n  }\n  return prefOn(key);\n}\n\nlet lastAdsSignature = null;\nfunction apply() {\n  for (const key in alwaysTurns) {\n    const now = effective(key);\n    for (const turn of alwaysTurns[key]) if (turn) turn(now);\n  }\n  const adsSignature = [prefOn(\"hideAds\"), prefOn(\"hideFeedAds\"), prefOn(\"hideStoriesAds\"),\n    prefOn(\"hideReelsAds\"), prefOn(\"hideExploreAds\")].map(v => v ? \"1\" : \"0\").join(\"\");\n  if (adsSignature !== lastAdsSignature) {\n    lastAdsSignature = adsSignature;\n    log(\"anuncios:\", prefOn(\"hideAds\") ? \"todos ocultos (maestro)\" : \"por lugar \" + adsSignature);\n  }\n}\n\n// ---------------------------------------------------------------------------\n// Interruptores con hook() (hilo principal)\n// ---------------------------------------------------------------------------\nlet hookCount = 0;\nfunction addHook(clsName, sel, fn) {\n  hookCount++;\n  hook(clsName, sel, fn);\n}\n\n// --- Anuncios: el demarcador de \"fin del feed\" deja el titulo vacio si hay anuncios ocultos ---\naddHook(\"IGEndOfFeedDemarcatorCellTopOfFeed\", \"configureWithViewConfig:\", (self, orig, config) => {\n  orig(config);\n  if (!(prefOn(\"hideAds\") || prefOn(\"hideFeedAds\"))) return;\n  try {\n    const label = self.valueForKey_(\"titleLabel\");\n    if (label) label.setText_(\"\");\n  } catch (e) {}\n});\n\n// --- Meta AI en Reels: el boton \"Ask Meta AI\" mide 0 y se oculta ---\naddHook(\"_TtC24IGSundialContentDeepDive30IGSundialContentDeepDiveButton\", \"sizeThatFits:\", (self, orig, size) => {\n  if (prefOn(\"hideMetaAIReels\")) return [0, 0];\n  return orig(size);\n});\naddHook(\"_TtC24IGSundialContentDeepDive30IGSundialContentDeepDiveButton\", \"layoutSubviews\", (self, orig) => {\n  orig();\n  if (!prefOn(\"hideMetaAIReels\")) return;\n  try { if (!self.isHidden()) self.setHidden_(true); } catch (e) {}\n});\n\n// --- Meta AI en busqueda ---\naddHook(\"IGSearchBarDonutButton\", \"layoutSubviews\", (self, orig) => {\n  orig();\n  if (!prefOn(\"hideMetaAISearch\")) return;\n  try { if (!self.isHidden()) self.setHidden_(true); } catch (e) {}\n});\naddHook(\"IGDiscoveryListKitGQLDataSource\", \"objectsForListAdapter:\", (self, orig, adapter) => {\n  let arr = orig(adapter);\n  if (prefOn(\"hideMetaAISearch\")) arr = withoutItems(arr, item => classNameOf(item) === \"IGSearchMetaAIHCMModel\");\n  return filterSearchObjects(arr);\n});\n\n// --- Meta AI al crear ---\n// El editor de texto recibe isAIFontsEnabled = NO.\naddHook(\"_TtC30IGStoryPostCaptureTextControls22IGCreationTextToolView\",\n  \"initWithMenuConfiguration:launcherSet:creationEntryPoint:isAIFontsEnabled:genAINuxManager:showFontBadge:\",\n  (self, orig, menuConfiguration, launcherSet, creationEntryPoint, isAIFontsEnabled, genAINuxManager, showFontBadge) => {\n    if (prefOn(\"hideMetaAICreation\")) isAIFontsEnabled = false;\n    return orig(menuConfiguration, launcherSet, creationEntryPoint, isAIFontsEnabled, genAINuxManager, showFontBadge);\n  });\n// El selector de menciones/ubicacion recibe las dos opciones de reescritura IA en NO.\naddHook(\"IGStoryTextMentionLocationPickerView\",\n  \"initWithIsTextRewriteEnabled:isImageRewriteEnabled:isStackedToolSelectorEnabled:isMentionLocationVisible:isEnabledForFeedCaption:isFeedEntryPoint:\",\n  (self, orig, isTextRewriteEnabled, isImageRewriteEnabled, isStackedToolSelectorEnabled, isMentionLocationVisible, isEnabledForFeedCaption, isFeedEntryPoint) => {\n    if (prefOn(\"hideMetaAICreation\")) { isTextRewriteEnabled = false; isImageRewriteEnabled = false; }\n    return orig(isTextRewriteEnabled, isImageRewriteEnabled, isStackedToolSelectorEnabled, isMentionLocationVisible, isEnabledForFeedCaption, isFeedEntryPoint);\n  });\n\n// En la barra de la creacion se quita el boton contextual (accessibilityIdentifier \"contextual-background\").\nfunction isAIContextButton(item) {\n  try {\n    let view = item;\n    if (!responds(item, \"accessibilityIdentifier\")) {\n      view = responds(item, \"button\") ? item.button() : null;\n    }\n    if (!view || !responds(view, \"accessibilityIdentifier\")) return false;\n    const ident = view.accessibilityIdentifier();\n    return ident != null && String(ident) === \"contextual-background\";\n  } catch (e) { return false; }\n}\naddHook(\"_TtC17IGCreationOSSwift19IGCreationHeaderBar\", \"setButtons:maxItems:\", (self, orig, buttons, maxItems) => {\n  if (prefOn(\"hideMetaAICreation\")) buttons = withoutItems(buttons, isAIContextButton);\n  return orig(buttons, maxItems);\n});\n\n// --- Meta AI en mensajes (lista de chats, destinatarios y temas) ---\nfunction isAICreationTheme(item) {\n  try {\n    if (!responds(item, \"themeId\")) return false;\n    const ident = item.themeId();\n    return ident != null && String(ident) === \"direct_ai_theme_creation\";\n  } catch (e) { return false; }\n}\nfunction isMetaAIRecipientItem(item) {\n  try {\n    if (classNameOf(item) !== \"IGDirectRecipientCellViewModel\") return false;\n    if (!responds(item, \"recipient\")) return false;\n    const recipient = item.recipient();\n    return !!(recipient && responds(recipient, \"isMetaAiBot\") && recipient.isMetaAiBot());\n  } catch (e) { return false; }\n}\nfunction isMetaAICommandItem(item) {\n  try {\n    if (classNameOf(item) !== \"IGDirectCommandSystemViewModel\") return false;\n    if (!responds(item, \"row\")) return false;\n    const row = item.row();\n    if (!row) return false;\n    const command = row.valueForKey_(\"_commandResult_command\");\n    if (!command || !responds(command, \"title\")) return false;\n    const title = command.title();\n    return title != null && String(title) === \"Meta AI\";\n  } catch (e) { return false; }\n}\naddHook(\"IGStickerTrayListAdapterDataSource\", \"objectsForListAdapter:\", (self, orig, adapter) => {\n  const arr = orig(adapter);\n  if (!prefOn(\"hideMetaAIDM\")) return arr;\n  return withoutItems(arr, item => classNameOf(item) === \"IGDirectUnifiedComposerAIStickerModel\");\n});\naddHook(\"IGDirectThreadThemePickerViewController\", \"objectsForListAdapter:\", (self, orig, adapter) => {\n  const arr = orig(adapter);\n  if (!prefOn(\"hideMetaAIDM\")) return arr;\n  return withoutItems(arr, isAICreationTheme);\n});\naddHook(\"IGDirectRecipientListViewController\", \"objectsForListAdapter:\", (self, orig, adapter) => {\n  const arr = orig(adapter);\n  if (!prefOn(\"hideMetaAIDM\")) return arr;\n  return withoutItems(arr, isMetaAIRecipientItem);\n});\naddHook(\"IGDirectCommandSystemListViewController\", \"objectsForListAdapter:\", (self, orig, adapter) => {\n  const arr = orig(adapter);\n  if (!prefOn(\"hideMetaAIDM\")) return arr;\n  return withoutItems(arr, isMetaAICommandItem);\n});\naddHook(\"IGDirectUnifiedGalleryViewController\", \"viewDidLoad\", (self, orig) => {\n  orig();\n  if (!prefOn(\"hideMetaAIDM\")) return;\n  try { self.setValue_forKey_(false, \"isImagineEntryPointEnabled\"); } catch (e) {}\n});\naddHook(\"_TtC33IGDirectInboxNavigationHeaderView33IGDirectInboxNavigationHeaderView\", \"layoutSubviews\", (self, orig) => {\n  orig();\n  if (!prefOn(\"hideMetaAIDM\")) return;\n  try {\n    if (responds(self, \"aiChatsEntrypointButton\")) {\n      const button = self.aiChatsEntrypointButton();\n      if (button && responds(button, \"setHidden:\")) button.setHidden_(true);\n    }\n  } catch (e) {}\n  try {\n    const button = self.valueForKey_(\"metaAIInfoButton\");\n    if (button && responds(button, \"setHidden:\")) button.setHidden_(true);\n  } catch (e) {}\n});\n\n// --- Historias ---\n// El contenedor del visor recibe shouldBlockScreenshot = NO.\naddHook(\"IGStoryViewerContainerView\", \"setShouldBlockScreenshot:viewModel:\", (self, orig, shouldBlock, viewModel) => {\n  if (prefOn(\"hideVisualMessageScreenshots\")) shouldBlock = false;\n  orig(shouldBlock, viewModel);\n});\n\n// Videos del feed: el aviso de pantalla completa se oculta al dibujar sus capas.\naddHook(\"_TtC25IGModernFeedVideoOverlays34IGVideoPlayerFullScreenHintOverlay\", \"layoutOverlayViews\", (self, orig) => {\n  orig();\n  if (!prefOn(\"hideFeedFullScreenHint\")) return;\n  try { if (!self.isHidden()) self.setHidden_(true); } catch (e) {}\n});\n\n// --- Videos del feed: sin reproduccion automatica ---\n// Las tres variantes de init de la estrategia reciben shouldDisableAutoplay = YES.\naddHook(\"_TtC14IGFeedPlayback22IGFeedPlaybackStrategy\",\n  \"initWithShouldDisableAutoplay:shouldClearStaleReservation:\",\n  (self, orig, shouldDisableAutoplay, shouldClearStaleReservation) => {\n    if (prefOn(\"disableFeedVideoAutoplay\")) shouldDisableAutoplay = true;\n    return orig(shouldDisableAutoplay, shouldClearStaleReservation);\n  });\naddHook(\"_TtC14IGFeedPlayback22IGFeedPlaybackStrategy\",\n  \"initWithShouldDisableAutoplay:shouldClearStaleReservation:shouldBypassDisabledAutoplayForVoiceover:\",\n  (self, orig, shouldDisableAutoplay, shouldClearStaleReservation, shouldBypassForVoiceover) => {\n    if (prefOn(\"disableFeedVideoAutoplay\")) shouldDisableAutoplay = true;\n    return orig(shouldDisableAutoplay, shouldClearStaleReservation, shouldBypassForVoiceover);\n  });\naddHook(\"_TtC14IGFeedPlayback22IGFeedPlaybackStrategy\",\n  \"initWithShouldDisableAutoplay:shouldClearStaleReservation:shouldBypassDisabledAutoplayForVoiceover:shouldOverrideDefaultThresholds:mobileConfig:\",\n  (self, orig, shouldDisableAutoplay, shouldClearStaleReservation, shouldBypassForVoiceover, shouldOverrideThresholds, mobileConfig) => {\n    if (prefOn(\"disableFeedVideoAutoplay\")) shouldDisableAutoplay = true;\n    return orig(shouldDisableAutoplay, shouldClearStaleReservation, shouldBypassForVoiceover, shouldOverrideThresholds, mobileConfig);\n  });\n// Con la reproduccion automatica apagada, un toque en una celda dentro de un carrusel vuelve a iniciar el video.\naddHook(\"_TtC21IGModernFeedVideoCell21IGModernFeedVideoCell\",\n  \"videoPlayerOverlayControllerDidSingleTap:gestureRecognizer:\",\n  (self, orig, controller, gestureRecognizer) => {\n    orig(controller, gestureRecognizer);\n    if (!prefOn(\"disableFeedVideoAutoplay\")) return;\n    try {\n      const parent = self.superview();\n      if (parent && classNameOf(parent).indexOf(\"Carousel\") !== -1 && responds(self, \"retryStartPlayback\")) self.retryStartPlayback();\n    } catch (e) {}\n  });\n\n// --- Historias: elegir videos como stickers (anade el tipo 2 a preferredMediaTypes) ---\naddHook(\"IGStickerGalleryViewController\",\n  \"initWithUserSession:interfaceConfiguration:preferredMediaTypes:rangeStartDate:rangeEndDate:cameraDestination:\",\n  (self, orig, userSession, interfaceConfiguration, preferredMediaTypes, rangeStartDate, rangeEndDate, cameraDestination) => {\n    if (prefOn(\"storiesPickVideos\")) {\n      try {\n        const types = Array.isArray(preferredMediaTypes) ? preferredMediaTypes.slice() : [];\n        if (types.indexOf(2) === -1) types.push(2);\n        preferredMediaTypes = types;\n      } catch (e) {}\n    }\n    return orig(userSession, interfaceConfiguration, preferredMediaTypes, rangeStartDate, rangeEndDate, cameraDestination);\n  });\n\n// --- Explorar: al entrar se abre la busqueda y se oculta el contenido ---\naddHook(\"IGExploreViewController\", \"viewWillAppear:\", (self, orig, animated) => {\n  orig(animated);\n  if (!prefOn(\"hideExploreContent\")) return;\n  try { if (responds(self, \"showSearchControllerAnimated:\")) self.showSearchControllerAnimated_(false); } catch (e) {}\n});\n\n// --- Mensajes: anillos de historias en avatares ---\naddHook(\"IGDirectAvatarView\", \"layoutSubviews\", (self, orig) => {\n  orig();\n  if (!prefOn(\"hideDMStoryRings\")) return;\n  try {\n    const ring = self.gradientRingView();\n    if (ring && !ring.isHidden()) ring.setHidden_(true);\n  } catch (e) {}\n});\naddHook(\"IGDirectInboxThreadCellViewModel\", \"avatarState\", (self, orig) => {\n  const state = orig();\n  if (!prefOn(\"hideDMStoryRings\") || !state) return state;\n  try { state.setValue_forKey_(null, \"avatar_story\"); } catch (e) {}\n  return state;\n});\n\n// --- Directos: mantener pulsado Me gusta oculta/muestra los comentarios ---\naddHook(\"IGLiveFooterButtonsView\", \"_likeButtonLongPressed:\", (self, orig, sender) => {\n  if (prefOn(\"holdLikeHideLiveComments\")) {\n    try {\n      const delegate = self.valueForKey_(\"delegate\");\n      const container = delegate ? delegate.valueForKey_(\"commentsContainerViewController\") : null;\n      const view = container ? container.view() : null;\n      if (view) {\n        view.setHidden_(!view.isHidden());\n        return;\n      }\n    } catch (e) {}\n  }\n  return orig(sender);\n});\n\n// --- Vista previa de comentarios en el feed ---\naddHook(\"IGBaseMedia\", \"previewComments\", (self, orig) => {\n  if (prefOn(\"hideFeedComments\")) return [];\n  return orig();\n});\n\n// --- Ofertas de Instagram Plus: las celdas de upsell miden alto 0 ---\naddHook(\"+_TtC16IGConsumerSubsUI50IGConsumerSubsStoryMetaOneUpsellCollectionViewCell\",\n  \"preferredSizeForConstrainingSize:\", function (self, orig, size) {\n    if (!prefOn(\"hideIGPlusOffers\")) return orig(size);\n    return [Array.isArray(size) ? (Number(size[0]) || 0) : 0, 0];\n  });\naddHook(\"+_TtC16IGConsumerSubsUI53IGConsumerSubsStoryCustomListUpsellCollectionViewCell\",\n  \"preferredSizeForConstrainingSize:\", function (self, orig, size) {\n    if (!prefOn(\"hideIGPlusOffers\")) return orig(size);\n    return [Array.isArray(size) ? (Number(size[0]) || 0) : 0, 0];\n  });\naddHook(\"_TtC16IGConsumerSubsUI46IGConsumerSubsSilentPostToProfileUpsellRowView\",\n  \"sizeThatFits:\", function (self, orig, size) {\n    if (!prefOn(\"hideIGPlusOffers\")) return orig(size);\n    return [0, 0];\n  });\n\n// --- Filtros de listas (equivalente a RGListsFilter de Regram) ---\n// El feed, Reels y Explorar entregan sus objetos a traves de objectsForListAdapter:.\n// Aqui se quitan los anuncios (IGAdItem, wrappers, isSponsored, productType \"ad\") y,\n// segun los interruptores, posts sugeridos, usuarios sugeridos, posts de Threads y Reels en Explorar.\nfunction feedDataSourceHook(clazz, isMainFeed) {\n  addHook(clazz, \"objectsForListAdapter:\", (self, orig, adapter) => {\n    const arr = orig(adapter);\n    return filterFeedObjects(arr, isMainFeed);\n  });\n}\nfeedDataSourceHook(\"IGMainFeedListAdapterDataSource\", true);\nfeedDataSourceHook(\"_TtC22IGMainFeedSwiftHelpers37IGMainFeedListAdapterDataSource_swift\", true);\nfeedDataSourceHook(\"_TtC30IGContextualFeedViewController30IGContextualFeedViewController\", false);\nfeedDataSourceHook(\"_TtC18IGPostChainingFeed28IGChainingFeedViewController\", false);\nfeedDataSourceHook(\"IGTempHCImmersiveFeedListAdapterDataSource\", false);\naddHook(\"_TtC23IGSundialFeedDataSource23IGSundialFeedDataSource\", \"objectsForListAdapter:\", (self, orig, adapter) => {\n  const arr = orig(adapter);\n  return filterReelsObjects(arr);\n});\naddHook(\"_TtC28IGExploreViewControllerSwift26IGExploreListKitDataSource\", \"objectsForListAdapter:\", (self, orig, adapter) => {\n  const arr = orig(adapter);\n  return filterExploreObjects(arr);\n});\naddHook(\"_TtC15IGGenericSearch25IGSearchListKitDataSource\", \"objectsForListAdapter:\", (self, orig, adapter) => {\n  const arr = orig(adapter);\n  return filterSearchObjects(arr);\n});\naddHook(\"_TtC17IGSearchTypeahead34IGSearchNewTypeaheadViewController\", \"objectsForListAdapter:\", (self, orig, adapter) => {\n  const arr = orig(adapter);\n  return filterSearchObjects(arr);\n});\n\n// --- Historias: bloquear la insercion de anuncios y la carga de anuncios tras el wrap-around ---\naddHook(\"IGStoryAdInsertionDataSource\", \"_insertAdOrNetegoReelAndPerformUpdate:multiAdsModel:insertionIndex:storyModel:\",\n  (self, orig, adOrNetegoReel, multiAdsModel, insertionIndex, storyModel) => {\n    if (adsHiddenFor(\"hideStoriesAds\")) { noteFilter(\"historias-insercion\", 1); return; }\n    return orig(adOrNetegoReel, multiAdsModel, insertionIndex, storyModel);\n  });\naddHook(\"IGStoryViewerContext\", \"fetchStoryAdsAfterWrapAroundWithRequestParams:\",\n  (self, orig, params) => {\n    if (adsHiddenFor(\"hideStoriesAds\")) { noteFilter(\"historias-wrap\", 1); return; }\n    return orig(params);\n  });\naddHook(\"IGStoryViewerViewController\", \"setModelItems:\", (self, orig, items) => {\n  return orig(filterStoryItems(items));\n});\naddHook(\"IGStoryViewerViewController\", \"setModelItems:maxCount:\", (self, orig, items, maxCount) => {\n  return orig(filterStoryItems(items), maxCount);\n});\n\nfunction onPrefsChanged() {\n  apply();\n  const active = [];\n  for (const key in alwaysFeatures) if (effective(key)) active.push(key);\n  for (const key of [\"hideMetaAICreation\", \"hideMetaAISearch\", \"hideMetaAIDM\", \"hideDMStoryRings\",\n    \"holdLikeHideLiveComments\", \"hideStoryComments\", \"hideFeedComments\", \"disableStoryAutoAdvance\",\n    \"hideFeedFullScreenHint\", \"disableFeedVideoAutoplay\", \"storiesPickVideos\", \"hideExploreContent\",\n    \"hideIGPlusOffers\", \"hideSuggestedPosts\", \"hideSuggestedReels\", \"hideSuggestedUsers\",\n    \"hideThreadsPosts\", \"hideExploreReels\"]) {\n    if (prefOn(key)) active.push(key);\n  }\n  log(\"ajustes activos:\", active.length ? active.join(\", \") : \"ninguno\");\n}\n\napply();\nonPrefs(onPrefsChanged);\n\nlog(\"Instagram++ Lite listo:\", Object.keys(alwaysFeatures).length, \"grupos always(),\",\n  alwaysCount, \"objetivos;\", hookCount, \"hooks en hilo principal.\");\n"
+}

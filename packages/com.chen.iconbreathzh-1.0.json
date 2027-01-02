@@ -1,0 +1,33 @@
+{
+ "id": "com.chen.iconbreathzh",
+ "name": "图标呼吸 IconBreath 汉化版",
+ "version": "1.0",
+ "author": "Eilan / miyou（汉化：Chen）",
+ "description": "主屏幕图标像波浪一样轻轻呼吸缩放，关掉开关恢复原样。 ⚠️注意：持续动画可能增加耗电，深度调到 0 等于无效果。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "key": "depth",
+   "title": "呼吸深度 (%)",
+   "kind": "slider",
+   "default": 20,
+   "min": 0,
+   "max": 50,
+   "step": 5
+  },
+  {
+   "key": "speed",
+   "title": "呼吸速度",
+   "kind": "slider",
+   "default": 4,
+   "min": 1,
+   "max": 10,
+   "step": 1
+  },
+  {
+   "kind": "note",
+   "title": "深度调到 0 就等于没效果；想改波浪间距，改 tweak.js 里的 0.55。"
+  }
+ ],
+ "script": "// 图标呼吸 - 主屏幕图标按顺序轻轻变淡再恢复，像一道慢慢走的波浪。\n// 只改图标的透明度，关掉开关立刻全部恢复；jinsb 退出时也会由 SpringBoard 自己恢复。\nlet phase = 0;\nlet stopTimer = null;\n\nfunction restore() {\n  for (const icon of views(\"SBIconView\")) icon.setAlpha_(1);\n}\n\nfunction tick() {\n  const depth = Math.max(0, Math.min(50, Number(pref(\"depth\")) || 0)) / 100;\n  const speed = Math.max(1, Math.min(10, Number(pref(\"speed\")) || 4));\n  phase += speed * 0.08;\n  const icons = views(\"SBIconView\");\n  for (let i = 0; i < icons.length; i++) {\n    const icon = icons[i];\n    whenGone(icon, \"setAlpha:\", 1);\n    const wave = 0.5 + 0.5 * Math.sin(phase + i * 0.55);\n    icon.setAlpha_(1 - depth * wave);\n  }\n}\n\nfunction start() {\n  if (stopTimer) return;\n  tick();\n  stopTimer = every(0.4, tick);\n}\n\nfunction stop() {\n  if (stopTimer) { stopTimer(); stopTimer = null; }\n  restore();\n}\n\nstart();\nonSwitch(on => { if (on) start(); else stop(); });\nlog(\"图标呼吸已启动\");\n"
+}

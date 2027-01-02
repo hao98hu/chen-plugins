@@ -1,0 +1,21 @@
+{
+ "id": "com.chen.badgeopacityzh",
+ "name": "角标透明度 Badge Opacity 汉化版",
+ "version": "2.0.0",
+ "author": "Myofa · 007over汉化（Chen整理）",
+ "description": "调节通知角标不透明度，关闭时恢复原始透明度。 ⚠️Duo/bar 标记：原包 only:bar 同类「角标」勿与角标透明类同时启用。基于原版 2.0.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "only": "bar",
+ "prefs": [
+  {
+   "key": "opacity",
+   "title": "角标不透明度 (%)",
+   "kind": "slider",
+   "default": 70,
+   "min": 0,
+   "max": 100,
+   "step": 5
+  }
+ ],
+ "script": "// Badge Opacity 2.0 — setter-based so new badges and future alpha changes are covered.\nlet enabled = true;\nlet internalWrite = false;\nconst originals = new WeakMap();\n\nfunction factor() {\n  const n = Number(pref(\"opacity\"));\n  return (Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 100) / 100;\n}\n\nfunction refresh() {\n  for (const badge of views(\"SBIconBadgeView\")) {\n    let base = originals.get(badge);\n    if (base === undefined) {\n      base = Number(badge.alpha());\n      if (!Number.isFinite(base)) base = 1;\n      originals.set(badge, base);\n    }\n    internalWrite = true;\n    badge.setAlpha_(enabled ? base * factor() : base);\n    internalWrite = false;\n  }\n}\n\nhook(\"SBIconBadgeView\", \"setAlpha:\", (self, orig, alpha) => {\n  const raw = Number(alpha);\n  if (!internalWrite && Number.isFinite(raw)) originals.set(self, raw);\n  if (internalWrite || !enabled || !Number.isFinite(raw)) return orig(alpha);\n  return orig(raw * factor());\n});\n\nrefresh();\nonPrefs(refresh);\nonSwitch(state => { enabled = state; refresh(); });\n"
+}

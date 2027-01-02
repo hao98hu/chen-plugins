@@ -1,0 +1,27 @@
+{
+ "id": "com.chen.precisetogglezh",
+ "name": "精确位置开关 PreciseToggle 汉化版",
+ "version": "1.0",
+ "author": "Muse（汉化：Chen）",
+ "description": "在设置里拨动开关切换目标 App 的精确位置，调用系统私有接口，结果写日志。 ⚠️实验性。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "系统工具",
+ "prefs": [
+  {
+   "key": "bundle",
+   "title": "目标 App 包名",
+   "kind": "text",
+   "default": "app.paralino.ios.test"
+  },
+  {
+   "key": "precise",
+   "title": "精确位置",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "拨动开关后看日志 [PreciseToggle] 的读回结果。"
+  }
+ ],
+ "script": "// PreciseToggle - experimental per-app Precise Location switch via private API.\nfunction tlog() { log(\"[PreciseToggle]\", ...arguments); }\nfunction readState(bundle) {\n  const CLM = cls(\"CLLocationManager\");\n  const m = CLM.alloc().call(\"initWithEffectiveBundleIdentifier:\", bundle);\n  return { auth: m.authorizationStatus(), acc: m.accuracyAuthorization() };\n}\nlet lastPrecise = null;\nfunction apply() {\n  const bundle = String(pref(\"bundle\") || \"app.paralino.ios.test\");\n  const precise = !!pref(\"precise\");\n  if (lastPrecise === precise) { tlog(\"state\", bundle, JSON.stringify(readState(bundle))); return; }\n  lastPrecise = precise;\n  const before = readState(bundle);\n  tlog(\"before\", bundle, JSON.stringify(before), \"want precise =\", precise);\n  const CLM = cls(\"CLLocationManager\");\n  try {\n    CLM.call(\"setAuthorizationStatusByType:withCorrectiveCompensation:forBundleIdentifier:\",\n             before.auth, precise ? 1 : 2, bundle);\n    tlog(\"setter called type =\", before.auth, \"compensation =\", precise ? 1 : 2);\n  } catch (e) { tlog(\"setter ERROR\", String(e)); }\n  after(1, () => tlog(\"after 1s\", JSON.stringify(readState(bundle))));\n  after(3, () => tlog(\"after 3s\", JSON.stringify(readState(bundle))));\n}\ntlog(\"loaded\");\napply();\nonPrefs(() => apply());\nonSwitch(on => { if (on) { lastPrecise = null; apply(); } });\n"
+}

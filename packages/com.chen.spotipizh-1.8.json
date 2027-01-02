@@ -1,0 +1,101 @@
+{
+ "id": "com.chen.spotipizh",
+ "name": "Spotify 增强 Spotipi 汉化版",
+ "version": "1.8",
+ "author": "eskaseptian · 007over汉化（Chen整理）",
+ "description": "跳过播客赞助等片段（SponsorBlock，类别可勾选）、拦截遥测追踪（Google Analytics、Firebase 等）与评分弹窗。基于 EeveeSpotifyReincarnated（GPL-3.0）。 ⚠️注意：查询跳过片段时仅向 sponsor.ajay.app 发送剧集哈希前 5 位，不发送剧集本身。基于原版 1.8 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.spotify.client",
+ "prefs": [
+  {
+   "key": "skip",
+   "title": "跳过播客片段（SponsorBlock）",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "sponsor",
+   "title": "赞助广告",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "selfpromo",
+   "title": "自我推广",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "interaction",
+   "title": "求关注/求评分提醒",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "intro",
+   "title": "片头",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "outro",
+   "title": "片尾鸣谢",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "preview",
+   "title": "预告与回顾",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hook",
+   "title": "开场寒暄",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "filler",
+   "title": "题外话与玩笑",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "respect",
+   "title": "手动跳到的片段照常播放",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "test",
+   "title": "测试跳过：每集播客 0:10 到 0:30",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "n1",
+   "title": "片段数据来自 sponsor.ajay.app，对方只收到哈希的前几个字符，不收到剧集本身。",
+   "kind": "note"
+  },
+  {
+   "key": "telemetry",
+   "title": "拦截遥测追踪",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "greeting",
+   "title": "打开 Spotify 时显示提示",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "norating",
+   "title": "不要评分弹窗",
+   "kind": "switch",
+   "default": true
+  }
+ ],
+ "script": "// Spotipi - runs in the Spotify app (\"app\" in package.json).\n// The places it hooks and the rules for skipping are those of EeveeSpotifyReincarnated\n// (https://github.com/SideloadLabs/EeveeSpotifyReincarnated, GPL-3.0): SponsorBlock, TelemetryBlock, RatingPromptBlock.\n\n// Methods that only have to do nothing: always() works on every thread.\nconst groups = {\n  telemetry: [\n    [\"+FIRAnalytics\", \"logEventWithName:parameters:\", 0],\n    [\"+FIRAnalytics\", \"setUserPropertyString:forName:\", 0],\n    [\"+FIRAnalytics\", \"setUserID:\", 0],\n    [\"+SCORAnalytics\", \"start\", 0],\n    [\"+SCORAnalytics\", \"notifyViewEventWithLabels:\", 0],\n    [\"+SCORAnalytics\", \"notifyHiddenEventWithLabels:\", 0]],\n  norating: [\n    [\"+SKStoreReviewController\", \"requestReview\", 0],\n    [\"+SKStoreReviewController\", \"requestReviewInScene:\", 0]],\n};\nconst switches = {};\nfor (const key in groups) switches[key] = groups[key].map(([c, sel, value]) => always(c, sel, value));\nfunction apply() { for (const key in switches) for (const turn of switches[key]) turn(!!pref(key)); }\napply();\nonPrefs(apply);\n\n// Telemetry by address: host, and a part of the path where the host does other things too. Spotify's own events are left\n// alone, the Recents list is made from them. A hook is only called for the main thread: requests of other threads pass.\nconst rules = [[\"app-measurement.com\"], [\"firebaselogging-pa.googleapis.com\"], [\"crashlytics.com\"], [\"facebook.com\", \"/activities\"],\n  [\"ep1.facebook.com\"], [\"ep2.facebook.com\"], [\"branch.io\", \"/v1/event\"], [\"scorecardresearch.com\"], [\"segment.io\"], [\"zqtk.net\"],\n  [\"google-analytics.com\"], [\"googleadservices.com\"], [\"doubleclick.net\"]];\nconst text = value => value ? String(value) : \"\";\nhook(\"NSURLSessionTask\", \"resume\", (self, orig) => {\n  try {\n    const request = pref(\"telemetry\") && self.currentRequest(), url = request && request.URL(), host = url ? text(url.host()).toLowerCase() : \"\";\n    if (host && rules.some(([h, part]) => (host === h || host.endsWith(\".\" + h)) && (!part || text(url.path()).includes(part)))) { log(\"blocked \" + host); self.cancel(); return; }\n  } catch (e) { log(\"request not read: \" + e); }\n  orig();\n});\n\n// ---- the message at the start ----\n// Once per injection, as soon as Spotify is on the screen. The button needs no code: blocks cannot be passed.\nfunction greet(tries) {\n  try {\n    if (!pref(\"greeting\")) return;\n    const app = cls(\"UIApplication\").sharedApplication(), window = app.applicationState() === 0 ? app.keyWindow() : null;\n    let top = window && window.rootViewController();\n    for (let next = top; next; next = next.presentedViewController()) top = next;\n    if (top && !top.isBeingPresented() && !top.isBeingDismissed()) {\n      const alert = cls(\"UIAlertController\").alertControllerWithTitle_message_preferredStyle_(\"Spotipi\", \"作者 eskaseptian\", 1);\n      alert.addAction_(cls(\"UIAlertAction\").actionWithTitle_style_handler_(\"OK\", 0, null));\n      top.presentViewController_animated_completion_(alert, true, null);\n      log(\"message shown\");\n      return;\n    }\n  } catch (e) { log(\"message not shown: \" + e); return; }\n  if (tries > 1) after(1, () => greet(tries - 1));\n}\nafter(1, () => greet(60));\n\n// ---- SponsorBlock ----\n// SHA-256 of an ASCII text, as hex: the server is asked for all episodes whose hash begins alike.\nfunction sha256(text) {\n  const primes = [];\n  for (let n = 2; primes.length < 64; n++) if (primes.every(p => n % p)) primes.push(n);\n  const frac = x => ((x - Math.floor(x)) * 4294967296) | 0, rot = (x, n) => (x >>> n) | (x << (32 - n));\n  const K = primes.map(p => frac(Math.cbrt(p))), H = primes.slice(0, 8).map(p => frac(Math.sqrt(p)));\n  const size = ((text.length + 8) >> 6) * 16 + 16, words = new Array(size).fill(0);\n  for (let i = 0; i <= text.length; i++) words[i >> 2] |= (i < text.length ? text.charCodeAt(i) : 0x80) << (24 - (i % 4) * 8);\n  words[size - 1] = text.length * 8;\n  for (let at = 0; at < size; at += 16) {\n    const w = words.slice(at, at + 16);\n    let [a, b, c, d, e, f, g, h] = H;\n    for (let i = 0; i < 64; i++) {\n      if (i > 15) {\n        const x = w[i - 15], y = w[i - 2];\n        w[i] = (w[i - 16] + (rot(x, 7) ^ rot(x, 18) ^ (x >>> 3)) + w[i - 7] + (rot(y, 17) ^ rot(y, 19) ^ (y >>> 10))) | 0;\n      }\n      const t = (h + (rot(e, 6) ^ rot(e, 11) ^ rot(e, 25)) + ((e & f) ^ (~e & g)) + K[i] + w[i]) | 0;\n      const u = ((rot(a, 2) ^ rot(a, 13) ^ rot(a, 22)) + ((a & b) ^ (a & c) ^ (b & c))) | 0;\n      h = g; g = f; f = e; e = (d + t) | 0; d = c; c = b; b = a; a = (t + u) | 0;\n    }\n    [a, b, c, d, e, f, g, h].forEach((v, i) => { H[i] = (H[i] + v) | 0; });\n  }\n  return H.map(v => (v >>> 0).toString(16).padStart(8, \"0\")).join(\"\");\n}\n\n// The app downloads on a queue of its own, and the answer is picked up when it is there: blocks cannot be passed.\nlet queue = null;\nfunction download(address) {\n  if (!queue) queue = cls(\"NSOperationQueue\").alloc().init();\n  const work = cls(\"NSInvocationOperation\").alloc().initWithTarget_selector_object_(cls(\"NSData\"), \"dataWithContentsOfURL:\", cls(\"NSURL\").URLWithString_(address));\n  queue.addOperation_(work);\n  return work;\n}\n\nconst kinds = [\"sponsor\", \"selfpromo\", \"interaction\", \"intro\", \"outro\", \"preview\", \"hook\", \"filler\"];\nconst wanted = () => pref(\"skip\") ? kinds.filter(k => pref(k)).concat(pref(\"test\") ? [\"test\"] : []) : [];\nconst trial = { category: \"test\", segment: [10, 30] };      // \"Test skip\": a part that every episode has\nlet player = null, episode = \"\", asked = \"\", work = null, parts = [], left = new Set(), last = null, skippedAt = 0;\n\nfunction episodeOf(track) {\n  const uri = track ? text(track.URI()) : \"\";\n  if (uri.startsWith(\"spotify:episode:\")) return uri.slice(16);\n  return uri.includes(\"/episode/\") ? uri.split(\"/episode/\")[1].split(\"?\")[0] : \"\";\n}\n// Never NSString.alloc() here: jinsb looks at what alloc() gives before it is a text, and is ended by that.\nconst SIX = new Uint8Array(128);\n[...\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\"].forEach((c, i) => { SIX[c.charCodeAt(0)] = i; });\nfunction textOf(data) {        // one character for one byte: what is read of the answer is ASCII\n  const b = String(data.base64EncodedStringWithOptions_(0)), size = b.length / 4 * 3 - (b.endsWith(\"==\") ? 2 : b.endsWith(\"=\") ? 1 : 0);\n  const bytes = new Uint8Array(b.length / 4 * 3), parts = [];\n  for (let i = 0, o = 0; i < b.length; i += 4) {\n    const v = SIX[b.charCodeAt(i)] << 18 | SIX[b.charCodeAt(i + 1)] << 12 | SIX[b.charCodeAt(i + 2)] << 6 | SIX[b.charCodeAt(i + 3)];\n    bytes[o++] = v >> 16; bytes[o++] = v >> 8; bytes[o++] = v;\n  }\n  for (let i = 0; i < size; i += 4096) parts.push(String.fromCharCode.apply(null, bytes.subarray(i, Math.min(size, i + 4096))));\n  return parts.join(\"\");\n}\nfunction received(now) {\n  const data = work.result();             // nothing: no parts for this episode, or no network\n  work = null;\n  const answer = data ? JSON.parse(textOf(data)) : [];\n  const mine = answer.find(v => v.videoID === episode);\n  parts = mine ? mine.segments.filter(p => p.actionType === \"skip\" && p.segment[1] - p.segment[0] >= 1).sort((a, b) => a.segment[0] - b.segment[0]) : [];\n  log(parts.length + \" parts for \" + episode);\n  if (pref(\"respect\")) leave(now);\n}\nfunction leave(now) { for (const p of parts.concat(trial)) if (now >= p.segment[0] && now < p.segment[1]) left.add(p); }\nfunction seek(seconds) {\n  const sel = [\"seekTo:\", \"seekToPosition:\", \"seekToMs:\"].find(s => player.respondsToSelector_(s));\n  if (!sel) { log(player.class() + \" cannot seek\"); return; }\n  player.call(sel, sel === \"seekToMs:\" ? seconds * 1000 : seconds);\n}\nfunction look() {\n  const list = player ? wanted() : [], state = list.length ? player.state() : null, id = state ? episodeOf(state.track()) : \"\";\n  if (id !== episode) { episode = id; asked = \"\"; work = null; parts = []; left = new Set(); last = null; }\n  if (!id) return;\n  if (asked !== list.join()) {\n    asked = list.join(); parts = [];\n    work = download(\"https://sponsor.ajay.app/api/skipSegments/\" + sha256(id).slice(0, 5) + \"?service=Spotify&categories=\" + encodeURIComponent(JSON.stringify(list.filter(k => k !== \"test\"))));\n  }\n  let now = state.position();             // counted on by Spotify since its last report\n  if (now > 100000 || state.duration() > 100000) now /= 1000;\n  if (work && work.isFinished()) received(now);\n  const time = Date.now(), speed = state.isPaused() ? 0 : state.playbackSpeed() || 1;\n  if (last && Math.abs(now - last.now - (time - last.time) / 1000 * last.speed) > 2 && time - skippedAt > 2500) {\n    left.clear();                         // the user went somewhere else\n    if (pref(\"respect\")) leave(now);\n  }\n  last = { now, time, speed };\n  if (!speed || time - skippedAt < 1200) return;\n  const p = parts.concat(trial).find(x => list.includes(x.category) && !left.has(x) && now >= x.segment[0] && now < x.segment[1] - 0.25);\n  if (!p) return;\n  skippedAt = time;\n  seek(p.segment[1] + 0.05);\n  last.now = p.segment[1] + 0.05;\n  log(\"skipped \" + p.category + \", \" + Math.round(p.segment[1] - now) + \" s\");\n}\n\n// The player: Spotify hands it out through its player service, and it is told about every change of its state.\nfunction meet(found) {\n  if (!found || found === player) return;\n  if (!found.respondsToSelector_(\"state\")) { if (!player) log(found.class() + \" has no state\"); return; }\n  if (!player) log(\"player found: \" + found.class());\n  player = found;\n}\nfor (const service of [\"SPTPlayerServiceImplementation\", \"_TtC17Player_CommonImpl30SPTPlayerServiceImplementation\"])\n  if (cls(service)) { hook(service, \"provideStateObservable\", (self, orig) => { const found = orig(); meet(found); return found; }); break; }\nhook(\"SPTEsperantoPlayer\", \"addPlayerObserver:\", (self, orig, observer) => { orig(observer); meet(self); });\n// The player of the Now Playing bar and screen is told about every change with the player itself.\nhook(\"_TtC23NowPlaying_PlatformImpl28StatefulPlayerImplementation\", \"player:stateDidChange:\", (self, orig, from, state) => { orig(from, state); meet(from); });\nhook(\"SPTEsperantoPlayer\", \"globalPlayerSubscription:gotStateUpdate:\", (self, orig, subscription, state) => { orig(subscription, state); meet(self); });\n\nlet failed = \"\";\nevery(0.5, () => { try { look(); } catch (e) { if (failed !== String(e)) { failed = String(e); log(\"player not read: \" + e); } } });\n"
+}

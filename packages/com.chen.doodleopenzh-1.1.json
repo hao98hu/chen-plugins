@@ -1,0 +1,63 @@
+{
+ "id": "com.chen.doodleopenzh",
+ "name": "双指画形开应用 DoodleOpen 汉化版",
+ "version": "1.1",
+ "author": "Custom (emiralpturkyilmaz-dot) · 007over汉化（Chen整理）",
+ "description": "在主屏幕双指画形状打开应用：圆、V、倒 V、Z、L、S 各绑定一个应用（填包名）；不碰密码界面。 ⚠️实验性 同类「画形手势」勿与 Glyph 等同类手势同时启用。基于原版 1.1 汉化，功能不变（未装机验证）。",
+ "section": "效率与手势",
+ "prefs": [
+  {
+   "key": "circle",
+   "title": "圆形",
+   "kind": "text",
+   "default": "com.apple.camera"
+  },
+  {
+   "key": "vee",
+   "title": "V 形",
+   "kind": "text",
+   "default": "com.apple.Preferences"
+  },
+  {
+   "key": "roof",
+   "title": "倒 V 形",
+   "kind": "text",
+   "default": "com.apple.Music"
+  },
+  {
+   "key": "zed",
+   "title": "Z 形",
+   "kind": "text",
+   "default": "com.apple.mobilesafari"
+  },
+  {
+   "key": "ell",
+   "title": "L 形",
+   "kind": "text",
+   "default": "com.apple.mobileslideshow"
+  },
+  {
+   "key": "ess",
+   "title": "S 形",
+   "kind": "text",
+   "default": "com.apple.MobileSMS"
+  },
+  {
+   "key": "colour",
+   "title": "线条颜色",
+   "kind": "choice",
+   "default": "白色",
+   "options": [
+    "白色",
+    "蓝色",
+    "粉色",
+    "绿色"
+   ]
+  },
+  {
+   "kind": "note",
+   "title": "在框里填写应用的包名（Bundle ID）。留空的形状不打开任何应用。"
+  }
+ ],
+ "script": "/* 007over汉化：旧版选项值兼容（双值） */\ntry { var __zhPref = pref, __zhMap = {\"colour\": {\"Beyaz\": \"白色\", \"Mavi\": \"蓝色\", \"Pembe\": \"粉色\", \"Yeşil\": \"绿色\"}}; pref = function (k) { var v = __zhPref(k), m = __zhMap[k]; return m && Object.prototype.hasOwnProperty.call(m, v) ? m[v] : v; }; } catch (e) {}\nlet active = true, home = null, pan = null, target = null, points = [], ink = null, limits = [];\nconst safely = (what, fn) => { try { return fn(); } catch (e) { log(what + \": \" + e); } };\nconst can = (o, s) => !!o && !!o.respondsToSelector_(s), N = 32;\nconst SHAPES = { vee: [[0, 0], [0.5, 1], [1, 0]], roof: [[0, 1], [0.5, 0], [1, 1]], zed: [[0, 0], [1, 0], [0, 1], [1, 1]], ell: [[0, 0], [0, 1], [1, 1]], circle: [], ess: [] };\nfor (let i = 0; i <= 40; i++) { const a = i / 40 * 2 * Math.PI; SHAPES.circle.push([0.5 + 0.5 * Math.sin(a), 0.5 - 0.5 * Math.cos(a)]); }\nfor (let i = 0; i <= 20; i++) { const a = -0.3 - i / 20 * 4.4; SHAPES.ess.push([0.5 + 0.5 * Math.cos(a), 0.25 + 0.25 * Math.sin(a)]); }\nfor (let i = 0; i <= 20; i++) { const a = -1.57 + i / 20 * 4.4; SHAPES.ess.push([0.5 + 0.5 * Math.cos(a), 0.75 + 0.25 * Math.sin(a)]); }\nconst gap = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);\nfunction even(list) {\nconst long = list.slice(1).reduce((s, p, i) => s + gap(p, list[i]), 0), step = long / (N - 1), out = [list[0]]; let left = step;\nfor (let i = 1; i < list.length; i++) { let a = list[i - 1], d = gap(a, list[i]); while (d >= left && d > 0 && out.length < N) { const t = left / d; a = [a[0] + (list[i][0] - a[0]) * t, a[1] + (list[i][1] - a[1]) * t]; out.push(a); d -= left; left = step; } left -= d; }\nwhile (out.length < N) out.push(list[list.length - 1]); return out;\n}\nfunction unit(list) {\nconst xs = list.map(p => p[0]), ys = list.map(p => p[1]), x = Math.min(...xs), y = Math.min(...ys), w = Math.max(...xs) - x || 1, h = Math.max(...ys) - y || 1;\nreturn even(list.map(p => [(p[0] - x) / w, (p[1] - y) / h]));\n}\nconst models = Object.keys(SHAPES).map(name => [name, unit(SHAPES[name])]);\nconst apart = (a, b) => a.reduce((s, p, i) => s + gap(p, b[i]), 0) / N;\nfunction guess(list) {\nconst mine = unit(list), back = mine.slice().reverse(); let best = null, low = 9;\nfor (const [name, model] of models) {\nlet d = Math.min(apart(mine, model), apart(back, model));\nif (name === \"circle\" && gap(mine[0], mine[N - 1]) < 0.45) for (let k = 0; k < N; k += 2) { const turned = mine.slice(k).concat(mine.slice(0, k)); d = Math.min(d, apart(turned, model), apart(turned.slice().reverse(), model)); }\nif (d < low) { low = d; best = name; }\n}\nreturn low < 0.2 ? best : null;\n}\nfunction clearInk() { if (ink) { ink.removeFromSuperlayer(); ink = null; } }\nfunction draw() {\nconst path = cls(\"UIBezierPath\").bezierPath(); path.moveToPoint_(points[0]); for (const p of points.slice(1)) path.addLineToPoint_(p);\nif (!ink) {\nconst C = cls(\"UIColor\"), c = { \"蓝色\": C.systemBlueColor(), \"粉色\": C.systemPinkColor(), \"绿色\": C.systemGreenColor() }[pref(\"colour\")] || C.whiteColor();\nink = cls(\"CAShapeLayer\").layer(); ink.setFillColor_(C.clearColor().CGColor()); ink.setStrokeColor_(c.CGColor()); ink.setLineWidth_(7); ink.setLineCap_(\"round\"); ink.setLineJoin_(\"round\"); home.layer().addSublayer_(ink);\n}\nink.setPath_(path.CGPath());\n}\nfunction open(name) {\nconst id = name ? String(pref(name) || \"\").trim() : \"\"; log(\"形状 \" + name + (id ? \" -> \" + id : \"\")); if (!id) return;\nconst app = cls(\"UIApplication\").sharedApplication(); if (can(app, \"launchApplicationWithIdentifier:suspended:\")) app.call(\"launchApplicationWithIdentifier:suspended:\", id, false); else log(\"open: not available\");\n}\nfunction touched(g) {\nconst state = Number(g.state()); if (!active || !home) return clearInk();\nif (state === 1) { points = []; clearInk(); }\nif (state === 1 || state === 2) { const p = g.locationInView_(home); if (!Number.isFinite(p[0]) || g.numberOfTouches && Number(g.numberOfTouches()) < 2) return; if (!points.length || gap(p, points[points.length - 1]) > 4) { points.push([p[0], p[1]]); if (points.length > 1 && points.length < 300) draw(); } return; }\nif (state > 2) { const done = points; points = []; after(0.25, clearInk); if (state === 3 && done.length > 5 && done.slice(1).reduce((s, p, i) => s + gap(p, done[i]), 0) > 150) open(guess(done)); }\n}\nconst Target = typeof newClass === \"function\" ? safely(\"touch\", () => newClass(\"CustomDoodleOpenTarget\", \"UIView\", { \"doodled:\": [\"v@:@\", (self, orig, g) => safely(\"draw\", () => touched(g))] })) : null;\nfunction release() { for (const [g, n] of limits) safely(\"limit\", () => g.setMaximumNumberOfTouches_(n)); limits = []; }\nfunction single() {\nrelease(); if (!active) return;\nconst look = (v, d) => { if (can(v, \"panGestureRecognizer\")) { const g = v.panGestureRecognizer(); if (g) { limits.push([g, g.maximumNumberOfTouches()]); g.setMaximumNumberOfTouches_(1); } } else if (d > 0) v.subviews().slice(0, 30).forEach(s => look(s, d - 1)); }; look(home, 3);\n}\nfunction attach() {\nconst root = views(\"SBRootFolderView\")[0]; if (!root || !Target || home && home.isEqual_(root)) return;\nif (pan && home) home.removeGestureRecognizer_(pan); if (!target) target = Target.alloc().initWithFrame_([0, 0, 1, 1]);\npan = cls(\"UIPanGestureRecognizer\").alloc().initWithTarget_action_(target, \"doodled:\"); pan.setMinimumNumberOfTouches_(2); pan.setMaximumNumberOfTouches_(2); pan.setEnabled_(active); home = root; root.addGestureRecognizer_(pan); single();\n}\nsafely(\"start\", attach); log(\"DoodleOpen 1.1: \" + !!pan + \", 滚动 \" + limits.length); every(5, () => safely(\"attach\", attach));\nonSwitch(s => { active = s; safely(\"switch\", () => { if (pan) pan.setEnabled_(s); clearInk(); if (home) single(); }); });"
+}

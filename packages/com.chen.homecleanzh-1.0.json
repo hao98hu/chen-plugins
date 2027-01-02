@@ -1,0 +1,33 @@
+{
+ "id": "com.chen.homecleanzh",
+ "name": "主屏幕极简清理 HomeClean 汉化版",
+ "version": "1.0",
+ "author": "Custom (emiralpturkyilmaz-dot) · 007over汉化（Chen整理）",
+ "description": "极简化主屏幕：隐藏图标名称、搜索胶囊、底部小白条，各有独立开关。 ⚠️实验性 同类「主屏幕极简/隐藏元素」勿与 LabelFade 等同类插件同时启用。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "key": "labels",
+   "title": "隐藏图标名称",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "search",
+   "title": "隐藏搜索胶囊",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "bar",
+   "title": "隐藏底部小白条",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "隐藏小白条后上滑手势仍可用。不要与 LabelFade 同时使用。"
+  }
+ ],
+ "script": "let active = true;\nconst safely = (what, fn) => { try { return fn(); } catch (e) { log(what + \": \" + e); } };\nconst can = (o, s) => !!o && !!o.respondsToSelector_(s);\nconst WHY = \"com.custom.homeclean\", BAR = \"setHidden:forReason:withAnimationSettings:\", hides = k => active && !!pref(k);\nconst on = (name, sel, fn) => { const c = cls(name); return !!c && !!c.instancesRespondToSelector_(sel) && hook(name, sel, fn); };\nconst bar = (view, now) => { if (can(view, BAR)) view.call(BAR, now, WHY, null); };\nconst done = [\non(\"SBIconView\", \"setIconLabelAlpha:\", (self, orig) => hides(\"labels\") ? orig(0) : orig()),\non(\"SBHomeGrabberView\", \"didMoveToWindow\", (self, orig) => { orig(); if (hides(\"bar\")) safely(\"bar\", () => bar(self, true)); }),\non(\"SBHSearchPillView\", \"didMoveToWindow\", (self, orig) => { orig(); if (hides(\"search\")) safely(\"search\", () => self.setAlpha_(0)); })];\nlet was = { search: false, bar: false };\nfunction refresh() {\nfor (const v of views(\"SBIconView\")) safely(\"labels\", () => v.setIconLabelAlpha_(1));\nif (hides(\"search\") || was.search) for (const v of views(\"SBHSearchPillView\")) safely(\"search\", () => v.setAlpha_(hides(\"search\") ? 0 : 1));\nif (hides(\"bar\") || was.bar) for (const v of views(\"SBHomeGrabberView\")) safely(\"bar\", () => bar(v, hides(\"bar\")));\nwas = { search: hides(\"search\"), bar: hides(\"bar\") };\n}\nrefresh(); log(\"HomeClean 1.0 hooks \" + JSON.stringify(done)); onPrefs(refresh); onSwitch(s => { active = s; refresh(); });"
+}

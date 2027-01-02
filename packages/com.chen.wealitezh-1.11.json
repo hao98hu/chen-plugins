@@ -1,0 +1,148 @@
+{
+ "id": "com.chen.wealitezh",
+ "name": "WhatsApp 增强 WeA Lite 汉化版",
+ "version": "1.11",
+ "author": "eskaseptian · 007over汉化（Chen整理）",
+ "description": "WhatsApp 隐私与小功能：隐藏在线/输入中/已读/已播放回执、静默看状态并保存、保留被删消息、聊天列表末条消息模糊、去 Meta AI 按钮、消息秒数、键盘与声音等。 ⚠️注意：保留被删消息需读取 WhatsApp 本地日志并在本机保存消息 ID，不联网外传。基于原版 1.11 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "net.whatsapp.WhatsApp",
+ "prefs": [
+  {
+   "key": "offline",
+   "title": "永不显示在线，最后上线时间保留",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "notyping",
+   "title": "不显示正在输入或录音",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "noread",
+   "title": "无已读回执（蓝勾）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "noplayed",
+   "title": "语音消息无已播放回执",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "noseen",
+   "title": "静默查看状态（对方看不到）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "savestatus",
+   "title": "保存状态照片与视频的按钮",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "nodelivered",
+   "title": "无送达回执（单勾）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "n1",
+   "title": "永不显示在线：你也看不到别人是否在线。无送达回执：消息可能延迟到达，WhatsApp 服务器在等回执。",
+   "kind": "note"
+  },
+  {
+   "key": "keepdeleted",
+   "title": "保留别人删除的消息",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "n2",
+   "title": "仅保留插件运行期间被删的消息，会标记为已删除。你自己在本机「对所有人删除」的消息也可能留在这里。",
+   "kind": "note"
+  },
+  {
+   "key": "blur",
+   "title": "聊天列表末条消息模糊",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "noai",
+   "title": "聊天列表无 Meta AI 按钮",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "keyboard",
+   "title": "打开聊天时弹出键盘",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "smallemoji",
+   "title": "不要大号表情",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "nopicture",
+   "title": "无头像（聊天顶部）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "nofrequent",
+   "title": "转发时不显示常联系人",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "seconds",
+   "title": "消息时间显示秒",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "onevoice",
+   "title": "下一条语音不自动播放",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "nodot",
+   "title": "新状态无圆点提示",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "nosave",
+   "title": "WhatsApp 内拍的照片不存入「照片」",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "mute",
+   "title": "应用内无声音",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "upright",
+   "title": "不旋转到横屏",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "nocrashlog",
+   "title": "不向 WhatsApp 发送崩溃报告",
+   "kind": "switch",
+   "default": true
+  }
+ ],
+ "script": "// WeA Lite By eskaseptian - runs in the WhatsApp app (\"app\" in package.json).\n// The features are those of Watusi 3 by Fouad Raheb; the code is new, only the places it hooks were looked up there.\n\n// Methods that get a constant answer, or do nothing: always() works on every thread, and WhatsApp's connection has its own.\nconst groups = {\n  // you\n  offline: [[\"XMPPPresenceControllerMain\", \"reallySendPresenceWithNickname:presence:\", 0]],\n  notyping: [[\"XMPPPresenceControllerMain\", \"reportChatState:forJID:needsChatStateUpdate:isMetaAIMentioned:mentionedAgentJID:\", 0]],\n  // \"Self\" receipts go to your own devices only: a chat read here is still read on your phone.\n  noread: [[\"+XMPPConnectionMain\", \"shouldSendNonSelfReadReceiptForMessage:userContext:\", 0]],\n  noplayed: [[\"XMPPConnectionMain\", \"sendPlayedReceiptsForMessages:\", 0]],\n  noseen: [\n    [\"WAStatusXMPPService\", \"sendReadReceiptsForStatuses:\", 0],\n    [\"WAStatusXMPPService\", \"resendPendingReadReceiptsWithMinDate:limit:\", 0]],\n  nodelivered: [\n    [\"WAOutgoingAckHandler\", \"sendDeliveryReceiptsForMessageStanzas:\", 0],\n    [\"WAOutgoingAckHandler\", \"sendDeliveryReceiptsForRequests:\", 0]],\n  // \"Delete for everyone\" of others: WhatsApp itself ignores one that comes too late, and finishes the work on it as usual.\n  // So every one is too late; only the command is thrown away, the message stays.\n  keepdeleted: [[\"WADecryptedMessagePayloadMessageProcessorRevoke\", \"isRevokeTooOldForMessageToRevoke:messageRevocationSignal:\", 1]],\n  // chats\n  noai: [\n    [\"WAChatListViewController\", \"metaAIFloatingButtonEnabled\", 0],\n    [\"WAChatListViewController\", \"chatListNavigationMetaAIFloatingButtonEnabled\", 0],\n    [\"_TtC19WAAISharedAIManager9AIManager\", \"isChatListMetaAIEntryPointEnabled\", 0]],\n  keyboard: [[\"WAChatViewController\", \"showKeyboardOnAppear\", 1]],\n  smallemoji: [[\"+WAEmojiValidator\", \"shouldRenderLargeEmojiForMessageType:paymentType:\", 0]],\n  nopicture: [[\"WAConversationHeaderView\", \"isProfilePictureHidden\", 1]],\n  nofrequent: [\n    [\"WAForwardPickerDataSource\", \"loadFrequentlyContactedIfNecessary\", 0],\n    [\"WAForwardPickerDataSource\", \"shouldShowFrequentlyContacted\", 0],\n    [\"WAForwardPickerDataSource\", \"fetchFrequentlyContactedAsync\", 0]],\n  // status, media, app\n  nosave: [[\"WAMultiSendMediaItem\", \"saveToCameraRollAsynchronouslyIfNeeded\", 0]],\n  mute: [[\"WASoundEffect\", \"play\", 0]],\n  nocrashlog: [[\"+WAStackTrace\", \"shouldUploadEvent:\", 0]],\n};\nconst switches = {};\nfor (const key in groups) switches[key] = groups[key].map(([c, sel, value]) => always(c, sel, value));\n\n// The dot on the Updates tab: always counted as \"nothing new\".\nhook(\"WATabBadgesCounter\", \"updateStatusBadgeShowingUnreadIndicator:\", (self, orig, unread) => orig(pref(\"nodot\") ? false : unread));\n\n// The next voice message does not start by itself.\nhook(\"WAPTTPlaybackControllerV2\", \"togglePlaybackOfPTTForCellData:inMessagesController:shouldDisableContinuousPlayback:userInterfaceStyle:\",\n  (self, orig, cell, messages, stop, style) => orig(cell, messages, pref(\"onevoice\") ? true : stop, style));\n\n// 2: upright only (UIInterfaceOrientationMaskPortrait).\nhook(\"WhatsAppAppDelegate\", \"application:supportedInterfaceOrientationsForWindow:\", (self, orig, app, window) => pref(\"upright\") ? 2 : orig(app, window));\n\n// Seconds in the time of a message: WhatsApp writes all of them with one formatter.\nlet plain = \"\";\nfunction seconds() {\n  try {\n    const times = cls(\"WADataFormatters\").timeFormatter(), now = String(times.dateFormat());\n    if (!plain && !now.includes(\"s\")) plain = now;\n    const format = pref(\"seconds\") ? plain.replace(/([^A-Za-z'])mm/, \"$1mm$1ss\") : plain;\n    if (format && format !== now) { times.setDateFormat_(format); log(\"time format: \" + format); }\n  } catch (e) { log(\"time format not changed: \" + e); }\n}\n\n// The buttons are made once: those on the screen are hidden here. The one at the top is known by its name.\nconst about = o => [\"accessibilityIdentifier\", \"accessibilityLabel\", \"title\"].map(k => o.respondsToSelector_(k) ? String(o.call(k) || \"\") : \"\").join(\" \");\nlet hidden = false, told = \"\";\nfunction top(list) {\n  try {\n    const names = [];\n    for (const item of list.navigationItem().rightBarButtonItems() || []) {\n      const view = item.customView(), name = about(item) + (view ? \" \" + about(view) + \" \" + String(view.class()) : \"\");\n      names.push(name.trim());\n      if (/meta.?ai/i.test(name)) { item.setHidden_(!!pref(\"noai\")); hidden = !!pref(\"noai\"); }\n    }\n    const text = names.join(\" | \");\n    if (pref(\"noai\") && text !== told) { told = text; log(\"buttons at the top: \" + text); }\n  } catch (e) { log(\"buttons at the top not read: \" + e); }\n}\nfunction button() {\n  try {\n    const List = cls(\"WAChatListViewController\"), seen = [];\n    for (const table of views(\"UITableView\").concat(views(\"UICollectionView\")))\n      for (let r = table.nextResponder(); r; r = r.nextResponder())\n        if (r.isKindOfClass_(List)) {\n          if (seen.includes(r)) break;\n          seen.push(r);\n          const b = r.metaAIFloatingButton();\n          if (b) b.setHidden_(!!pref(\"noai\"));\n          if (pref(\"noai\") || hidden) { r.updateNavigationItemRightAddonsAnimated_(false); top(r); }\n          break;\n        }\n  } catch (e) { log(\"Meta AI button not changed: \" + e); }\n}\nhook(\"WAChatListViewController\", \"updateNavigationItemRightAddonsAnimated:\", (self, orig, animated) => { orig(animated); if (pref(\"noai\")) top(self); });\n\n// ---- the mark on a message that was deleted ----\n// WhatsApp works on the command on a thread of its own, where a script sees nothing. But it writes a line with the ID of\n// the message into its log file: the new lines of that file are read every two seconds, nothing else of them is kept.\n// The IDs stay in a settings file of the app: the mark is still there after a restart.\nconst deleted = cls(\"NSUserDefaults\").alloc().initWithSuiteName_(\"my.id.eskaseptian.wealite.deleted\");\nconst before = cls(\"NSUserDefaults\").alloc().initWithSuiteName_(\"com.34306.weadeleted\");      // of versions up to 1.7\nconst files = cls(\"NSFileManager\").defaultManager(), logs = new Map(), old = new Set(), PART = 0xf000;      // jinsb copies a text of up to 64 K characters\nlet folder = null, turn = 0, first = true, readFailed = false, grown = 0;\nfunction findLogs() {\n  if (!folder) {\n    const d = cls(\"WALogWriter\").sharedLogger().currentDirectory();\n    folder = typeof d === \"string\" ? d : String(d.path());\n  }\n  const now = Date.now() / 1000, fresh = new Set();\n  for (const name of files.subpathsAtPath_(folder) || []) {\n    if (!/\\.log$/i.test(name)) continue;\n    const path = folder + \"/\" + name;\n    if (old.has(path)) continue;                         // a finished file is not looked at again\n    const about = files.attributesOfItemAtPath_error_(path, null), date = about && about.NSFileModificationDate;\n    // since jinsb 2.4.0 a date in a dictionary is one of JavaScript, before that it was an object of iOS\n    if (!date || now - (date instanceof Date ? date.getTime() / 1000 : date.timeIntervalSince1970()) > 300) { old.add(path); continue; }\n    fresh.add(path);\n    if (logs.has(path)) continue;\n    const handle = cls(\"NSFileHandle\").fileHandleForReadingAtPath_(path);\n    if (!handle) continue;\n    const end = Number(handle.seekToEndOfFile());\n    logs.set(path, { handle, at: first ? end : Math.max(0, end - PART) });\n  }\n  for (const path of [...logs.keys()]) if (!fresh.has(path)) logs.delete(path);\n  if (first) log(\"log files of WhatsApp that are followed: \" + logs.size);\n  first = false;\n}\n// Never NSString.alloc() here: jinsb looks at what alloc() gives before it is a text, and is ended by that.\nconst SIX = new Uint8Array(128);\n[...\"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/\"].forEach((c, i) => { SIX[c.charCodeAt(0)] = i; });\nfunction textOf(data) {        // one character for one byte\n  const b = String(data.base64EncodedStringWithOptions_(0)), size = b.length / 4 * 3 - (b.endsWith(\"==\") ? 2 : b.endsWith(\"=\") ? 1 : 0);\n  const bytes = new Uint8Array(b.length / 4 * 3), parts = [];\n  for (let i = 0, o = 0; i < b.length; i += 4) {\n    const v = SIX[b.charCodeAt(i)] << 18 | SIX[b.charCodeAt(i + 1)] << 12 | SIX[b.charCodeAt(i + 2)] << 6 | SIX[b.charCodeAt(i + 3)];\n    bytes[o++] = v >> 16; bytes[o++] = v >> 8; bytes[o++] = v;\n  }\n  for (let i = 0; i < size; i += 4096) parts.push(String.fromCharCode.apply(null, bytes.subarray(i, Math.min(size, i + 4096))));\n  return parts.join(\"\");\n}\nlet others = 0;\nfunction newIDs() {\n  const ids = [];\n  for (const file of logs.values()) {\n    const end = Number(file.handle.seekToEndOfFile());\n    if (end < file.at) file.at = 0;\n    for (let parts = 0; file.at < end && parts < 4; parts++) {\n      const n = Math.min(PART, end - file.at);\n      file.handle.seekToFileOffset_(file.at);\n      const data = file.handle.readDataOfLength_(n);\n      const text = data ? textOf(data) : \"\";\n      const cut = text.lastIndexOf(\"\\n\") + 1;\n      if (!cut && n < PART && text.length >= n) break;      // the line is not finished yet\n      file.at += cut || n;\n      grown += cut || n;\n      const lines = cut ? text.slice(0, cut) : text, had = ids.length;\n      // .../received-revocation-signal/[WAMessageID: remote: <...>, participant: ..., fromMe: 0, stanza: 3EB0...]/...\n      for (const m of lines.matchAll(/received-revocation-signal\\/(?:\\[WAMessageID:[^\\n]*?\\bstanza: *)?([\\w.-]{8,64})/g)) ids.push(m[1]);\n      // WhatsApp writes about a deleted message in another way: a few such lines, without numbers and IDs, tell how.\n      if (ids.length === had && others < 6)\n        for (const m of lines.matchAll(/[^\\n]*revo(?:ke|cation)[^\\n]*/gi))\n          if (others++ < 6) log(\"line about a deleted message: \" + m[0].slice(0, 400).replace(/[\\w.@-]*\\d[\\w.@-]*/g, \"#\"));\n    }\n  }\n  return ids;\n}\nfunction readLogs() {\n  if (!pref(\"keepdeleted\")) return;\n  try {\n    if (turn++ % 8 === 0) findLogs();\n    const ids = newIDs();\n    if (turn === 5 || turn === 30) log(\"read from the log so far: \" + grown + \" bytes\");\n    if (!ids.length) return;\n    for (const id of ids) deleted.setObject_forKey_(true, id);\n    after(0.5, () => markAll(ids.length + \" message(s) deleted by the sender\"));\n  } catch (e) { if (!readFailed) log(\"log not read: \" + e); readFailed = true; }\n}\nconst isNoted = id => !!(deleted.objectForKey_(id) || before.objectForKey_(id));\nevery(2, readLogs);\n// The label is found again by its tag: an object is a new one for a script each time, so it cannot be a key.\nconst TAG = 730341;\nlet labelled = false, markFailed = false, waiting = null;\n// The bubble is looked for among the views of the cell: the names of the ways to it change between versions of WhatsApp.\nfunction bubbleOf(cell) {\n  const queue = [cell];\n  for (let i = 0; i < queue.length && i < 60; i++) {\n    const view = queue[i];\n    if (view.respondsToSelector_(\"backgroundBubbleView\")) return view.backgroundBubbleView() || view;\n    queue.push(...(view.subviews() || []));\n  }\n  return null;\n}\nlet placed = false;\nfunction place(cell, label) {\n  const box = cell.contentView(), all = box.bounds(), w = 72, h = 18;\n  let x = all[2] - w - 8, y = all[3] - h - 4, at = null;\n  try {\n    const bubble = bubbleOf(cell);\n    if (bubble) at = bubble.convertRect_toView_(bubble.bounds(), box);\n  } catch (e) { if (!placed) log(\"bubble not found: \" + e); }\n  if (at && at[2] > 0) {\n    const right = at[0] + at[2] + 8, left = at[0] - w - 8;\n    y = at[1] + at[3] - h - 4;\n    if (right + w <= all[2]) x = right; else if (left >= 0) x = left;\n  }\n  label.setFrame_([x, y, w, h]);\n  if (!label.superview()) box.addSubview_(label);\n  box.bringSubviewToFront_(label);\n  if (!placed) log(\"first mark at \" + [x, y].map(Math.round) + \", bubble \" + (at ? at.map(Math.round) : \"none\") + \", row \" + all.map(Math.round));\n  placed = true;\n}\nfunction wasDeleted(cell) {\n  const data = cell.cellData();\n  for (const message of (data && data.messages()) || []) {\n    const id = message.stanzaID();\n    if (id && isNoted(String(id)) && !message.isMessageRevoked()) return true;\n  }\n  return false;\n}\nfunction mark(cell) {\n  try {\n    let label = cell.contentView().viewWithTag_(TAG);\n    if (!pref(\"keepdeleted\") || !wasDeleted(cell)) { if (label) label.setHidden_(true); return false; }\n    if (!label) {\n      label = cls(\"UILabel\").alloc().init();\n      label.setText_(\"🗑 已删除\");\n      label.setFont_(cls(\"UIFont\").systemFontOfSize_(12));\n      label.setTextColor_(cls(\"UIColor\").systemRedColor());\n      label.setTag_(TAG);\n      labelled = true;\n    }\n    label.setHidden_(false);\n    place(cell, label);\n    return true;\n  } catch (e) { if (!markFailed) log(\"message not marked: \" + e); markFailed = true; return false; }\n}\nfunction markAll(why) {\n  const cells = views(\"WAMessageBubbleTableViewCell\"), n = cells.filter(mark).length;\n  if (why) log(why + \": \" + cells.length + \" messages on the screen, \" + n + \" marked\");\n}\n// Cells are looked at together shortly after they were filled: scrolling does not wait for it.\nhook(\"WAMessageBubbleTableViewCell\", \"setCellData:bindingProps:\", (self, orig, data, props) => {\n  orig(data, props);\n  if (!pref(\"keepdeleted\") && !labelled) return;\n  if (waiting) { waiting.add(self); return; }\n  waiting = new Set([self]);\n  after(0.1, () => { const cells = waiting; waiting = null; cells.forEach(mark); });\n});\n\n// The last message under the name in the chat list, blurred. A cell is used again for other chats: once per cell is enough.\nlet done = new Set();\nfunction blur(view, on = pref(\"blur\")) {\n  if (!view) return;\n  const filters = [];\n  if (on) {\n    const filter = cls(\"CAFilter\").filterWithName_(\"gaussianBlur\");\n    filter.setValue_forKey_(6, \"inputRadius\");\n    filters.push(filter);\n  }\n  view.layer().setFilters_(filters);\n}\n// A community shows the names of its groups and their message in a view of its own, together with the name of the\n// community and the number of new messages: only the labels under the name are blurred.\nfunction labels(view, found) {\n  for (const v of view.subviews()) {\n    const name = String(v.class());\n    if (v.isKindOfClass_(cls(\"UILabel\"))) found.push(v);\n    else if (!/Indicator|Badge|Button|Image/.test(name)) labels(v, found);\n  }\n  return found;\n}\nfunction community(cell, view, depth) {     // answers whether the name was recognised\n  for (const v of view.subviews()) {\n    if (String(v.class()).endsWith(\"PreviewView\")) {\n      const all = labels(v, []), chat = cell.chatSession(), name = chat ? String(chat.displayName()) : \"\";\n      const known = all.find(l => name && String(l.text()) === name);\n      const title = known || all.slice().sort((a, b) => a.frame()[1] - b.frame()[1])[0];      // else the one at the top\n      blur(v, false);\n      for (const l of all) blur(l, l !== title && pref(\"blur\"));\n      return !!known;\n    }\n    if (depth) { const answer = community(cell, v, depth - 1); if (answer !== undefined) return answer; }\n  }\n}\nlet failed = false;\nfunction cover(cell) {\n  try {\n    if (!cell || done.has(cell)) return;\n    if (done.size > 300) done.clear();\n    if (cell.respondsToSelector_(\"messageLabel\")) blur(cell.messageLabel());\n    else if (String(cell.class()).includes(\"Community\") && !community(cell, cell, 4)) return;      // looked at again next time\n    done.add(cell);\n  } catch (e) { if (!failed) log(\"last message not blurred: \" + e); failed = true; }\n}\nfunction coverAll() {\n  done = new Set();\n  const cells = views(\"WAChatSessionCell\").concat(views(\"WACommunityChatSessionCell\"));\n  cells.forEach(cover);\n  if (pref(\"blur\")) log(cells.length + \" chats on the screen, last message blurred\");\n}\nconst shown = (self, orig, list, cell, path) => { if (pref(\"blur\")) cover(cell); orig(list, cell, path); };\nhook(\"WAChatListViewController\", \"tableView:willDisplayCell:forRowAtIndexPath:\", shown);\nhook(\"WAChatListViewController\", \"collectionView:willDisplayCell:forItemAtIndexPath:\", shown);\nhook(\"WAChatSessionCell\", \"setMessageLabel:\", (self, orig, label) => { orig(label); if (pref(\"blur\")) try { blur(label); } catch (e) { log(\"label not blurred: \" + e); } });\nhook(\"WAArchivedChatsViewController\", \"viewWillAppear:\", (self, orig, animated) => { orig(animated); if (pref(\"blur\")) after(0.1, coverAll); });\n\n// ---- a button that saves the status on the screen to Photos ----\n// It stands in the row of buttons at the top of a status, before the three dots. The saving is WhatsApp's own (the one for\n// your own statuses): it asks for access to Photos and has its own messages. A press is sent to the method of the back\n// button, which the header has anyway: should the tweak be gone, the button only closes the status.\nconst Header = \"_TtC22WAStatusViewerSections16StatusHeaderView\", SAVE = 730342, symbol = name => cls(\"UIImage\").systemImageNamed_(name);\n// WhatsApp gives the photo the date of the status, so that it would stand among older ones in Photos. For a moment after a\n// press the date is not set: Photos then takes the time of saving.\nconst undated = always(\"PHAssetChangeRequest\", \"setCreationDate:\", 0);\nundated(false);\nlet presses = 0;\nconst statusSaid = new Set();\nfunction sayOnce(text) { if (!statusSaid.has(text)) { statusSaid.add(text); log(text); } }\nfunction saveable(item) { return !!item && !item.isPromo() && !item.isTextOrURL() && !item.isDeleted(); }\nfunction saveButton(header) {\n  try {\n    const wanted = !!pref(\"savestatus\") && saveable(header.statusItem());\n    let b = header.viewWithTag_(SAVE);\n    if (!b) {\n      if (!wanted) return;\n      let child = header.moreOptionsActionSheetSourceView(), row = child && child.superview();\n      while (row && !row.isKindOfClass_(cls(\"UIStackView\")) && !row.isEqual_(header)) { child = row; row = row.superview(); }\n      if (!row || row.isEqual_(header)) return sayOnce(\"save button: no row of buttons in the header of the status\");\n      b = cls(\"UIButton\").buttonWithType_(1);\n      b.setTag_(SAVE);\n      b.setTintColor_(cls(\"UIColor\").whiteColor());\n      b.setAccessibilityLabel_(\"保存到照片\");\n      b.addTarget_action_forControlEvents_(header, \"backButtonPressed:\", 64);      // touch up inside\n      b.widthAnchor().constraintEqualToConstant_(40).setActive_(true);\n      b.heightAnchor().constraintEqualToConstant_(40).setActive_(true);\n      row.insertArrangedSubview_atIndex_(b, row.arrangedSubviews().findIndex(v => v.isEqual_(child)));\n      sayOnce(\"save button added to the header of the status\");\n    }\n    b.setImage_forState_(symbol(\"square.and.arrow.down\"), 0);\n    b.setHidden_(!wanted);\n  } catch (e) { sayOnce(\"save button not added: \" + e); }\n}\nfunction saveStatus(header, b) {\n  try {\n    const item = header.statusItem();\n    let viewer = header;\n    while (viewer && !viewer.respondsToSelector_(\"saveStatusToCameraRoll:\")) viewer = viewer.nextResponder();\n    const ready = viewer && saveable(item) && !item.containsUndownloadedMedia();\n    if (ready) {\n      const press = ++presses;\n      undated(true);\n      after(15, () => { if (press === presses) undated(false); });\n      viewer.saveStatusToCameraRoll_(item.statusModel());\n    }\n    log(\"status \" + (ready ? \"given to WhatsApp to save\" : viewer ? \"not saved: it is not downloaded yet\" : \"not saved: viewer not found\") + (item && item.hasVideo() ? \" (video)\" : \"\"));\n    b.setImage_forState_(symbol(ready ? \"checkmark\" : \"exclamationmark.triangle\"), 0);      // until the next status\n  } catch (e) { log(\"status not saved: \" + e); }\n}\nhook(Header, \"setStatusItem:\", (self, orig, item) => { orig(item); saveButton(self); });\nhook(Header, \"backButtonPressed:\", (self, orig, sender) => {\n  if (sender && sender.isKindOfClass_(cls(\"UIButton\")) && sender.tag() === SAVE) saveStatus(self, sender); else orig(sender);\n});\n\nlet blurred = false, marked = false;\nfunction apply() {\n  if (marked !== !!pref(\"keepdeleted\")) { marked = !marked; markAll(); }\n  if (blurred !== !!pref(\"blur\")) { blurred = !blurred; coverAll(); }\n  for (const key in switches) for (const turn of switches[key]) turn(!!pref(key));\n  seconds();\n  button();\n  views(Header).forEach(saveButton);\n}\napply();\nonPrefs(apply);\n"
+}

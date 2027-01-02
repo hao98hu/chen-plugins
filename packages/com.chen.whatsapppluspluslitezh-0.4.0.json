@@ -1,0 +1,148 @@
+{
+ "id": "com.chen.whatsapppluspluslitezh",
+ "name": "WhatsApp 增强 WhatsApp++ Lite 汉化版",
+ "version": "0.4.0",
+ "author": "local · 007over汉化（Chen整理）",
+ "description": "WhatsApp 隐私与界面增强开关合集（22 个全局开关）：隐藏已读/送达回执、防撤回、限时与一次性消息保留、静音、锁定竖屏等。开关默认关闭，按需开启。 基于原版 0.4.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "net.whatsapp.WhatsApp",
+ "prefs": [
+  {
+   "key": "hideReadReceipts",
+   "title": "隐藏已读回执（蓝勾）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideDeliveryReceipts",
+   "title": "隐藏送达回执（灰勾）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideTypingAndRecording",
+   "title": "隐藏正在输入/录音提示",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideStatusReadReceipts",
+   "title": "隐藏动态已读回执",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "keepRevokedMessages",
+   "title": "保留撤回消息（防撤回）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "keepDisappearingMessages",
+   "title": "保留限时消息（不过期）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "keepViewOnceMessages",
+   "title": "可重看一次性消息（不标记已打开）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideMetaAIButton",
+   "title": "隐藏 Meta AI 按钮",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideFrequentlyContacted",
+   "title": "隐藏常用联系人",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideStatusTabBarBadges",
+   "title": "隐藏动态标签新内容圆点",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "disableLargeEmoji",
+   "title": "关闭大号表情",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideProfilePicture",
+   "title": "隐藏聊天顶栏头像",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideProfilePictureChatList",
+   "title": "隐藏聊天列表头像",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "muteAppSounds",
+   "title": "静音应用音效",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "muteKeyboardClicks",
+   "title": "静音键盘按键音",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "disableAutoSaveOutgoingMedia",
+   "title": "发送的媒体不存入相册",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "unlimitedPinnedChats",
+   "title": "置顶聊天无上限",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "disableLandscape",
+   "title": "锁定竖屏（禁止旋转）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "disableLargeTitles",
+   "title": "关闭大标题",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "showKeyboardOnAppear",
+   "title": "打开聊天自动弹出键盘",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideWhatsAppWeb",
+   "title": "隐藏设置中的 WhatsApp Web / 已关联设备",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideStatusQuickReactions",
+   "title": "隐藏动态快捷回应",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "全局开关（不按联系人分开设置）。开启后在「应用」页点注入。"
+  }
+ ],
+ "script": "// WhatsApp++ Lite 0.3.0 para jinsb — WhatsApp (net.whatsapp.WhatsApp) 26.49.75 / iOS 27.0.1.\n//\n// Tweak JavaScript para jinsb (sin codigo nativo). Usa solo la API de jinsb:\n//   - always(clase, selector, 0|1): sustituye el metodo por una constante o un no-op que corre en\n//     CUALQUIER hilo y no ejecuta JavaScript en cada llamada. Al apagar el interruptor jinsb\n//     restaura el IMP original.\n//   - hook(clase, selector, fn): ejecuta JavaScript SOLO cuando el metodo se llama en el hilo\n//     principal; en otros hilos corre el metodo original.\n//   - cls()/after()/pref()/onPrefs(): mensajes Objective-C, temporizador, ajustes.\n//\n// Todos los interruptores vienen apagados por defecto. Los objetivos (clase + selector) se\n// verificaron contra la metadata ObjC de WhatsApp 26.49.75 (binario principal y SharedModules).\n\n// ---------------------------------------------------------------------------\n// Interruptores resueltos con always() (cualquier hilo, coste cero)\n// ---------------------------------------------------------------------------\nconst features = {\n  // No envia recibos de lectura (ticks azules ni confirmaciones de \"escuchado\").\n  hideReadReceipts: [\n    [\"XMPPConnectionMain\", \"sendReadReceiptsForMessagesIfNeeded:\", 0],\n    [\"XMPPConnectionMain\", \"sendReadReceiptsForMessagesIfNeeded:peripheralDeviceOrigin:\", 0],\n    [\"XMPPConnectionMain\", \"sendPlayedReceiptsForMessages:\", 0],\n  ],\n\n  // No envia recibos de entrega (ticks grises).\n  hideDeliveryReceipts: [\n    [\"WAOutgoingAckHandler\", \"sendDeliveryReceiptsForMessageIDs:\", 0],\n    [\"WAOutgoingAckHandler\", \"sendDeliveryReceiptsForMessageStanzas:\", 0],\n    [\"WAOutgoingAckHandler\", \"sendDeliveryReceiptsForRequests:\", 0],\n    [\"WAOutgoingAckHandler\", \"sendDeliveryReceiptsForStatusStanzas:\", 0],\n  ],\n\n  // No envia el estado \"escribiendo...\" ni \"grabando audio...\". El metodo original distingue el\n  // tipo por argumento y always() no ve argumentos, asi que se ocultan ambos a la vez.\n  hideTypingAndRecording: [\n    [\"XMPPPresenceControllerMain\", \"reportChatState:forJID:needsChatStateUpdate:isMetaAIMentioned:mentionedAgentJID:\", 0],\n  ],\n\n  // No envia ni reenvia recibos de lectura de estados (ver un estado no avisa al autor).\n  hideStatusReadReceipts: [\n    [\"WAStatusXMPPService\", \"sendReadReceiptsForStatuses:\", 0],\n    [\"WAStatusXMPPService\", \"resendPendingReadReceiptsWithMinDate:limit:\", 0],\n  ],\n\n  // Un \"eliminar para todos\" entrante no borra el mensaje en este dispositivo.\n  keepRevokedMessages: [\n    [\"WAChatStorage\", \"revokeIncomingMessage:triggeredByMessageWithID:onDate:outOfOrder:revokedByAdminUserJID:deferAction:\", 0],\n  ],\n\n  // Mensajes temporales: el mensaje nunca se considera caducado y las rutas de borrado\n  // automatico no encuentran nada que borrar. En el hilo principal ademas se desactiva el\n  // filtro de caducidad que aplican las consultas al recargar (ver hook mas abajo), y el\n  // borrado masivo por lista recibe una lista vacia (ver filter mas abajo).\n  keepDisappearingMessages: [\n    [\"WAMessage\", \"isEphemeralMessageExpiredAtDate:\", 0],\n    [\"WAMessage\", \"isEphemeralMessageExpiredAtDate:ignoringKeptFlag:\", 0],\n    [\"WARemoveExpiredEphemeralMessagesTask\", \"findSomeExpiredMessagesBefore:inContext:\", 0],\n    [\"WAChatStorage\", \"deleteExpiredEphemeralMessageInBackgroundWithMessageID:\", 0],\n    [\"WAChatStorage\", \"clearChatPreviewAndDeleteExpiredEphemeralMessageInBackgroundWithMessageID:\", 0],\n  ],\n\n  // Oculta el boton flotante de Meta AI en la lista de chats.\n  hideMetaAIButton: [\n    [\"WAChatListViewController\", \"chatListNavigationMetaAIButton\", 0],\n    [\"WAABProperties\", \"ai_ios_floating_action_button_enabled\", 0],\n  ],\n\n  // Oculta la seccion de contactos frecuentes del selector de reenvio.\n  hideFrequentlyContacted: [\n    [\"WAForwardPickerDataSource\", \"shouldShowFrequentlyContacted\", 0],\n    [\"WAForwardPickerDataSource\", \"loadFrequentlyContactedIfNecessary\", 0],\n  ],\n\n  // Sin punto/contador de estados nuevos en la pestana de estados.\n  hideStatusTabBarBadges: [\n    [\"WATabBadgesCounter\", \"updateStatusBadge\", 0],\n  ],\n\n  // Los emojis se dibujan a tamano normal.\n  disableLargeEmoji: [\n    [\"WAMessage\", \"shouldRenderInEmojiView\", 0],\n    [\"WAMessageContainerModel\", \"shouldRenderInEmojiView\", 0],\n  ],\n\n  // Oculta la foto de perfil en la cabecera del chat.\n  hideProfilePicture: [\n    [\"WAConversationHeaderView\", \"profilePicture\", 0],\n    [\"WAConversationHeaderView\", \"isProfilePictureHidden\", 1],\n    [\"WAConversationHeaderView\", \"profilePictureView\", 0],\n  ],\n\n  // Silencia los sonidos de la app.\n  muteAppSounds: [\n    [\"WASoundEffect\", \"play\", 0],\n  ],\n\n  // Silencia el clic de teclado (clase de UIKit presente en el proceso de WhatsApp).\n  muteKeyboardClicks: [\n    [\"UIKeyboardLayoutStar\", \"playKeyClickSound\", 0],\n    [\"UIKeyboardLayoutStar\", \"playKeyClickSoundForKey:\", 0],\n  ],\n\n  // No guarda en Fotos el multimedia que envias.\n  disableAutoSaveOutgoingMedia: [\n    [\"WAMultiSendMediaItem\", \"saveToCameraRollAsynchronouslyIfNeeded\", 0],\n  ],\n\n  // Quita el limite de chats fijados.\n  unlimitedPinnedChats: [\n    [\"WAAuraGating\", \"isExtendedPinnedChatEnabled\", 1],\n    [\"WAAuraGating\", \"isExtendedPinnedChatBenefitActive\", 1],\n    [\"WAMutableChatSession\", \"unpin\", 0],\n  ],\n\n  // No anade la fila \"Dispositivos vinculados / WhatsApp Web\" en Ajustes.\n  hideWhatsAppWeb: [\n    [\"WASettingsViewController\", \"addLinkedDevicesRowToWATableSection:\", 0],\n  ],\n\n  // Mensajes de una sola vez (\"ver una vez\"): no se marcan como abiertos/caducados al verlos y su\n  // contenido no se borra por la ventana de visionado. Los hooks de abajo impiden ademas que se\n  // marquen como reproducidos (estado/recibo) al abrirlos.\n  keepViewOnceMessages: [\n    [\"WAMessage\", \"markViewOnceMessageExpiredIfPossible\", 0],\n    [\"WARemoveExpiredEphemeralMessagesTask\", \"clearSomeViewOnceContentPastItsViewingWindowInContext:\", 0],\n  ],\n};\n\nconst switches = {};\nlet hookCount = 0;\nfor (const key in features) {\n  switches[key] = features[key].map(([clsName, sel, value]) => {\n    hookCount++;\n    const turn = always(clsName, sel, value);\n    turn(!!pref(key));\n    return turn;\n  });\n}\n\n// Si alguna ruta pide el borrado masivo de temporales con una lista de mensajes, se le entrega\n// una lista vacia (filter corre en cualquier hilo; el metodo sigue ejecutandose y llama a su\n// bloque completion, pero no borra nada).\nconst expiryFilters = [\n  filter(\"WAChatStorage\", \"deleteExpiredEphemeralMessages:forcedUIRefresh:completion:\", 0, \"SELF == nil\"),\n];\nfor (const turn of expiryFilters) turn(!!pref(\"keepDisappearingMessages\"));\n\n// Igual para el borrado del contenido de mensajes de una sola vez pasada la ventana de visionado.\nconst viewOnceFilters = [\n  filter(\"WAChatStorage\", \"deleteExpiredViewOnceContent:completion:\", 0, \"SELF == nil\"),\n];\nfor (const turn of viewOnceFilters) turn(!!pref(\"keepViewOnceMessages\"));\n\nfunction apply() {\n  for (const key in switches) {\n    const on = !!pref(key);\n    for (const turn of switches[key]) turn(on);\n  }\n  for (const turn of expiryFilters) turn(!!pref(\"keepDisappearingMessages\"));\n  for (const turn of viewOnceFilters) turn(!!pref(\"keepViewOnceMessages\"));\n}\n\n// ---------------------------------------------------------------------------\n// Interruptores con hook() (hilo principal)\n// ---------------------------------------------------------------------------\n\nlet yesPredicate = null;   // [NSPredicate predicateWithValue:YES]\nfunction validPredicate() {\n  if (!yesPredicate) yesPredicate = cls(\"NSPredicate\").predicateWithValue_(1);\n  return yesPredicate;\n}\n\nlet emptyArray = null;     // [NSArray array] (array vacio compartido)\nfunction noPictures() {\n  if (!emptyArray) emptyArray = cls(\"NSArray\").array();\n  return emptyArray;\n}\n\n// Temporales: al construir el predicado de \"mensajes validos\" (el que filtra los caducados al\n// recargar el chat, la lista de chats y el navegador de multimedia) se devuelve un predicado\n// siempre verdadero. Asi el filtro de caducidad no descarta nada. En hilos de fondo jinsb corre\n// el metodo original; los borrados en segundo plano quedan bloqueados por los always() de arriba.\nhook(\"WAEphemeralMessagesPredicateBuilder\", \"predicateForMessagesValidOnDate:\", (self, orig, date) => {\n  if (!pref(\"keepDisappearingMessages\")) return orig();\n  return validPredicate();\n});\n\n// Rotacion bloqueada: la app solo admite orientacion vertical (UIInterfaceOrientationMaskPortrait = 2).\nhook(\"WhatsAppAppDelegate\", \"application:supportedInterfaceOrientationsForWindow:\", (self, orig, application, window) => {\n  if (!pref(\"disableLandscape\")) return orig();\n  return 2;\n});\n\n// Titulos grandes desactivados en las pantallas principales (largeTitleDisplayMode = never = 2).\nfor (const clsName of [\"WAChatListViewController\", \"WASettingsViewController\", \"WAUpdatesTabViewController\", \"WACallHistoryViewController\", \"WAChatViewController\"]) {\n  hook(clsName, \"viewDidLoad\", (self, orig) => {\n    orig();\n    if (!pref(\"disableLargeTitles\")) return;\n    try { self.navigationItem().setLargeTitleDisplayMode_(2); } catch (e) {}\n  });\n}\n\n// Abre el teclado al entrar en un chat (espera un instante a que el chat bar este listo).\nhook(\"WAChatViewController\", \"viewDidAppear:\", (self, orig, animated) => {\n  orig();\n  if (!pref(\"showKeyboardOnAppear\")) return;\n  after(0.35, () => {\n    try {\n      const bar = self.chatBar();\n      if (bar && bar.respondsToSelector_(\"makeRelevantSubviewOfChatBarFirstResponder\")) bar.makeRelevantSubviewOfChatBarFirstResponder();\n    } catch (e) {}\n  });\n});\n\n// Oculta las fotos de perfil en la lista de chats: los getters del avatar devuelven un array\n// vacio / nil cuando el interruptor esta activo.\nhook(\"WAProfilePictureFixedThumbnailView\", \"profilePictures\", (self, orig) => {\n  return pref(\"hideProfilePictureChatList\") ? noPictures() : orig();\n});\nhook(\"WAProfilePictureFixedThumbnailView\", \"profilePicturesImage\", (self, orig) => {\n  return pref(\"hideProfilePictureChatList\") ? null : orig();\n});\n\n// Reacciones rapidas en el visor de estados: la vista de emojis se mantiene oculta.\nhook(\"WAStatusQuickReplyEmojisView\", \"setHidden:\", (self, orig, hidden) => {\n  orig(pref(\"hideStatusQuickReactions\") ? true : hidden);\n});\nhook(\"WAStatusQuickReplyEmojisView\", \"didMoveToWindow\", (self, orig) => {\n  orig();\n  if (pref(\"hideStatusQuickReactions\")) {\n    try { self.setHidden_(true); } catch (e) {}\n  }\n});\n\n// Mensajes de una sola vez: al abrir el visor, WhatsApp llama a markMessageAsPlayed... para marcarlo\n// como reproducido (cambia el estado a leido/reproducido, envia el recibo de reproducido y avisa a\n// la UI). Con el interruptor activo se omite por completo: el mensaje sigue sin abrir y se puede\n// volver a ver las veces que se quiera.\nhook(\"WAMessage\", \"markMessageAsPlayedWithXMPPConnection:\", (self, orig, xmppConnection) => {\n  if (pref(\"keepViewOnceMessages\") && self.isViewOnce()) return;\n  return orig();\n});\n\n// Red de seguridad: ningun cambio de estado (leido=4, reproducido=5 o 14) marca como abierto un\n// mensaje de una sola vez mientras el interruptor esta activo.\nhook(\"WAMessage\", \"setMessageStatus:allowExternalSideEffects:allowsSendingStatusRegression:receiptTimestamp:serverErrorCode:\", (self, orig, status, allowExternalSideEffects, allowsSendingStatusRegression, receiptTimestamp, serverErrorCode) => {\n  if (pref(\"keepViewOnceMessages\") && (status === 4 || status === 5 || status === 14) && self.isViewOnce()) return;\n  return orig();\n});\n\n// Tampoco Caduca por la ventana de visionado (14 dias): se puede abrir pasado ese tiempo.\nhook(\"WAMessage\", \"isPastViewOnceWindow\", (self, orig) => {\n  if (pref(\"keepViewOnceMessages\")) return false;\n  return orig();\n});\n\napply();\nonPrefs(apply);\n\nlog(\"WhatsApp++ Lite listo:\", Object.keys(features).length, \"interruptores always(),\", hookCount, \"objetivos; hooks en hilo principal activos.\");\n"
+}

@@ -1,0 +1,21 @@
+{
+ "id": "com.chen.dockopacityzh",
+ "name": "程序坞背景 Dock 透明度 Dock Opacity 汉化版",
+ "version": "2.0.0",
+ "author": "Myofa · 007over汉化（Chen整理）",
+ "description": "调节标准 Dock 不透明度，不轮询视图树。 ⚠️Duo/bar 标记：原包 only:bar 同类「Dock 背景透明」勿同时启用。基于原版 2.0.0 汉化，功能不变（未装机验证）。",
+ "section": "程序坞与多任务",
+ "only": "bar",
+ "prefs": [
+  {
+   "key": "opacity",
+   "title": "Dock 不透明度 (%)",
+   "kind": "slider",
+   "default": 85,
+   "min": 0,
+   "max": 100,
+   "step": 5
+  }
+ ],
+ "script": "// Dock Opacity 2.0 — setter-based; avoids a repeating timer that fights dock transitions.\nlet enabled = true;\nlet internalWrite = false;\nconst originals = new WeakMap();\n\nfunction factor() {\n  const n = Number(pref(\"opacity\"));\n  return (Number.isFinite(n) ? Math.max(0, Math.min(100, n)) : 100) / 100;\n}\n\nfunction refresh() {\n  for (const dock of views(\"SBDockView\")) {\n    let base = originals.get(dock);\n    if (base === undefined) {\n      base = Number(dock.alpha());\n      if (!Number.isFinite(base)) base = 1;\n      originals.set(dock, base);\n    }\n    internalWrite = true;\n    dock.setAlpha_(enabled ? base * factor() : base);\n    internalWrite = false;\n  }\n}\n\nhook(\"SBDockView\", \"setAlpha:\", (self, orig, alpha) => {\n  const raw = Number(alpha);\n  if (!internalWrite && Number.isFinite(raw)) originals.set(self, raw);\n  if (internalWrite || !enabled || !Number.isFinite(raw)) return orig(alpha);\n  return orig(raw * factor());\n});\n\nrefresh();\nonPrefs(refresh);\nonSwitch(state => { enabled = state; refresh(); });\n"
+}

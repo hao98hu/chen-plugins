@@ -1,0 +1,54 @@
+{
+ "id": "com.chen.jinsbkeepalivezh",
+ "name": "系统工具 jinsb 保活 StayCore 汉化版",
+ "version": "1.1.1",
+ "author": "xiaochen（汉化：Chen）",
+ "description": "锁屏自动休眠省电版：防多任务划掉误杀，亮屏防冻结保活，锁屏自动释放锁让手机深度休眠，解锁自动恢复。 基于原版 1.1.1 汉化，功能不变（未装机验证）。",
+ "section": "系统工具",
+ "prefs": [
+  {
+   "key": "sleepOnLock",
+   "title": "锁屏自动松开防冻结锁并停止巡检（大幅省电，推荐）",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "preventSwipeKill",
+   "title": "防后台卡片上滑误杀 jinsb（零耗电，全程生效）",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "holdAssertion",
+   "title": "亮屏时持有防冻结锁（保持小窗等插件流畅）",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "autoRelaunch",
+   "title": "亮屏检测到意外退出后自动后台拉起",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "checkInterval",
+   "title": "亮屏巡检间隔 (秒)",
+   "kind": "slider",
+   "default": 45,
+   "min": 15,
+   "max": 180,
+   "step": 15
+  },
+  {
+   "key": "bundleId",
+   "title": "自定义 jinsb 包名（留空自动识别）",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "kind": "note",
+   "title": "省电原理：锁屏 5 秒后自动释放防冻结锁并暂停巡检，让芯片彻底进深度休眠；解锁亮屏瞬间自动恢复保活。"
+  }
+ ],
+ "script": "// JinsbKeepAlive v1.1.0 (jinsb 后台保活 - 锁屏休眠省电版) - runs resident inside SpringBoard\n// Power-efficient three-layer protection for jinsb on iOS 27:\n//  1. Zero-overhead passive hook: prevents swipe-to-kill in App Switcher at all times.\n//  2. Awake-only RBSAssertion: keeps jinsb responsive while unlocked, automatically releases on screen lock\n//     so iOS can enter deep CPU sleep without battery drain!\n//  3. Event-driven lock/unlock + gentle awake watchdog: pauses all timers while locked; instantly verifies\n//     and restores jinsb on unlock.\n\nlet active = true;\nlet detectedBid = null;\nlet searchedOnce = false;\nlet heldAssertion = null;\nlet heldPid = 0;\nlet lastRelaunchAt = 0;\nlet stopTimer = null;\nlet lockSeq = 0;\nlet isLockedCached = false;\n\nconst safe = (where, fn) => { try { return fn(); } catch (e) { log(where + \": \" + e); return null; } };\nconst boolPref = (k, d) => { const v = pref(k); return v === null || v === undefined ? d : !!v; };\nconst strPref = (k, d) => { const v = pref(k); return v === null || v === undefined ? d : String(v).trim(); };\nconst numPref = (k, d) => { const n = Number(pref(k)); return Number.isFinite(n) && n >= 15 ? n : d; };\n\n// BKSProcessAssertion flags (proven on iOS 27)\nconst BKS_PREVENT_SUSPEND = 1 << 0;\nconst BKS_PREVENT_THROTTLE = 1 << 1;\nconst BKS_WANTS_FG_PRIORITY = 1 << 3;\nconst BKS_PREVENT_THROTTLE_UI = 1 << 5;\nconst BKS_REASON_BACKGROUND_UI = 19;\n\nfunction isScreenLocked() {\n  return safe(\"lockState\", () => {\n    const mgr = cls(\"SBLockScreenManager\").sharedInstance();\n    if (!mgr) return false;\n    if (mgr.respondsToSelector_(\"isUILocked\")) return !!mgr.isUILocked();\n    if (mgr.respondsToSelector_(\"isLockScreenVisible\")) return !!mgr.isLockScreenVisible();\n    return false;\n  }) === true;\n}\n\nfunction findJinsbBundleID(forceScan) {\n  const custom = strPref(\"bundleId\", \"\");\n  if (custom) return custom;\n  if (detectedBid) return detectedBid;\n  if (searchedOnce && !forceScan) return null;\n  searchedOnce = true;\n\n  const found = safe(\"findJinsb\", () => {\n    const ws = cls(\"LSApplicationWorkspace\").defaultWorkspace();\n    const all = ws ? ws.allInstalledApplications() : [];\n    let fallback = null;\n    for (const p of all || []) {\n      const kind = String(p.applicationType() || \"\");\n      if (kind !== \"User\") continue;\n      const bid = String(p.applicationIdentifier() || \"\");\n      const name = String(p.localizedName() || \"\");\n      const lbid = bid.toLowerCase(), lname = name.toLowerCase();\n      if (lname === \"jinsb\" || lbid.endsWith(\".jinsb\")) return bid;\n      if (!fallback && (lname.includes(\"jinsb\") || lbid.includes(\"jinsb\"))) fallback = bid;\n    }\n    return fallback;\n  });\n\n  if (found) {\n    detectedBid = found;\n    log(\"自动识别到 jinsb 包名: \" + found);\n  }\n  return found;\n}\n\nfunction getAppPid(bid) {\n  if (!bid) return 0;\n  return safe(\"getPid\", () => {\n    const ctrl = cls(\"SBApplicationController\").sharedInstance();\n    if (!ctrl) return 0;\n    const sbApp = ctrl.applicationWithBundleIdentifier_(bid);\n    if (!sbApp) return 0;\n    const ps = sbApp.processState();\n    if (!ps || !ps.isRunning()) return 0;\n    return Number(ps.pid()) || 0;\n  }) || 0;\n}\n\nfunction releaseAssertion(reason) {\n  if (!heldAssertion) return;\n  safe(\"releaseAssertion\", () => {\n    if (heldAssertion.respondsToSelector_(\"invalidate\")) heldAssertion.invalidate();\n  });\n  heldAssertion = null;\n  heldPid = 0;\n  if (reason) log(\"已释放防冻结锁（\" + reason + \"）\");\n}\n\nfunction acquireAssertionForPid(pid, bid) {\n  if (pid <= 0) { releaseAssertion(); return; }\n  if (heldAssertion && heldPid === pid) return;\n  releaseAssertion();\n\n  safe(\"acquireAssertion\", () => {\n    const TargetCls = cls(\"RBSTarget\");\n    const AttrCls = cls(\"RBSLegacyAttribute\");\n    const AssertCls = cls(\"RBSAssertion\");\n    if (!TargetCls || !AttrCls || !AssertCls) return;\n\n    const target = TargetCls.targetWithPid_(pid);\n    const flags = BKS_PREVENT_SUSPEND | BKS_PREVENT_THROTTLE | BKS_WANTS_FG_PRIORITY | BKS_PREVENT_THROTTLE_UI;\n    const attr = AttrCls.attributeWithReason_flags_(BKS_REASON_BACKGROUND_UI, flags);\n    const assertion = AssertCls.alloc().initWithExplanation_target_attributes_(\"JinsbKeepAlive awake guard\", target, [attr]);\n    if (assertion.acquireWithError_(null)) {\n      heldAssertion = assertion;\n      heldPid = pid;\n      log(\"亮屏保活锁已生效 (PID \" + pid + \")\");\n    }\n  });\n}\n\nfunction stopWatcher() {\n  if (stopTimer) { stopTimer(); stopTimer = null; }\n}\n\nfunction startWatcher() {\n  stopWatcher();\n  if (!active) return;\n  if (boolPref(\"sleepOnLock\", true) && isLockedCached) return;\n  stopTimer = every(numPref(\"checkInterval\", 45), checkOnce);\n}\n\nfunction checkOnce() {\n  if (!active) return;\n  if (boolPref(\"sleepOnLock\", true) && isScreenLocked()) {\n    // Safety net: ensure completely idle while locked\n    stopWatcher();\n    releaseAssertion(\"锁屏休眠\");\n    return;\n  }\n\n  const bid = findJinsbBundleID();\n  if (!bid) return;\n\n  const pid = getAppPid(bid);\n  if (pid > 0) {\n    if (boolPref(\"holdAssertion\", true)) acquireAssertionForPid(pid, bid);\n    else releaseAssertion();\n    return;\n  }\n\n  releaseAssertion();\n  if (!boolPref(\"autoRelaunch\", true)) return;\n\n  const now = Date.now();\n  if (now - lastRelaunchAt < 60000) return;\n  lastRelaunchAt = now;\n\n  safe(\"relaunch\", () => {\n    log(\"检测到 jinsb 已退出，亮屏静默拉起: \" + bid);\n    cls(\"UIApplication\").sharedApplication().launchApplicationWithIdentifier_suspended_(bid, true);\n    after(3, () => {\n      if (!active || !boolPref(\"holdAssertion\", true)) return;\n      if (boolPref(\"sleepOnLock\", true) && isScreenLocked()) return;\n      const newPid = getAppPid(bid);\n      if (newPid > 0) acquireAssertionForPid(newPid, bid);\n    });\n  });\n}\n\nfunction handleLockChange() {\n  if (!active) return;\n  const locked = isScreenLocked();\n  isLockedCached = locked;\n  const seq = ++lockSeq;\n\n  if (!boolPref(\"sleepOnLock\", true)) {\n    if (!stopTimer) startWatcher();\n    return;\n  }\n\n  if (locked) {\n    // Delay 5s so brief screen-off/quick-check doesn't churn assertions\n    after(5, () => {\n      if (!active || seq !== lockSeq || !isScreenLocked()) return;\n      stopWatcher();\n      releaseAssertion(\"锁屏休眠省电\");\n    });\n  } else {\n    // Unlocked: immediately restore protection & awake watcher\n    after(0.8, () => {\n      if (!active || seq !== lockSeq || isScreenLocked()) return;\n      checkOnce();\n      startWatcher();\n    });\n  }\n}\n\n// Layer 1: Zero-overhead passive hook to block accidental swipe-to-kill in App Switcher\nhook(\"SBDeviceApplicationSceneHandle\", \"prefersKillingInSwitcherDisabled\", (self, orig) => {\n  if (active && boolPref(\"preventSwipeKill\", true)) {\n    const bid = findJinsbBundleID();\n    if (bid) {\n      const appObj = safe(\"sceneApp\", () => self.application());\n      const curBid = appObj ? safe(\"sceneBid\", () => String(appObj.bundleIdentifier() || \"\")) : \"\";\n      if (curBid && curBid === bid) return true;\n    }\n  }\n  return orig();\n});\n\n// Pure event-driven lock/unlock listener (zero polling while locked!)\nif (typeof onPost === \"function\") {\n  onPost(\"com.apple.springboard.lockstate\", () => {\n    after(0.25, handleLockChange);\n  });\n}\n\nafter(2, () => {\n  if (!active) return;\n  isLockedCached = isScreenLocked();\n  findJinsbBundleID(true);\n  if (!boolPref(\"sleepOnLock\", true) || !isLockedCached) {\n    checkOnce();\n    startWatcher();\n  }\n  log(\"jinsb 后台保活 v1.1.0 已启动（锁屏自动休眠）\");\n});\n\nonPrefs(() => {\n  detectedBid = null;\n  searchedOnce = false;\n  if (!active) return;\n  findJinsbBundleID(true);\n  handleLockChange();\n});\n\nonSwitch(on => {\n  active = !!on;\n  lockSeq++;\n  if (!active) {\n    stopWatcher();\n    releaseAssertion(\"插件已关闭\");\n  } else {\n    handleLockChange();\n  }\n});\n"
+}

@@ -1,0 +1,39 @@
+{
+ "id": "com.chen.floaticonszh",
+ "name": "图标漂浮 FloatIcons 汉化版",
+ "version": "1.0",
+ "author": "Custom (emiralpturkyilmaz-dot) · 007over汉化（Chen整理）",
+ "description": "图标像浮在水面上一样缓缓漂动，幅度与周期可调，程序坞图标可选。 ⚠️实验性 同类「图标漂浮动画」勿与同类图标动效插件同时启用。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "key": "amount",
+   "title": "浮动幅度",
+   "kind": "slider",
+   "default": 3,
+   "min": 1,
+   "max": 8,
+   "step": 0.5
+  },
+  {
+   "key": "speed",
+   "title": "周期（秒）",
+   "kind": "slider",
+   "default": 2.5,
+   "min": 1,
+   "max": 6,
+   "step": 0.5
+  },
+  {
+   "key": "dock",
+   "title": "程序坞图标也浮动",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "会多耗一些电。"
+  }
+ ],
+ "script": "let active = true;\nconst safely = (what, fn) => { try { return fn(); } catch (e) { log(what + \": \" + e); } };\nconst can = (o, s) => !!o && !!o.respondsToSelector_(s);\nconst num = (k, d, a, b) => { const v = pref(k), n = Number(v); return v === null || v === \"\" || !Number.isFinite(n) ? d : Math.min(b, Math.max(a, n)); };\nfunction wave(path, from, to, seconds) { const a = cls(\"CABasicAnimation\").animationWithKeyPath_(path); a.setFromValue_(from); a.setToValue_(to); a.setDuration_(seconds); a.setRepeatCount_(1000000); a.setAutoreverses_(true); a.setRemovedOnCompletion_(false); return a; }\nconst KEY = \"customFloat\";\nfunction inDock(v) { const D = cls(\"SBDockView\"); for (let i = 0; i < 6 && v; i++) { v = v.superview(); if (v && D && v.isKindOfClass_(D)) return true; } return false; }\nfunction float(rebuild) {\nconst amount = num(\"amount\", 3, 1, 8), speed = num(\"speed\", 2.5, 1, 6); let n = 0;\nfor (const icon of views(\"SBIconView\")) safely(\"icon\", () => {\nconst l = icon.layer(), has = !!l.animationForKey_(KEY), want = active && !!icon.window() && (pref(\"dock\") || !inDock(icon)); if (has && (rebuild || !want)) l.removeAnimationForKey_(KEY); if (!want) return; n++; if (has && !rebuild) return;\nconst a = wave(\"transform.translation.y\", -amount, amount, speed * (0.85 + Math.random() * 0.3)); a.setAdditive_(true); a.setTimeOffset_(Math.random() * speed * 2); a.setTimingFunction_(cls(\"CAMediaTimingFunction\").functionWithName_(\"easeInEaseOut\")); l.addAnimation_forKey_(a, KEY);\n}); return n;\n}\nlog(\"FloatIcons 1.0: \" + float(true)); every(4, () => float(false)); onPrefs(() => float(true)); onSwitch(s => { active = s; float(true); });"
+}

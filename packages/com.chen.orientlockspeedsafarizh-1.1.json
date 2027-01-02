@@ -1,0 +1,21 @@
+{
+ "id": "com.chen.orientlockspeedsafarizh",
+ "name": "动画加速 Safari 汉化版",
+ "version": "1.1",
+ "author": "Akuu · 007over汉化（Chen整理）",
+ "description": "加快 Safari 内的动画速度，倍速可调。 ⚠️注意 同类「动画加速」按应用分包，只装对应应用版。基于原版 1.1 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilesafari",
+ "prefs": [
+  {
+   "key": "vitesse",
+   "title": "倍速",
+   "kind": "slider",
+   "default": 1.5,
+   "min": 1,
+   "max": 3,
+   "step": 0.5
+  }
+ ],
+ "script": "const windows = () => cls(\"UIApplication\").sharedApplication().connectedScenes().allObjects() .filter(s => s.isKindOfClass_(cls(\"UIWindowScene\"))).flatMap(s => s.windows()); let isOn = true; function apply() { const speed = isOn ? Number(pref(\"vitesse\")) : 1; for (const w of windows()) w.layer().setSpeed_(speed); } apply(); every(2, apply); onPrefs(apply); onSwitch(on => { isOn = on; apply(); });"
+}

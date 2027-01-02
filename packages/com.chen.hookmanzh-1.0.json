@@ -1,0 +1,81 @@
+{
+ "id": "com.chen.hookmanzh",
+ "name": "灵动岛钩索小人 HookMan 汉化版",
+ "version": "1.0",
+ "author": "Custom (emiralpturkyilmaz-dot) · 007over汉化（Chen整理）",
+ "description": "围围巾的火柴人向灵动岛抛钩索吊在下方荡，偶尔松手翻跟头再抓住；不阻挡触摸。 ⚠️实验性 同类「灵动岛趣味动画」勿与同类岛上宠物插件同时启用。基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "状态栏与灵动岛",
+ "prefs": [
+  {
+   "key": "colour",
+   "title": "小人颜色",
+   "kind": "choice",
+   "default": "白色",
+   "options": [
+    "白色",
+    "黑色",
+    "蓝色",
+    "橙色"
+   ]
+  },
+  {
+   "key": "scarf",
+   "title": "围巾颜色",
+   "kind": "choice",
+   "default": "橙色",
+   "options": [
+    "橙色",
+    "绿色",
+    "紫色",
+    "黄色"
+   ]
+  },
+  {
+   "key": "rope",
+   "title": "绳子长度",
+   "kind": "slider",
+   "default": 22,
+   "min": 8,
+   "max": 70,
+   "step": 2
+  },
+  {
+   "key": "size",
+   "title": "大小 (%)",
+   "kind": "slider",
+   "default": 100,
+   "min": 60,
+   "max": 180,
+   "step": 10
+  },
+  {
+   "key": "gap",
+   "title": "翻跟头间隔（秒）",
+   "kind": "slider",
+   "default": 8,
+   "min": 3,
+   "max": 60,
+   "step": 1
+  },
+  {
+   "key": "top",
+   "title": "灵动岛下边缘位置",
+   "kind": "slider",
+   "default": 48,
+   "min": 20,
+   "max": 90,
+   "step": 1
+  },
+  {
+   "key": "apps",
+   "title": "应用内也显示",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "不阻挡触摸。与灵动岛贴合不准时，调整下边缘位置。"
+  }
+ ],
+ "script": "/* 007over汉化：旧版选项值兼容（双值） */\ntry { var __zhPref = pref, __zhMap = {\"colour\": {\"Beyaz\": \"白色\", \"Siyah\": \"黑色\", \"Mavi\": \"蓝色\", \"Turuncu\": \"橙色\"}, \"scarf\": {\"Turuncu\": \"橙色\", \"Yeşil\": \"绿色\", \"Mor\": \"紫色\", \"Sarı\": \"黄色\"}}; pref = function (k) { var v = __zhPref(k), m = __zhMap[k]; return m && Object.prototype.hasOwnProperty.call(m, v) ? m[v] : v; }; } catch (e) {}\nconst TAG = 0x484F4F4B; let active = true, man = null, pane = null, since = 0;\nconst safely = (what, fn) => { try { return fn(); } catch (e) { log(what + \": \" + e); } };\nconst num = (k, d, a, b) => { const v = pref(k), n = Number(v); return v === null || v === \"\" || !Number.isFinite(n) ? d : Math.min(b, Math.max(a, n)); };\nconst INK = { \"黑色\": [0, 0, 0.05], \"蓝色\": [0.58, 0.8, 1], \"橙色\": [0.07, 0.85, 1] }, CLOTH = { \"橙色\": [0.06, 0.9, 1], \"绿色\": [0.38, 0.8, 0.8], \"紫色\": [0.77, 0.7, 0.95], \"黄色\": [0.14, 0.85, 1] };\nconst paint = c => cls(\"UIColor\").colorWithHue_saturation_brightness_alpha_(c[0], c[1], c[2], 1);\nfunction animate(layer, path, from, to, seconds, loop) {\nconst a = cls(\"CABasicAnimation\").animationWithKeyPath_(path); a.setFromValue_(from); a.setToValue_(to); a.setDuration_(seconds); a.setRemovedOnCompletion_(false); a.setFillMode_(\"forwards\");\nif (loop) { a.setRepeatCount_(1000000); a.setAutoreverses_(true); } a.setTimingFunction_(cls(\"CAMediaTimingFunction\").functionWithName_(\"easeInEaseOut\")); layer.addAnimation_forKey_(a, path);\n}\nfunction stroke(into, lines, colour, width, at) {\nconst path = cls(\"UIBezierPath\").bezierPath(); for (const line of lines) { path.moveToPoint_(line[0]); for (const p of line.slice(1)) path.addLineToPoint_(p); }\nconst l = cls(\"CAShapeLayer\").layer(); l.setPath_(path.CGPath()); l.setFillColor_(cls(\"UIColor\").clearColor().CGColor()); l.setStrokeColor_(colour.CGColor()); l.setLineWidth_(width); l.setLineCap_(\"round\"); l.setLineJoin_(\"round\"); l.setPosition_(at); into.addSublayer_(l); return l;\n}\nfunction gone() {\nfor (const root of views(\"SBRootFolderView\")) { const old = root.viewWithTag_(TAG); if (old) old.removeFromSuperview(); } if (man) safely(\"remove\", () => man.view.removeFromSuperview()); man = null; if (pane) pane.setHidden_(true);\n}\nfunction stage(w, h, x, y) {\nif (!pref(\"apps\")) { const root = views(\"SBRootFolderView\")[0]; return root ? [root, [x, y, w, h]] : null; }\nif (!pane) { const scenes = cls(\"UIApplication\").sharedApplication().connectedScenes().allObjects() || [], scene = scenes.find(s => s.isKindOfClass_(cls(\"UIWindowScene\"))); if (!scene) return null; pane = cls(\"UIWindow\").alloc().initWithWindowScene_(scene); pane.setWindowLevel_(1070); pane.setUserInteractionEnabled_(false); pane.setBackgroundColor_(cls(\"UIColor\").clearColor()); }\npane.setFrame_([x, y, w, h]); pane.setHidden_(false); return [pane, [0, 0, w, h]];\n}\nfunction build() {\ngone(); if (!active) return false; const k = num(\"size\", 100, 60, 180) / 100, rope = num(\"rope\", 22, 8, 70), w = 180 * k, h = (rope + 60) * k, place = stage(w, h, (device.width - w) / 2, num(\"top\", 48, 20, 90)); if (!place) return false;\nconst ink = INK[pref(\"colour\")] ? paint(INK[pref(\"colour\")]) : cls(\"UIColor\").whiteColor(), cloth = paint(CLOTH[pref(\"scarf\")] || CLOTH[\"橙色\"]), s = p => [p[0] * k, p[1] * k], S = lines => lines.map(line => line.map(s));\nconst view = cls(\"UIView\").alloc().initWithFrame_(place[1]); view.setTag_(TAG); view.setUserInteractionEnabled_(false); view.setClipsToBounds_(false);\nconst swing = cls(\"CALayer\").layer(), body = cls(\"CALayer\").layer(); swing.setPosition_([w / 2, 0]); view.layer().addSublayer_(swing);\nconst line = stroke(swing, S([[[0, rope], [0, 0]]]), ink, 1.2 * k, [0, 0]), hook = stroke(swing, S([[[0, 3], [0, 0]], [[-4, 1], [-3, -2], [0, 0], [3, -2], [4, 1]]]), ink, 1.6 * k, [0, 0]);\nbody.setPosition_(s([0, rope])); swing.addSublayer_(body); const head = []; for (let i = 0; i <= 16; i++) head.push([6 + 4.2 * Math.cos(i * Math.PI / 8), 8 + 4.2 * Math.sin(i * Math.PI / 8)]);\nstroke(body, S([head, [[0, 0], [1.5, 7], [6, 15]], [[6, 12.5], [7, 25]], [[6, 15], [12, 18], [15, 14]]]), ink, 2.2 * k, [0, 0]);\nconst left = stroke(body, S([[[0, 0], [-4, 7], [-1, 13]]]), ink, 2.2 * k, s([7, 25])), right = stroke(body, S([[[0, 0], [5, 6], [3, 13]]]), ink, 2.2 * k, s([7, 25])), scarf = stroke(body, S([[[0, 0], [5, -1], [10, 2], [15, 0]]]), cloth, 2.8 * k, s([6, 13]));\nanimate(swing, \"transform.rotation.z\", -0.55, 0.55, 1.25, true); animate(left, \"transform.rotation.z\", -0.3, 0.45, 0.8, true); animate(right, \"transform.rotation.z\", 0.35, -0.3, 0.95, true); animate(scarf, \"transform.rotation.z\", -0.35, 0.3, 0.45, true);\nplace[0].addSubview_(view); man = { view, line, hook, body, k }; since = 0; return true;\n}\nfunction trick() {\nconst m = man; if (!m || !m.view.window()) return;\nanimate(m.line, \"strokeEnd\", 1, 0, 0.25, false); animate(m.hook, \"opacity\", 1, 0, 0.2, false); animate(m.body, \"transform.translation.y\", 0, 18 * m.k, 0.35, false);\nafter(0.35, () => safely(\"catch\", () => { if (man !== m) return; animate(m.line, \"strokeEnd\", 0, 1, 0.16, false); animate(m.hook, \"opacity\", 0, 1, 0.16, false); animate(m.body, \"transform.translation.y\", 18 * m.k, 0, 0.45, false); animate(m.body, \"transform.rotation.z\", 0, 2 * Math.PI, 0.5, false); }));\n}\nlog(\"HookMan 1.0: \" + safely(\"start\", build));\nevery(1, () => safely(\"tick\", () => { if (!active) return; if (!man || !man.view.superview()) { if (pref(\"apps\") || views(\"SBRootFolderView\").length) build(); return; } if (++since >= num(\"gap\", 8, 3, 60)) { since = 0; trick(); } }));\nonPrefs(() => safely(\"prefs\", build)); onSwitch(s => { active = s; safely(\"switch\", build); });"
+}
