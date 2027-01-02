@@ -1,0 +1,48 @@
+{
+ "id": "com.chen.folderpopzh",
+ "name": "文件夹样式 弹性打开 FolderPop 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "主屏幕文件夹以弹性弹出方式打开，时长、弹跳与圆角可调。 与文件夹样式同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "kind": "switch",
+   "key": "pop",
+   "title": "弹性打开",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "duration",
+   "title": "时长（毫秒）",
+   "min": 180,
+   "max": 500,
+   "step": 10,
+   "default": 300
+  },
+  {
+   "kind": "slider",
+   "key": "spring",
+   "title": "过冲（%）",
+   "min": 0,
+   "max": 10,
+   "step": 1,
+   "default": 5
+  },
+  {
+   "kind": "slider",
+   "key": "radius",
+   "title": "圆角半径（pt）",
+   "min": 0,
+   "max": 80,
+   "step": 1,
+   "default": 32
+  },
+  {
+   "kind": "note",
+   "title": "在 GhostFolders 关闭「隐藏打开后文件夹背景」可看到圆角面板。"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.folderpop';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次激活时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const folder = 'SBFloatyFolderView', plate = 'SBFolderBackgroundView';\n  const type = cls(folder), engine = cls('CAKeyframeAnimation');\n  if (!type) return;\n  const key = 'com.exlon360.folderpop.open';\n  const records = [];\n  let enabled = true, animating = null, pending = null;\n  const safe = fn => { try { return fn(); } catch (_) { return null; } };\n  const same = (a,b) => a === b || !!(a && b && a.isEqual_(b));\n  const value = (name,initial,min,max) => Math.min(max,Math.max(min,Number(pref(name) ?? initial)));\n\n  function stopAnimation() {\n    const old = animating;\n    animating = null;\n    if (old) safe(() => old.removeAnimationForKey_(key));\n  }\n  function prepare() {\n    const animation = engine.animationWithKeyPath_('transform.scale');\n    const extra = value('spring',5,0,10)/100;\n    animation.setValues_([0.73,1+extra,1-extra*0.32,1+extra*0.08,1]);\n    animation.setKeyTimes_([0,0.47,0.73,0.91,1]);\n    animation.setDuration_(value('duration',300,180,500)/1000);\n    return animation;\n  }\n  function present(view) {\n    if (!enabled || !pending || !view?.window() || !view.isKindOfClass_(type)) return;\n    const animation = pending;\n    pending = null;\n    stopAnimation();\n    const layer = view.layer();\n    layer.addAnimation_forKey_(animation,key);\n    animating = layer;\n  }\n  function push(controller,orig,icon,location,animated) {\n    if (!enabled || !animated || !(pref('pop') ?? true) ||\n        !safe(() => !controller.isEditing() && !controller.isAnimating() &&\n          controller.respondsToSelector_('innerFolderController') &&\n          !controller.innerFolderController())) return orig();\n    const animation = safe(prepare);\n    if (!animation) return orig();\n    pending = animation;\n    // Only replace the animated flag. JinSB forwards the original completion.\n    const result = orig(icon,location,false);\n    const update = () => {\n      if (pending === animation) safe(() => present(controller.innerFolderController()?.folderViewIfLoaded()));\n    };\n    update();\n    if (pending === animation) after(0.02,() => {\n      update();\n      if (pending === animation) pending = null;\n    });\n    return result;\n  }\n  function restore(i) {\n    const old = records.splice(i,1)[0];\n    safe(() => {\n      if (old.layer.cornerRadius() === old.applied) old.layer.setCornerRadius_(old.radius);\n      if (!old.clipped && old.layer.masksToBounds()) old.layer.setMasksToBounds_(false);\n    });\n  }\n  function style(v) {\n    const i = records.findIndex(r => same(v,r.view));\n    let parent = v.superview();\n    for (let n=0; parent && n<20 && !parent.isKindOfClass_(type); n++) parent=parent.superview();\n    if (!v.window() || !parent?.isKindOfClass_(type)) {\n      if (i!==-1) restore(i);\n      return;\n    }\n    const [,,w,h] = v.bounds();\n    if (!(w>0 && h>0)) return;\n    const layer = v.layer(), radius = layer.cornerRadius();\n    const applied = Math.min(w/2,h/2,value('radius',32,0,80));\n    if (i===-1) records.push({view:v,layer,radius,applied,clipped:layer.masksToBounds()});\n    else {\n      if (radius !== records[i].applied) records[i].radius=radius;\n      records[i].applied=applied;\n    }\n    if (radius !== applied) layer.setCornerRadius_(applied);\n    if (!layer.masksToBounds()) layer.setMasksToBounds_(true);\n  }\n  function refresh() {\n    pending=null;\n    stopAnimation();\n    while (records.length) restore(records.length-1);\n    if (enabled && cls(plate)) for (const v of views(plate)) safe(() => style(v));\n  }\n  if (engine && cls('SBFolderController')) {\n    safe(() => hook('SBFolderController','pushFolderIcon:location:animated:completion:',push));\n    safe(() => hook(folder,'didMoveToWindow',(v,orig) => {\n      const result=orig();\n      safe(() => {\n        if (!v.window() && same(v.layer(),animating)) stopAnimation();\n        else if (pending) present(v);\n      });\n      return result;\n    }));\n  }\n  if (cls(plate)) for (const selector of ['layoutSubviews','didMoveToWindow']) {\n    safe(() => hook(plate,selector,(v,orig) => {\n      const result=orig();\n      if (enabled) safe(() => style(v));\n      return result;\n    }));\n  }\n  onSwitch(on => { enabled=!!on; refresh(); });\n  onPrefs(refresh);\n  refresh();\n})();\n\n});\n"
+}

@@ -1,0 +1,70 @@
+{
+ "id": "com.chen.cybergridlockzh",
+ "name": "锁屏特效 赛博透视网格 CyberGridLock 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "在发光双色锁屏地平线下描绘移动的透视网格，复古赛博风，可调配色与地平线高度。 同类：与锁屏特效类同类（本批温馨烛火、萤火虫、雨滴玻璃等），勿同时启用多个叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "palette",
+   "title": "激光配色",
+   "options": [
+    "Miami",
+    "Arcade",
+    "Solar"
+   ],
+   "default": "Miami"
+  },
+  {
+   "kind": "slider",
+   "key": "horizon",
+   "title": "地平线高度（%）",
+   "min": 30,
+   "max": 55,
+   "step": 1,
+   "default": 48
+  },
+  {
+   "kind": "slider",
+   "key": "rays",
+   "title": "每侧射线数量",
+   "min": 5,
+   "max": 20,
+   "step": 1,
+   "default": 12
+  },
+  {
+   "kind": "slider",
+   "key": "period",
+   "title": "移动周期（秒）",
+   "min": 3,
+   "max": 15,
+   "step": 1,
+   "default": 6
+  },
+  {
+   "kind": "slider",
+   "key": "opacity",
+   "title": "不透明度（%）",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "default": 75
+  },
+  {
+   "kind": "switch",
+   "key": "animate",
+   "title": "启用动画",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "lowPower",
+   "title": "低电量模式时暂停",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.cybergridlock';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let scene, stop, active = true, warned = false;\n  const value = (key, fallback, min, max) => {\n    const n = Number(pref(key) ?? fallback);\n    return Number.isFinite(n) ? Math.min(max, Math.max(min,n)) : fallback;\n  };\n  const visible = v => v?.window() && !v.isHidden() && v.alpha() > 0;\n  const same = (a,b) => a === b || !!a?.isEqual_(b);\n  const paths = cls('UIBezierPath');\n  function clear() {\n    const old = scene;\n    scene = null;\n    if (!old) return;\n    old.canvas.removeFromSuperview();\n    old.animating.forEach(layer => layer.removeAllAnimations());\n  }\n  function target() {\n    const light = cls('SBBacklightController')?.sharedInstanceIfExists();\n    if (light && !light.screenIsOn()) return;\n    if (pref('lowPower') !== false && cls('NSProcessInfo').processInfo().isLowPowerModeEnabled()) return;\n    const lock = cls('SBLockScreenManager').sharedInstance();\n    if (!lock.isLockScreenVisible()) {\n      return;\n    }\n    const sheet = lock.respondsToSelector_('coverSheetViewController') && lock.coverSheetViewController();\n    if (sheet && (sheet.respondsToSelector_('isMainPageVisible') && !sheet.isMainPageVisible() ||\n        ['isScreenOffMode','isInScreenOffMode','isPasscodeLockVisible','isInlinePasscodeLockVisible']\n        .some(key => sheet.respondsToSelector_(key) && sheet.call(key)))) return;\n    const root = sheet && sheet.respondsToSelector_('viewIfLoaded') ? sheet.viewIfLoaded() :\n      visible(scene?.root) ? scene.root : views('CSCoverSheetView').find(visible);\n    if (!visible(root)) return;\n    const host = root.respondsToSelector_('contentView') ? root.contentView() : root;\n    if (!visible(host)) return;\n    return {root,host,anchor:[]};\n  }\n\n  function shape(parent, path, rgb, alpha, width = 0) {\n    const ink = cls('UIColor').colorWithRed_green_blue_alpha_(...rgb,alpha);\n    const layer = cls('CAShapeLayer').layer();\n    layer.setFrame_(parent.bounds());\n    layer.setPath_(path.CGPath());\n    layer.setFillColor_(width ? null : ink.CGColor());\n    if (width) {\n      layer.setStrokeColor_(ink.CGColor());\n      layer.setLineWidth_(width);\n    }\n    parent.addSublayer_(layer);\n    return layer;\n  }\n  function animate(layer, key, frames, duration, offset = 0) {\n    if (pref('animate') === false) return;\n    const motion = cls('CAKeyframeAnimation').animationWithKeyPath_(key);\n    motion.setValues_(frames);\n    motion.setDuration_(duration);\n    motion.setTimeOffset_(offset * duration);\n    motion.setRepeatCount_(1000000);\n    layer.addAnimation_forKey_(motion,'com.exlon360.cybergridlock.' + key);\n    scene.animating.add(layer);\n  }\n\n  function draw(parent,w,h) {\n    const palettes = {\n      Miami:[[1,0.08,0.68],[0.04,0.92,1]],\n      Arcade:[[0.65,0.37,1],[0.21,1,0.64]],\n      Solar:[[1,0.66,0.08],[1,0.14,0.19]]\n    };\n    const [sky,ray] = palettes[pref('palette')] || palettes.Miami;\n    const depth = h*value('horizon',48,30,55)/100, y = h-depth;\n    const n = Math.round(value('rays',12,5,20));\n    const road = paths.bezierPathWithRect_([0,y,w,depth]);\n    shape(parent,road,[0.035,0.01,0.14],0.38);\n    const rays = paths.bezierPath();\n    for (let i = -n; i<=n; i++) {\n      rays.moveToPoint_([w/2,y]);\n      rays.addLineToPoint_([w/2+i*w*1.6/n,h]);\n    }\n    for (const [width,a] of [[5,0.09],[2.5,0.15],[0.85,0.93]]) shape(parent,rays,ray,a,width);\n\n    const line = paths.bezierPath();\n    line.moveToPoint_([0,y]);\n    line.addLineToPoint_([w,y]);\n    for (const [width,a] of [[60,0.04],[32,0.08],[14,0.17],[6,0.36],[2,1]]) {\n      shape(parent,line,sky,a,width);\n    }\n    shape(parent,line,[1,0.94,1],0.95,0.8);\n\n    // Accelerate each rail from the vanishing point and fade before wrapping.\n    const speed = value('period',6,3,15);\n    const travel = Array.from({length:25},(_,i) => depth*(i/24)**2.35);\n    for (let i=0; i<13; i++) {\n      const phase = (i+0.4)/13;\n      for (const [width,a] of [[4,0.18],[1,0.96]]) {\n        const rail = shape(parent,line,sky,a,width);\n        rail.setPosition_([w/2,h/2+depth*phase**2.35]);\n        animate(rail,'position.y',travel.map(d => h/2+d),speed,phase);\n        animate(rail,'opacity',[0,0.42,0.7,0.85,1,1,1,1,1,1,1,0],speed,phase);\n      }\n    }\n  }\n\n  function refresh() {\n    if (!active) return;\n    try {\n      const opacity = value('opacity',75,0,100)/100;\n      const t = opacity && target();\n      if (!t) return clear();\n      const {root,host,anchor} = t;\n      const frame = host.bounds();\n      if (!frame.every(Number.isFinite) || Math.min(frame[2],frame[3]) < 160) return clear();\n      const layout = [...frame,...anchor].map(n => Math.round(n*2)).join('/');\n      if (scene && scene.layout === layout && same(scene.canvas.superview(),host)) return;\n      clear();\n      const canvas = cls('UIView').alloc().initWithFrame_(frame);\n      scene = {root,host,layout,canvas,animating:new Set()};\n      canvas.setUserInteractionEnabled_(false);\n      canvas.setAccessibilityElementsHidden_(true);\n      canvas.setClipsToBounds_(true);\n      canvas.setAlpha_(opacity);\n      draw(canvas.layer(),frame[2],frame[3],...anchor);\n      host.insertSubview_atIndex_(canvas,0);\n    } catch (_) {\n      clear();\n      if (!warned) log('赛博透视网格无法适配当前主屏幕布局。');\n      warned = true;\n    }\n  }\n  function configure(on) {\n    active = !!on;\n    if (stop) stop();\n    stop = null;\n    clear();\n    if (!active || !value('opacity',75,0,100)) return;\n    refresh();\n    stop = every(1,refresh);\n  }\n  if (typeof onPost === 'function') {\n    try { onPost('com.apple.springboard.lockstate',refresh); } catch (_) {}\n  }\n  onSwitch(configure);\n  onPrefs(() => configure(active));\n  configure(true);\n})();\n\n});\n"
+}

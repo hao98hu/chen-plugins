@@ -1,0 +1,35 @@
+{
+ "id": "com.chen.newbieclipzh",
+ "name": "剪贴板历史呼出 newbieClip 汉化版",
+ "version": "1.0.0",
+ "author": "newbie（汉化：Chen）",
+ "description": "状态栏/灵动岛两侧滑动调出 ClipLog 剪贴板列表（需开启 jinsb 内置 ClipLog），触发方式可选方向与区域。 同类：与剪贴板历史呼出 ClipLog Trigger 功能重叠，二选一，勿同时启用。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "效率与手势",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "启用",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "triggerMode",
+   "title": "触发方式",
+   "kind": "choice",
+   "default": "状态栏右滑",
+   "options": [
+    "状态栏任意方向滑动",
+    "状态栏左滑",
+    "状态栏右滑",
+    "灵动岛两侧任意滑动",
+    "灵动岛左侧任意滑动",
+    "灵动岛右侧任意滑动",
+    "灵动岛左侧左滑",
+    "灵动岛左侧右滑",
+    "灵动岛右侧左滑",
+    "灵动岛右侧右滑"
+   ]
+  }
+ ],
+ "script": "// newbieClip: status-bar swipe opens ClipLog via its Darwin notification.\nlog(\"newbieClip 1.0 ready\");\nlet sx=null, sy=null, last=0;\nhook(\"UIApplication\", \"sendEvent:\", (self, orig, event) => {\n  try {\n    if (pref(\"enabled\") === false) return orig(event);\n    const ts = event.allTouches();\n    if (ts) {\n      const t = ts.anyObject();\n      if (t) {\n        const p = t.locationInView_(null), ph = t.phase();\n        if (p[1] < 60) {\n          if (ph === 0) { sx = p[0]; sy = p[1]; }\n          if (ph === 1 && sx !== null) {\n            const dx = p[0]-sx, dy = p[1]-sy, now = Date.now();\n            const mode = pref(\"triggerMode\") || \"状态栏右滑\";\n            const cx = device.width/2, isl = 63, T = 25;\n            const side = sx < cx-isl ? \"L\" : (sx > cx+isl ? \"R\" : \"C\");\n            let ok = false;\n            if (mode===\"状态栏任意方向滑动\") ok=Math.abs(dx)>T;\n            else if (mode===\"状态栏左滑\") ok=dx<-T;\n            else if (mode===\"状态栏右滑\") ok=dx>T;\n            else if (mode===\"灵动岛两侧任意滑动\") ok=side!==\"C\"&&Math.abs(dx)>T;\n            else if (mode===\"灵动岛左侧任意滑动\") ok=side===\"L\"&&Math.abs(dx)>T;\n            else if (mode===\"灵动岛右侧任意滑动\") ok=side===\"R\"&&Math.abs(dx)>T;\n            else if (mode===\"灵动岛左侧左滑\") ok=side===\"L\"&&dx<-T;\n            else if (mode===\"灵动岛左侧右滑\") ok=side===\"L\"&&dx>T;\n            else if (mode===\"灵动岛右侧左滑\") ok=side===\"R\"&&dx<-T;\n            else if (mode===\"灵动岛右侧右滑\") ok=side===\"R\"&&dx>T;\n            if (ok && Math.abs(dy)<30 && now-last>800) {\n              last=now; sx=null;\n              log(\"newbieClip swipe trigger\");\n              post(\"com.34306.cliplog.toggle\");\n            }\n          }\n        }\n      }\n    }\n  } catch(e) {}\n  return orig(event);\n});\n"
+}

@@ -1,0 +1,46 @@
+{
+ "id": "com.chen.laserscrollzh",
+ "name": "Safari 增强 激光滚动条 LaserScroll 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "把竖向滚动条换成页面右边缘的发光进度光束。注入Safari，关闭该 App 后需重新注入才生效。 与 Safari 增强同类，勿与同功能插件同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilesafari",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "color",
+   "title": "激光颜色",
+   "options": [
+    "青",
+    "品红",
+    "青柠",
+    "琥珀"
+   ],
+   "default": "青"
+  },
+  {
+   "kind": "slider",
+   "key": "width",
+   "title": "光束宽（pt）",
+   "default": 3,
+   "min": 1,
+   "max": 5,
+   "step": 1
+  },
+  {
+   "kind": "slider",
+   "key": "glow",
+   "title": "光晕强度（%）",
+   "default": 85,
+   "min": 0,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "kind": "note",
+   "title": "光束跟随 App 竖向滚动指示条，并随其淡出。"
+  }
+ ],
+ "script": "function __jinsbZhPref(k) { const v = pref(k); const m = {\"color\": {\"青\": \"Cyan\", \"品红\": \"Magenta\", \"青柠\": \"Lime\", \"琥珀\": \"Amber\"}}; const t = m[k]; return t && Object.prototype.hasOwnProperty.call(t,String(v)) ? t[String(v)] : v; }\n/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const name = '_UIScrollViewScrollIndicator';\n  const scrollClass = cls('UIScrollView');\n  if (!scrollClass || !cls(name)) return;\n  const live = new Set();\n  const same = (a,b) => a === b || !!a?.isEqual_(b);\n  let active = true, updating = false;\n  const clamp = (n,min,max) => Math.max(min, Math.min(max,n));\n\n  function restore(item) {\n    if (!item) return;\n    live.delete(item);\n    const {host, fill, beam, clipped} = item;\n    try { beam.removeFromSuperview(); } catch (_) {}\n    try { if (fill.isHidden()) fill.setHidden_(false); } catch (_) {}\n    if (clipped) try { host.setClipsToBounds_(true); } catch (_) {}\n  }\n\n  function mount(host, fill) {\n    const palette = {Cyan:[0.04,0.92,1], Magenta:[1,0.15,0.67], Lime:[0.56,1,0.12], Amber:[1,0.66,0.08]};\n    const rgb = palette[__jinsbZhPref('color')];\n    const tint = cls('UIColor').colorWithRed_green_blue_alpha_(...(Array.isArray(rgb) ? rgb : palette.Cyan),1);\n    const width = clamp(Number(__jinsbZhPref('width')) || 3,1,5);\n    const intensity = clamp(Number(__jinsbZhPref('glow') ?? 85),0,100) / 100;\n    const beam = cls('UIView').alloc().initWithFrame_([0,0,width,width]);\n    beam.setUserInteractionEnabled_(false);\n    beam.setBackgroundColor_(tint);\n    const layer = beam.layer();\n    layer.setCornerRadius_(width/2);\n    layer.setShadowOffset_([0,0]);\n    layer.setShadowColor_(tint.CGColor());\n    layer.setShadowRadius_(width + 2);\n    layer.setShadowOpacity_(intensity);\n    const item = {host,fill,beam,width,clipped:host.clipsToBounds()};\n    live.add(item);\n    try {\n      if (item.clipped) host.setClipsToBounds_(false);\n      host.addSubview_(beam);\n      fill.setHidden_(true);\n      return item;\n    } catch (_) { restore(item); return null; }\n  }\n\n  // A non-interactive child follows UIKit's native fade and drag gestures.\n  // Convert the viewport's right edge into the moving thumb's coordinates.\n  function paint(host) {\n    if (!active || updating) return;\n    updating = true;\n    let item;\n    try {\n      item = [...live].find(entry=>same(entry.host,host));\n      const scroll = host.superview();\n      if (!host.window() || !scroll?.isKindOfClass_(scrollClass) ||\n          !scroll.showsVerticalScrollIndicator() || !scroll.respondsToSelector_('_verticalScrollIndicator') ||\n          !same(host,scroll.call('_verticalScrollIndicator')) ||\n          !host.respondsToSelector_('roundedFillView')) return restore(item);\n      const fill = host.roundedFillView();\n      if (!fill || !same(host,fill.superview())) return restore(item);\n      const [x,y,w,h] = scroll.bounds();\n      const [top,,bottom] = scroll.adjustedContentInset();\n      const range = scroll.contentSize()[1] + top + bottom - h;\n      const inset = Math.max(0,top) + 4;\n      const track = h - inset - Math.max(0,bottom) - 4;\n      if (![x,y,w,h,range,track].every(Number.isFinite) || range <= 1 || track < 30 || w < 40)\n        return restore(item);\n      if (item && (!same(fill,item.fill) || !same(host,item.beam.superview()))) {\n        restore(item);\n        item = null;\n      }\n      if (!item && !fill.isHidden()) item = mount(host,fill);\n      if (!item) return;\n      if (!fill.isHidden()) fill.setHidden_(true);\n      const progress = clamp((y + top)/range,0,1);\n      const start = scroll.convertPoint_toView_([x+w-item.width-4,y+inset],host);\n      const length = Math.max(item.width, track * progress);\n      item.beam.setFrame_([start[0],start[1],item.width,length]);\n    } catch (_) { restore(item); }\n    finally { updating = false; }\n  }\n\n  function refresh() {\n    updating = true;\n    try { for (const item of live) restore(item); }\n    finally { updating = false; }\n    if (active) views(name).forEach(paint);\n  }\n  for (const event of ['didMoveToWindow','layoutSubviews','setFrame:']) {\n    hook(name,event,(host,orig)=>{\n      const result = orig();\n      paint(host);\n      return result;\n    });\n  }\n  onSwitch(on => { active = !!on; refresh(); });\n  onPrefs(refresh);\n  refresh();\n})();\n"
+}

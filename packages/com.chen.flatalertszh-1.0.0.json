@@ -1,0 +1,52 @@
+{
+ "id": "com.chen.flatalertszh",
+ "name": "弹窗样式 直角扁平 FlatAlerts 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "给 UIKit 弹窗直角、强调色描边与更紧凑的按钮间距。注入设置，关闭该 App 后需重新注入才生效。 与弹窗样式同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.Preferences",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "accent",
+   "title": "描边",
+   "options": [
+    "青",
+    "紫",
+    "珊瑚",
+    "薄荷"
+   ],
+   "default": "青"
+  },
+  {
+   "kind": "slider",
+   "key": "radius",
+   "title": "圆角半径（pt）",
+   "min": 0,
+   "max": 12,
+   "default": 3,
+   "step": 1
+  },
+  {
+   "kind": "slider",
+   "key": "border",
+   "title": "描边宽（pt）",
+   "min": 0,
+   "max": 3,
+   "default": 1.5,
+   "step": 0.5
+  },
+  {
+   "kind": "switch",
+   "key": "compact",
+   "title": "紧凑按钮间距",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "原动作标签、点按目标、确认步骤与取消行为保持不变。"
+  }
+ ],
+ "script": "function __jinsbZhPref(k) { const v = pref(k); const m = {\"accent\": {\"青\": \"Cyan\", \"紫\": \"Violet\", \"珊瑚\": \"Coral\", \"薄荷\": \"Mint\"}}; const t = m[k]; return t && Object.prototype.hasOwnProperty.call(t,String(v)) ? t[String(v)] : v; }\n/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const group = '_UIAlertControllerInterfaceActionGroupView';\n  const styles = 'UIAlertControllerVisualStyle';\n  const palette = {Cyan:[.10,.71,.96],Violet:[.63,.42,1],Coral:[1,.43,.36],Mint:[.13,.80,.60]};\n  const same = (a,b) => a === b || !!a?.isEqual_(b);\n  const records = [];\n  let active = true;\n  function number(key, fallback, max) {\n    const n = Number(__jinsbZhPref(key) ?? fallback);\n    return Number.isFinite(n) ? Math.min(max,Math.max(0,n)) : fallback;\n  }\n  function forget(i) {\n    const rec = records.splice(i,1)[0];\n    rec.stroke.removeFromSuperview();\n    for (const [layer, original] of rec.saved) {\n      if (layer.cornerRadius()===rec.radius) layer.setCornerRadius_(original);\n    }\n  }\n  function style(view) {\n    const index = records.findIndex(r=>same(r.view,view));\n    if (!active || !view.window()) {\n      if (index>=0) forget(index);\n      return;\n    }\n    const background = view.backgroundView();\n    if (index>=0 && !same(records[index].background,background)) forget(index);\n    let rec = records.find(r=>same(r.view,view));\n    if (!rec) {\n      const radius = number('radius',3,12);\n      // An independent, noninteractive outline leaves UIKit's own borders,\n      // text, scrolling, input fields and accessibility actions intact.\n      const stroke = cls('UIView').alloc().initWithFrame_(view.bounds());\n      stroke.setUserInteractionEnabled_(false);\n      stroke.setIsAccessibilityElement_(false);\n      stroke.setAutoresizingMask_(18);\n      const layer = stroke.layer();\n      const rgb = palette[__jinsbZhPref('accent')] || palette.Cyan;\n      const color = cls('UIColor').colorWithRed_green_blue_alpha_(...rgb,1);\n      layer.setBorderColor_(color.CGColor());\n      layer.setBorderWidth_(number('border',1.5,3));\n      layer.setCornerRadius_(radius);\n      const saved = [view,background].filter(Boolean).map(v=>[v.layer(),v.layer().cornerRadius()]);\n      rec = {view,background,stroke,radius,saved};\n      records.push(rec);\n      view.addSubview_(stroke);\n    }\n    for (const [layer] of rec.saved) {\n      if (layer.cornerRadius()!==rec.radius) layer.setCornerRadius_(rec.radius);\n    }\n  }\n  function attempt(fn) { try { fn(); } catch (_) {} }\n  function update(on) {\n    active = !!on;\n    for (let i=records.length-1;i>=0;i--) attempt(()=>forget(i));\n    if (active && cls(group)) for (const v of views(group)) attempt(()=>style(v));\n  }\n  if (cls(styles)) hook(styles,'actionSpacingForHorizontalLayout:',(self,orig)=>{\n    const gap = orig();\n    // Only reduce positive inter-button whitespace. UIKit measures each\n    // button and handles larger text and accessibility sizing as usual.\n    return active && __jinsbZhPref('compact')!==false && Number.isFinite(gap) && gap>2 ? 2 : gap;\n  });\n  if (cls(group)) for (const event of ['didMoveToWindow','layoutSubviews']) {\n    hook(group,event,(v,orig)=>{\n      const result=orig();\n      attempt(()=>style(v));\n      return result;\n    });\n  }\n  onSwitch(update);\n  onPrefs(()=>update(active));\n  update(true);\n})();\n"
+}

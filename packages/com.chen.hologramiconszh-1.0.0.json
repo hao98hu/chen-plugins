@@ -1,0 +1,52 @@
+{
+ "id": "com.chen.hologramiconszh",
+ "name": "图标外观 全息彩虹膜 HologramIcons 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "倾斜手机时，一道彩虹箔光带扫过主屏幕应用图标，可调膜面效果与反射强度。 同类：与图标外观类同类（本批霓虹边框、素描本手绘框、极简文字图标等），勿同时启用多个叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "finish",
+   "title": "膜面效果",
+   "default": "Opal",
+   "options": [
+    "Opal",
+    "Solar",
+    "Ultraviolet"
+   ]
+  },
+  {
+   "kind": "slider",
+   "key": "travel",
+   "title": "倾斜灵敏度（%）",
+   "default": 85,
+   "min": 20,
+   "max": 150,
+   "step": 5
+  },
+  {
+   "kind": "slider",
+   "key": "strength",
+   "title": "反射强度（%）",
+   "default": 65,
+   "min": 10,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "kind": "switch",
+   "key": "rim",
+   "title": "彩色边缘",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "dock",
+   "title": "包含程序坞",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.hologramicons';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const read = fn => { try { return fn(); } catch (_) { return null; } };\n  const same = (a,b) => a === b || !!read(() => a && b && a.isEqual_(b));\n  const level = (key, fallback, min, max) => {\n    const value = Number(pref(key) ?? fallback);\n    return Number.isFinite(value) ? Math.max(min,Math.min(max,value)) : fallback;\n  };\n  let root, stop, active = true, records = [];\n  const color = (r,g,b,a) => cls('UIColor').colorWithRed_green_blue_alpha_(r,g,b,a);\n  function canvas(bounds) {\n    const view = cls('UIView').alloc().initWithFrame_(bounds);\n    view.setUserInteractionEnabled_(false);\n    view.setAccessibilityElementsHidden_(true);\n    return view;\n  }\n\n  const palettes = {\n    Opal:[[1,.25,.69],[.68,.49,1],[.06,.81,1],[.64,1,.89],[1,1,1],[1,.93,.41],[1,.49,.19]],\n    Solar:[[1,.24,.25],[1,.54,.1],[1,.85,.2],[1,.97,.8],[1,1,1],[1,.51,.58],[.74,.37,1]],\n    Ultraviolet:[[.56,.1,1],[.27,.26,1],[.25,.82,1],[.67,1,1],[1,1,1],[.85,.36,1],[.36,.1,1]]\n  };\n  function motion(axis,type,range) {\n    const effect = cls('UIInterpolatingMotionEffect').alloc().initWithKeyPath_type_('center.'+axis,type);\n    effect.setMinimumRelativeValue_(-range);\n    effect.setMaximumRelativeValue_(range);\n    return effect;\n  }\n\n  function draw(item,index) {\n    const {image,bounds} = item, [,,w,h] = bounds;\n    const view = item.view = canvas(bounds);\n    const colors = palettes[pref('finish')] || palettes.Opal;\n    view.setAlpha_(level('strength',65,10,100)/100);\n    view.setClipsToBounds_(true);\n    view.layer().setCornerRadius_(w*.225);\n    read(() => view.layer().setCornerCurve_('continuous'));\n    const foil = canvas([0,0,w,h]);\n    // Wide transparent foundation and prism slivers share a single tilt transform.\n    const center = w*(.48 + .14*Math.sin(index*1.4));\n    function beam(offset,width,ink) {\n      const strip = canvas([center+offset*w-width*w/2,-h*.55,width*w,h*2.1]);\n      strip.setBackgroundColor_(ink);\n      strip.setTransform_([.8660254,.5,-.5,.8660254,0,0]);\n      foil.addSubview_(strip);\n    }\n    beam(0,.43,color(1,1,1,.09));\n    colors.forEach((rgb,i) => beam((i-3)*.044,.041,color(...rgb,[.09,.16,.27,.37,.56,.31,.17][i])));\n    beam(.29,.016,color(1,1,1,.48));\n    beam(-.32,.025,color(...colors[0],.23));\n    const travel = w*level('travel',85,20,150)/100;\n    const group = cls('UIMotionEffectGroup').alloc().init();\n    group.setMotionEffects_([motion('x',0,travel),motion('y',1,travel*.54)]);\n    foil.addMotionEffect_(group);\n    view.addSubview_(foil);\n    if (pref('rim') !== false) {\n      for (const side of [-1,1]) {\n        const edge = canvas([side*1.25,side*.65,w,h]);\n        edge.layer().setCornerRadius_(w*.225);\n        read(() => edge.layer().setCornerCurve_('continuous'));\n        edge.layer().setBorderWidth_(1.45);\n        edge.layer().setBorderColor_(color(...colors[side < 0 ? 2 : 0],.88).CGColor());\n        view.addSubview_(edge);\n      }\n    }\n    image.addSubview_(view);\n  }\n\n  function visible() {\n    if (!cls('UIApplication').sharedApplication().isShowingHomescreen() ||\n        cls('SBLockScreenManager').sharedInstance().isUILocked() ||\n        read(() => cls('SBControlCenterCoordinator').sharedInstanceIfExists().isVisible())) return [];\n    const manager = cls('SBIconController').sharedInstance().iconManager();\n    if (manager.isEditing() || manager.isIconDragging() || manager.hasOpenFolder()) return [];\n    if (!root?.window() || root.isHidden())\n      root = views('SBRootFolderView').find(v => v.window() && !v.isHidden());\n    if (!root || root.window().isHidden()) return [];\n    const lists = [root.currentIconListView()];\n    if (pref('dock') !== false) {\n      const dock = read(() => root.dockListView()) || read(() => root.dockView().dockListView());\n      if (dock && !same(dock,lists[0])) lists.push(dock);\n    }\n    const items = [];\n    for (const list of lists) {\n      if (!list?.window() || list.isHidden()) continue;\n      let icons = read(() => list.visibleIconViews());\n      if (!Array.isArray(icons)) icons = read(() => icons.allObjects()) || list.subviews();\n      for (const tile of icons) {\n        if (!read(() => tile.isKindOfClass_(cls('SBIconView')) && tile.window() &&\n            !tile.isHidden() && tile.icon().isApplicationIcon())) continue;\n        const image = read(() => tile._iconImageView()) || read(() => tile.iconImageView());\n        if (!image || image.isHidden() || !image.window()) continue;\n        const bounds = image.bounds(), [,,w,h] = bounds;\n        if (bounds.every(Number.isFinite) && w >= 24 && w <= 150 && Math.abs(w-h) <= 4)\n          items.push({image,bounds});\n      }\n    }\n    return items;\n  }\n  function remove(item) {\n    read(() => item.view.removeFromSuperview());\n  }\n  function refresh() {\n    const old = records, next = [];\n    const items = read(visible) || [];\n    for (const [index,item] of items.entries()) {\n      const matches = record => record && same(record.image,item.image);\n      const at = matches(old[index]) ? index : old.findIndex(matches);\n      const previous = old[at];\n      if (previous) {\n        old[at] = null;\n        if (previous.bounds.every((n,i) => n === item.bounds[i]) &&\n            read(() => same(previous.view.superview(),item.image))) {\n          next.push(previous);\n          continue;\n        }\n        remove(previous);\n      }\n      if (read(() => { draw(item,index); return true; })) next.push(item);\n      else remove(item);\n    }\n    for (const item of old) if (item) remove(item);\n    records = next;\n  }\n  function configure(on) {\n    active = !!on;\n    if (stop) stop();\n    stop = root = null;\n    records.forEach(remove);\n    records = [];\n\n    if (!active) return;\n    refresh();\n    stop = every(0.5,refresh);\n  }\n  onSwitch(configure);\n  onPrefs(() => configure(active));\n  configure(true);\n})();\n\n});\n"
+}

@@ -1,0 +1,149 @@
+{
+  "id": "com.chen.ltelabelzh",
+  "name": "状态栏 LTE 标识 LTE Label 汉化版",
+  "version": "0.2.0",
+  "author": "JackieZ123430 · plove 汉化整合（Chen整理）",
+  "description": "把状态栏 4G 等网络标识改成 LTE 或自定义文字，只改显示不改网络；按原标识（4G/LTE/5G/3G 等）分别填写，建议 1–4 个字符。 ⚠️实验性：作者自述实验性、未真机验证，效果因机型与运营商而异；下次系统刷新网络标识时生效，图形图标、Wi-Fi 和 SOS 不变。 同类：与状态栏网络标识替换类同类，勿同时启用其他网络标识替换插件。 基于原版 0.2.0 汉化，功能不变（未装机验证）。",
+  "section": "状态栏与灵动岛",
+  "prefs": [
+    {
+      "kind": "note",
+      "title": "按原标识分别填写，只替换一次。建议 1–4 个字符，超过 8 个字符将保留原标识。结束编辑后，下次系统刷新网络标识时生效。"
+    },
+    {
+      "kind": "switch",
+      "key": "legacy4g",
+      "title": "4G 留空时显示 LTE",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "留空保留原标识。要恢复原生 4G，请关闭上方开关并清空 4G，或直接填 4G。"
+    },
+    {
+      "kind": "text",
+      "title": "4G",
+      "key": "label_4g",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "LTE",
+      "key": "label_lte",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "5G",
+      "key": "label_5g",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "5G+",
+      "key": "label_5gPlus",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "5G-A",
+      "key": "label_5gA",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "5G UC",
+      "key": "label_5gUC",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "5G UW",
+      "key": "label_5gUW",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "5G E",
+      "key": "label_5gE",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "4G+",
+      "key": "label_4gPlus",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "LTE+",
+      "key": "label_ltePlus",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "LTE-A",
+      "key": "label_lteA",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "3G",
+      "key": "label_3g",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "H+",
+      "key": "label_hPlus",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "H",
+      "key": "label_h",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "2G",
+      "key": "label_2g",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "E",
+      "key": "label_e",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "EDGE",
+      "key": "label_edge",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "G",
+      "key": "label_g",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "GPRS",
+      "key": "label_gprs",
+      "default": ""
+    },
+    {
+      "kind": "text",
+      "title": "1x",
+      "key": "label_1x",
+      "default": ""
+    },
+    {
+      "kind": "note",
+      "title": "5G-A 包括 5GA 和 5Gᴬ。仅处理文字，图形图标、Wi-Fi 和 SOS 不变。请勿同时启用其他网络标识替换插件。"
+    }
+  ],
+  "script": "// LTE Label 0.2.0 | Only change the displayed cellular label.\n(() => {\n    const view = \"STUIStatusBarCellularNetworkTypeView\";\n    const method = \"setText:prefixLength:withStyleAttributes:forType:animated:\";\n    const target = cls(view);\n    if (!target || !target.instancesRespondToSelector_(method)) {\n        log(\"[LTE Label 0.2] 未找到蜂窝文字接口，已跳过。\");\n        return;\n    }\n    const keys = {\n        \"4G\": \"label_4g\",\n        \"LTE\": \"label_lte\",\n        \"5G\": \"label_5g\",\n        \"5G+\": \"label_5gPlus\",\n        \"5GA\": \"label_5gA\",\n        \"5GUC\": \"label_5gUC\",\n        \"5GUW\": \"label_5gUW\",\n        \"5GE\": \"label_5gE\",\n        \"4G+\": \"label_4gPlus\",\n        \"LTE+\": \"label_ltePlus\",\n        \"LTEA\": \"label_lteA\",\n        \"3G\": \"label_3g\",\n        \"H+\": \"label_hPlus\",\n        \"H\": \"label_h\",\n        \"2G\": \"label_2g\",\n        \"E\": \"label_e\",\n        \"EDGE\": \"label_edge\",\n        \"G\": \"label_g\",\n        \"GPRS\": \"label_gprs\",\n        \"1X\": \"label_1x\"\n    };\n    let enabled = true;\n    let last = \"\";\n    function replacement(text) {\n        if (!enabled || typeof text !== \"string\" || text.length > 32) return null;\n        const id = text.toUpperCase().replace(/[\\s\\u200b\\u200e\\u200f\\u2060\\ufe0e\\ufe0f]/g, \"\")\n            .replace(/ᴬ/g, \"A\").replace(/⁺/g, \"+\")\n            .replace(/^(5G|LTE)[\\-\\u2010\\u2011]A$/, \"$1A\");\n        const key = keys[id];\n        if (typeof key !== \"string\") return null;\n        const input = pref(key);\n        let value = typeof input === \"string\" ? input.trim() : \"\";\n        if (!value && id === \"4G\") {\n            const fallback = pref(\"legacy4g\");\n            if (fallback == null || fallback === true || fallback === 1) value = \"LTE\";\n        }\n        if (!value || value === text || Array.from(value).length > 8 ||\n            /[\\x00-\\x1f\\x7f-\\x9f\\u200b-\\u200f\\u2028-\\u202e\\u2060-\\u2069\\ufeff]/.test(value)) return null;\n        return value;\n    }\n    onSwitch(on => { enabled = !!on; last = \"\"; });\n    const ok = hook(view, method, (self, original, text, prefix, style, type, animated) => {\n        let value;\n        try { value = replacement(text); } catch (_) { return original(); }\n        if (!value) return original();\n        // NSString ranges count UTF-16 units. Avoid splitting a surrogate pair.\n        let n = 0;\n        if (prefix > 0) {\n            n = prefix >= text.length ? value.length : Math.min(prefix, value.length);\n            if (n < value.length && /[\\uDC00-\\uDFFF]/.test(value[n])) --n;\n        }\n        const result = original(value, n, style, type, animated);\n        if (last !== text) {\n            last = text;\n            log(\"[LTE Label 0.2] 已替换 \" + text);\n        }\n        return result;\n    });\n    log(ok ? \"[LTE Label 0.2] 等待网络标识刷新。\" : \"[LTE Label 0.2] 标签接口注册失败。\");\n})();\n"
+}

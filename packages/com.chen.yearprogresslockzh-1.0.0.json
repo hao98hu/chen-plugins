@@ -1,0 +1,62 @@
+{
+  "id": "com.chen.yearprogresslockzh",
+  "name": "锁屏 年度进度 YearProgressLock 汉化版",
+  "version": "1.0.0",
+  "author": "Exlon360 · 007over汉化（Chen整理）",
+  "description": "以十二个按月长分段显示本日历年度已流逝比例 同类：与同类「锁屏」插件相邻收录，功能重叠时二选一，勿同时启用叠加。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "锁屏与通知",
+  "prefs": [
+    {
+      "key": "counter",
+      "title": "伴随指标",
+      "default": "Day index",
+      "kind": "choice",
+      "options": [
+        "Day index",
+        "Remaining days",
+        "Month"
+      ]
+    },
+    {
+      "key": "style",
+      "title": "进度条样式",
+      "default": "Months",
+      "kind": "choice",
+      "options": [
+        "Months",
+        "Continuous"
+      ]
+    },
+    {
+      "key": "tint",
+      "title": "高亮色",
+      "default": "Pear",
+      "kind": "choice",
+      "options": [
+        "Pear",
+        "Sunset",
+        "Sky"
+      ]
+    },
+    {
+      "key": "opacity",
+      "title": "卡片染色 (%)",
+      "default": 88,
+      "kind": "slider",
+      "min": 30,
+      "max": 100,
+      "step": 2
+    },
+    {
+      "key": "offset",
+      "title": "时钟下方额外间距 (pt)",
+      "default": 0,
+      "kind": "slider",
+      "min": 0,
+      "max": 200,
+      "step": 2
+    }
+  ],
+  "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.yearprogresslock';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次激活时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const read = (v, key) => v?.respondsToSelector_(key) ? v.call(key) : null;\n  const shown = v => v?.window() && !v.isHidden() && v.alpha() > .01;\n  const same = (a,b) => a === b || !!a?.isEqual_(b);\n  const num = (key,fallback,lo,hi) => {\n    const n = Number(pref(key) ?? fallback);\n    return Number.isFinite(n) ? Math.max(lo, Math.min(n,hi)) : fallback;\n  };\n  const rgb = (v,a=1) => cls('UIColor').colorWithRed_green_blue_alpha_(\n    (v>>16&255)/255,(v>>8&255)/255,(v&255)/255,a);\n  function view(frame,color,type='UIView') {\n    const v = cls(type).alloc().initWithFrame_(frame);\n    v.setUserInteractionEnabled_(false);\n    v.setAccessibilityElementsHidden_(true);\n    if (color) v.setBackgroundColor_(color);\n    return v;\n  }\n  function target() {\n    const light = cls('SBBacklightController')?.sharedInstanceIfExists();\n    if (light && !light.screenIsOn()) return;\n    const lock = cls('SBLockScreenManager').sharedInstance();\n    if (!lock.isLockScreenVisible() || read(lock,'isUIUnlocking') ||\n        read(lock,'isPasscodeEntryTransientOverlayVisible')) return;\n    const sheet = read(lock,'coverSheetViewController');\n    if (!sheet || read(sheet,'isMainPageVisible')===false || read(sheet,'isInScreenOffMode') ||\n        read(sheet,'isPasscodeLockVisible') || read(sheet,'isInlinePasscodeLockVisible') ||\n        read(sheet,'presentedViewController')) return;\n    const root = read(sheet,'viewIfLoaded');\n    if (!shown(root)) return;\n    const host = read(root,'contentView') || root;\n    if (!shown(host)) return;\n    const [,,w,h] = host.bounds();\n    if (!(w>=270 && h>=380)) return;\n    const date = read(root,'dateView');\n    let cx=w/2, bottom=h*.275;\n    if (shown(date)) {\n      const [x,y,dw,dh]=date.convertRect_toView_(date.bounds(),host);\n      if (dw>0 && dh>0 && y+dh>40 && y+dh<h*.6) {\n        cx=x+dw/2;\n        bottom=y+dh;\n      }\n    }\n    // Cooperating lock cards identify their own passive views by a reserved\n    // tag. Leave system and other tweak views untouched.\n    const tag=86010600+order;\n    let y=Math.round(bottom)+8+num('offset',0,0,200);\n    for (const row of host.subviews()) {\n      const code=row.tag();\n      if (code>=86010600 && code<tag && shown(row)) {\n        const rect=row.convertRect_toView_(row.bounds(),host);\n        y=Math.max(y,Math.ceil(rect[1]+rect[3])+6);\n      }\n    }\n    if (y+height>h-66) return;\n    return {host,w,h,cx,y,tag};\n  }\n  let active=false,stop,current;\n  function clear() {\n    const old=current;\n    current=null;\n    if (!old) return;\n    try { old.canvas?.removeFromSuperview(); } catch (_) {}\n  }\n  function update() {\n    if (!active) return;\n    try {\n      const t=target();\n      if (!t) return clear();\n      const key=[t.w,t.h,Math.round(t.cx),t.y,Math.floor(Date.now()/60000)].join('/');\n      if (current?.key===key && same(current.canvas?.superview(),t.host)) {\n        return;\n      }\n      const entering=!current;\n      clear();\n      current={key};\n      const parts=localTime();\n      const width=Math.min(cardWidth,t.w-24);\n      const x=Math.max(12,Math.min(t.w-width-12,Math.round(t.cx-width/2)));\n      const canvas=current.canvas=view([x,t.y,width,height],rgb(0x0d1425,num('opacity',88,30,100)/100));\n      canvas.setTag_(t.tag);\n      canvas.setClipsToBounds_(true);\n      canvas.layer().setCornerRadius_(Math.min(20,height/3));\n      paint(canvas,width,parts);\n      // Let system notifications, if present, appear in front of the card.\n      t.host.insertSubview_atIndex_(canvas,0);\n      // Cards enabled together can arrive out of order. Recheck each row\n      // once in reading order so the stack settles before the next tick.\n      if (entering && order>0) after(.05*order,update);\n    } catch (_) { clear(); }\n  }\n  function configure(on) {\n    active=!!on;\n    stop?.();\n    stop=null;\n    clear();\n    if (active) {\n      update();\n      stop=every(1,update);\n    }\n  }\n  function localTime() {\n    const fmt=cls('NSDateFormatter').alloc().init();\n    fmt.setLocale_(cls('NSLocale').localeWithLocaleIdentifier_('en_US_POSIX'));\n    fmt.setDateFormat_('yyyy MM dd HH mm');\n    const text=fmt.stringFromDate_(cls('NSDate').date());\n    if (!/^\\d{4}( \\d\\d){4}$/.test(text)) throw Error('日历不可用');\n    const [year,month,day,hour,minute]=text.split(' ').map(Number);\n    return {year,month,day,hour,minute};\n  }\n  const two=n=>('0'+n).slice(-2);\n  function tile(v,frame,hex,radius=0,alpha=1) {\n    const block=view(frame,rgb(hex,alpha));\n    if (radius) block.layer().setCornerRadius_(radius);\n    v.addSubview_(block);\n    return block;\n  }\n  function label(parent,frame,text,ink,size,alignment=1) {\n    const v=view(frame,null,'UILabel');\n    v.setTextAlignment_(alignment);\n    v.setFont_(cls('UIFont').boldSystemFontOfSize_(size));\n    v.setAdjustsFontSizeToFitWidth_(true);\n    v.setMinimumScaleFactor_(.72);\n    v.setText_(text);\n    v.setTextColor_(rgb(ink));\n    parent.addSubview_(v);\n    return v;\n  }\n  const order=4,cardWidth=316,height=59;\n  function months(y) {\n    const leap=(y%4===0 && y%100!==0) || y%400===0;\n    return [31,leap?29:28,31,30,31,30,31,31,30,31,30,31];\n  }\n  const ordinal=(year,month,day)=>months(year).slice(0,month-1).reduce((s,x)=>s+x,day);\n  function paint(v,w,{year,month,day,hour,minute}) {\n    const durations=months(year), total=durations.reduce((a,b)=>a+b);\n    const index=ordinal(year,month,day);\n    const elapsed=index-1+(hour*60+minute)/1440;\n    const ratio=elapsed/total;\n    const accent=({Sunset:0xff9367,Sky:0x7ad9ff})[pref('tint')] || 0xc5e982;\n    const percent=(Math.floor(ratio*10000)/100).toFixed(2)+'%';\n    const counter=pref('counter');\n    const detail=counter==='Remaining days' ? (total-index)+(total===index+1?' 天':' 天')+' 天后' :\n      counter==='Month' ? '第 '+two(month)+' / 12' : '第 '+index+' / '+total;\n    label(v,[15,8,52,23],String(year),0xf2f5ff,18,0);\n    label(v,[68,10,w-156,20],detail,0xbec9e2,12);\n    label(v,[w-89,8,74,23],percent,accent,17,2);\n    const spans=pref('style')==='Continuous'?[total]:durations;\n    const width=w-32-(spans.length-1)*3;\n    let x=16, start=0;\n    for (const days of spans) {\n      const range=width*days/total;\n      const fill=Math.min(1,Math.max(0,(elapsed-start)/days));\n      tile(v,[x,38,range,8],accent,3,.17);\n      if (fill>0) tile(v,[x,38,range*fill,8],accent,Math.min(3,range*fill/2));\n      if (start<=elapsed && elapsed<start+days) {\n        const marker=x+range*fill;\n        tile(v,[marker-2.5,35,5,14],0xf7ffe6,2.5);\n      }\n      x+=range+3;\n      start+=days;\n    }\n  }\n  if (typeof onPost==='function') {\n    try { onPost('com.apple.springboard.lockstate',update); } catch (_) {}\n  }\n  onSwitch(configure);\n  onPrefs(()=>configure(active));\n  configure(true);\n})();\n\n});\n",
+  "license": "MIT"
+}

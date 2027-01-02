@@ -1,0 +1,226 @@
+{
+ "id": "com.chen.douyinzh",
+ "name": "抖音去广告与净化 Douyin Clean 汉化版",
+ "version": "1.0",
+ "author": "mingzi88066（汉化：Chen）",
+ "description": "注入抖音：屏蔽开屏/搜索/信息流广告、青少年弹窗、更新检测、投屏 VPN 检测与直播 PCDN；推荐流可过滤直播/热点/图文/文字/音乐/AI 互动及关键词/用户；底栏、右侧按钮、搜索、弹幕等界面元素可隐藏。移植自 DYYY 2.3 的可行部分，原版设置面板、解析下载、手势、悬浮按钮与毛玻璃未包含。 ⚠️注入型：需在 jinsb 的 Apps 页对抖音点 Inject，关 App 后失效需重新注入；与同类抖音净化勿同开。 同类：与抖音净化/DYYY 类同类，二选一。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.ss.iphone.ugc.Aweme",
+ "prefs": [
+  {
+   "key": "noAds",
+   "title": "屏蔽广告（开屏 / 信息流 / 搜索）",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "hideTeenMode",
+   "title": "移除青少年模式弹窗",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "noUpdates",
+   "title": "屏蔽抖音检测更新",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "disableCastVPNCheck",
+   "title": "忽略投屏 VPN 检测",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "disableLivePCDN",
+   "title": "屏蔽直播 PCDN",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "disableAutoEnterLive",
+   "title": "禁用自动进入直播间",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "disableHomeRefresh",
+   "title": "禁用点击首页刷新",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "disableDoubleTapLike",
+   "title": "禁用双击点赞",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "skipAllLive",
+   "title": "推荐过滤：全部直播",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "skipHotSpot",
+   "title": "推荐过滤：热点卡片",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "skipPhoto",
+   "title": "推荐过滤：图文",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "skipPhotoText",
+   "title": "推荐过滤：文字",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "skipMusic",
+   "title": "推荐过滤：音乐",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "skipAIInteraction",
+   "title": "推荐过滤：AI 互动",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "filterKeywords",
+   "title": "推荐过滤文案关键词（逗号分隔）",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "filterUsers",
+   "title": "推荐过滤用户 shortID（逗号分隔）",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "hidePlusButton",
+   "title": "隐藏底栏加号",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideShopButton",
+   "title": "隐藏底栏商城",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideMessageButton",
+   "title": "隐藏底栏消息",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideFriendsButton",
+   "title": "隐藏底栏朋友",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideMyButton",
+   "title": "隐藏底栏「我」",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideBottomDot",
+   "title": "隐藏底栏红点",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideActionButtons",
+   "title": "隐藏右侧互动按钮（赞/评/藏/享）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideActionLabels",
+   "title": "隐藏右侧互动数值",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideCommentInput",
+   "title": "隐藏底栏评论输入框",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideSearchEntrance",
+   "title": "隐藏顶部搜索框",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideSearchBubble",
+   "title": "隐藏弹出热搜",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideEntry",
+   "title": "隐藏全屏观看按钮",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideDanmuButton",
+   "title": "隐藏弹幕按钮",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideLocation",
+   "title": "隐藏视频定位",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideFollowPrompt",
+   "title": "隐藏头像加号",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideQuqishuiting",
+   "title": "隐藏「去汽水听」",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hidePauseRelated",
+   "title": "隐藏暂停相关推荐",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideTopBarLine",
+   "title": "隐藏顶栏横线",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hideStatusbar",
+   "title": "隐藏系统状态栏",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "生效前提：在 jinsb 的 Apps 页对抖音点 Inject（关闭 App 后失效）。原版 DYYY 的双指长按设置面板、视频解析/下载、倍速与清屏手势、悬浮按钮、毛玻璃、弹幕改色等依赖文件/网络/block/新建类，jinsb 脚本无法实现，未包含。"
+  }
+ ],
+ "script": "// 抖音 (com.ss.iphone.ugc.Aweme) 去广告与界面净化\n// 移植自 roothide 包 byg.iosios.net.dyyy（DYYY 2.3，作者 huami&vita）中能用 jinsb 表达的部分：\n//   - 常量返回类拦截 → always()（不限线程、零开销）\n//   - 广告数据判定、界面元素隐藏 → hook()（主线程）\n// 原版是 379 个设置项的大型插件；设置面板/手势/下载解析/悬浮按钮/毛玻璃/弹幕改色等\n// 依赖 block、文件、网络或运行时新建类，超出 jinsb 能力，未包含（见 PORTING.md）。\n\nfunction flag(key) {\n  var v = pref(key);\n  return v === true || v === 1 || v === \"1\" || v === \"true\";\n}\n\nfunction truthy(v) {\n  return v === true || v === 1 || v === \"1\" || v === \"true\";\n}\n\nfunction textPref(key) {\n  var v = pref(key);\n  return v === null || v === undefined ? \"\" : String(v);\n}\n\nfunction hasClass(name) {\n  try { return !!cls(name); } catch (e) { return false; }\n}\n\nfunction safeHook(name, sel, fn) {\n  try {\n    if (!hasClass(name)) return false;\n    return hook(name, sel, fn);\n  } catch (e) {\n    log(\"hook \" + name + \" \" + sel + \": \" + e);\n    return false;\n  }\n}\n\n// 代理对象上的可选方法：不存在或抛异常时返回 undefined\nfunction tryGet(o, sel) {\n  try { return o ? o[sel]() : undefined; } catch (e) { return undefined; }\n}\n\nfunction tryCall(o, sel, arg) {\n  try { return o ? o.call(sel, arg) : undefined; } catch (e) { return undefined; }\n}\n\nfunction isKind(o, name) {\n  try { return o ? !!o.call(\"isKindOfClass:\", name) : false; } catch (e) { return false; }\n}\n\n// ---------------- always(): 常量返回，可随设置开关 ----------------\nvar alwaysSwitches = [];\n\nfunction alwaysPref(key, target, sel) {\n  var meta = target.charAt(0) === \"+\";\n  var bare = meta ? target.slice(1) : target;\n  if (!hasClass(bare)) return null;\n  var toggle = always(target, sel, 0);\n  if (!toggle) return null;\n  try { toggle(flag(key)); } catch (e) {}\n  alwaysSwitches.push({ key: key, toggle: toggle });\n  return toggle;\n}\n\nfunction syncAlways() {\n  for (var i = 0; i < alwaysSwitches.length; i++) {\n    var s = alwaysSwitches[i];\n    try { s.toggle(flag(s.key)); } catch (e) {}\n  }\n}\n\n// 广告：开屏模型 / 启动视频广告组件\nalwaysPref(\"noAds\", \"+TTAdSplashModel\", \"alloc\");\nalwaysPref(\"noAds\", \"AWEOriginalAdModel\", \"init\");\nalwaysPref(\"noAds\", \"AWEOriginalAdModel\", \"initWithDictionary:error:\");\nalwaysPref(\"noAds\", \"AWEAwesomeSplashFeedCellOldAccessoryView\", \"ddExtraView\");\n\n// 青少年模式弹窗\nalwaysPref(\"hideTeenMode\", \"AWETeenModeAlertView\", \"show\");\nalwaysPref(\"hideTeenMode\", \"AWETeenModeSimpleAlertView\", \"show\");\n\n// 版本更新检测（原版会调用 completion block，jinsb 不能调 block，这里直接吞掉）\nalwaysPref(\"noUpdates\", \"AWEVersionUpdateManager\", \"startVersionUpdateWorkflow:completion:\");\nalwaysPref(\"noUpdates\", \"AWEVersionUpdateManager\", \"workflow\");\nalwaysPref(\"noUpdates\", \"AWEVersionUpdateManager\", \"badgeModule\");\n\n// 投屏 VPN 检测\n[\n  [\"+BDByteCastUtils\", \"netVPNStatus\"],\n  [\"BDByteCastNetUtilities\", \"getVPNStatus\"],\n  [\"BDByteCastMonitorManager\", \"netVPNStatus\"],\n  [\"BDByteCastMonitorManager\", \"setNetVPNStatus:\"],\n  [\"BDByteCastEnvInfo\", \"isVPNActive\"],\n  [\"BDByteCastEnvInfo\", \"setIsVPNActive:\"],\n  [\"BDByteScreenCastContext\", \"isVPNActive\"],\n  [\"BDByteScreenCastContext\", \"setIsVPNActive:\"]\n].forEach(function (h) { alwaysPref(\"disableCastVPNCheck\", h[0], h[1]); });\n\n// 直播 PCDN\nalwaysPref(\"disableLivePCDN\", \"+HTSLiveStreamPcdnManager\", \"start\");\nalwaysPref(\"disableLivePCDN\", \"+HTSLiveStreamPcdnManager\", \"configAndStartLiveIO\");\nalwaysPref(\"disableLivePCDN\", \"IESLiveLaunchTaskPcdn\", \"excute\");\n\n// 自动进入直播间\nalwaysPref(\"disableAutoEnterLive\", \"AWELiveGuideElement\", \"enableAutoEnterRoom\");\nalwaysPref(\"disableAutoEnterLive\", \"AWELiveGuideElement\", \"enableNewAutoEnter\");\n\n// 底栏加号\nalwaysPref(\"hidePlusButton\", \"+AWENormalModeTabBarGeneralPlusButton\", \"button\");\n\n// 去汽水听\n[\"init\", \"initWithDictionary:error:\"].forEach(function (sel) {\n  alwaysPref(\"hideQuqishuiting\", \"AWERelatedMusicAnchorModel\", sel);\n});\nalwaysPref(\"hideQuqishuiting\", \"AWEMusicExtraModel\", \"commentTopBarInfo\");\nalwaysPref(\"hideQuqishuiting\", \"AWEMusicExtraModel\", \"setCommentTopBarInfo:\");\n\n// 暂停页相关搜索\n[\n  \"updateViewWithModel:\",\n  \"pauseContentWithModel:\",\n  \"recommendsWords\",\n  \"showRelatedRecommendPanelControllerWithSelectedText:\"\n].forEach(function (sel) {\n  alwaysPref(\"hidePauseRelated\", \"AWEFeedPauseRelatedWordComponent\", sel);\n});\n\nonPrefs(syncAlways);\n\n// ---------------- 广告数据判定（DYYYUtils 的 JS 版） ----------------\nfunction dictVal(d, key) {\n  try {\n    if (!d) return null;\n    // 远端 NSDictionary 是代理，用 objectForKey:；普通 JS 对象直接取键\n    if (typeof d.objectForKey_ === \"function\") return d.objectForKey_(key);\n    if (typeof d === \"object\") return d[key];\n  } catch (e) {}\n  return null;\n}\n\nfunction isAdModel(o) {\n  if (!o) return false;\n  var sels = [\"isAds\", \"checkIsAd\", \"isHardAdModel\", \"isHardAd\"];\n  for (var i = 0; i < sels.length; i++) {\n    if (truthy(tryGet(o, sels[i]))) return true;\n  }\n  return false;\n}\n\nfunction hasEntries(v) {\n  if (!v || typeof v !== \"object\") return false;\n  try {\n    if (typeof v.count === \"function\" && typeof v.objectForKey_ === \"function\") {\n      return Number(v.count()) > 0;\n    }\n  } catch (e) {}\n  try { return Object.keys(v).length > 0; } catch (e) { return false; }\n}\n\nfunction rawIsAd(d, depth) {\n  if (!d || depth > 3) return false;\n  try {\n    if (truthy(dictVal(d, \"is_ads\")) || truthy(dictVal(d, \"is_ad\"))) return true;\n    if (hasEntries(dictVal(d, \"aweme_raw_ad\"))) return true;\n    if (hasEntries(dictVal(d, \"raw_ad_data\"))) return true;\n    var keys = [\"aweme\", \"aweme_info\", \"item\", \"common_dynamic_patch_model\"];\n    for (var i = 0; i < keys.length; i++) {\n      var child = dictVal(d, keys[i]);\n      if (child && typeof child === \"object\" && rawIsAd(child, depth + 1)) return true;\n    }\n  } catch (e) {}\n  return false;\n}\n\n// 搜索模型里的广告卡（DYYYUtils isAdvertisementContainerModel）\nfunction isAdContainer(o) {\n  if (!o) return false;\n  if (isAdModel(o)) return true;\n  try {\n    if (truthy(o.valueForKeyPath_(\"commonDynamicPatchModel.is_ad\"))) return true;\n  } catch (e) {}\n  var aweme = tryGet(o, \"aweme\");\n  if (aweme && isAdModel(aweme)) return true;\n  aweme = tryGet(o, \"awemeInVideoFeed\");\n  if (aweme && isAdModel(aweme)) return true;\n  return false;\n}\n\nfunction present(v) {\n  return v !== null && v !== undefined && v !== false && v !== 0 && v !== \"0\";\n}\n\nfunction splitList(s) {\n  return String(s || \"\")\n    .split(/[,，\\n]+/)\n    .map(function (x) { return x.replace(/^\\s+|\\s+$/g, \"\"); })\n    .filter(function (x) { return x.length > 0; });\n}\n\n// AWEAwemeModel -contentFilter（只保留 jinsb 可直接读取字段的部分）\nfunction shouldDropModel(o, raw) {\n  if (flag(\"noAds\") && (isAdModel(o) || rawIsAd(raw, 0))) return true;\n\n  if (flag(\"skipAllLive\")) {\n    var tag = tryGet(o, \"videoFeedTag\");\n    if (tag !== undefined && tag !== null && String(tag) === \"直播中\") return true;\n  }\n  if (flag(\"skipHotSpot\") && present(tryGet(o, \"hotSpotLynxCardModel\"))) return true;\n\n  var refer = tryGet(o, \"referString\");\n  var recommend = refer !== undefined && refer !== null && String(refer) === \"homepage_hot\";\n  if (!recommend) return false;\n\n  var type = Number(tryGet(o, \"awemeType\"));\n  if (flag(\"skipPhoto\") && type === 68) return true;\n  if (flag(\"skipPhotoText\") && truthy(tryGet(o, \"isNewTextMode\"))) return true;\n  if (flag(\"skipMusic\") && present(tryGet(o, \"musicCard\"))) return true;\n  if (flag(\"skipAIInteraction\") && type === 162) return true;\n\n  var keywords = splitList(textPref(\"filterKeywords\"));\n  if (keywords.length > 0) {\n    var desc = tryGet(o, \"descriptionString\");\n    if (desc !== undefined && desc !== null) {\n      desc = String(desc);\n      for (var i = 0; i < keywords.length; i++) {\n        if (desc.indexOf(keywords[i]) >= 0) return true;\n      }\n    }\n  }\n\n  var users = splitList(textPref(\"filterUsers\"));\n  if (users.length > 0) {\n    var author = tryGet(o, \"author\");\n    var sid = author ? tryGet(author, \"shortID\") : undefined;\n    if (sid !== undefined && sid !== null && String(sid).length > 0) {\n      sid = String(sid);\n      for (var j = 0; j < users.length; j++) {\n        var entry = users[j];\n        var dash = entry.lastIndexOf(\"-\");\n        var uid = dash >= 0 ? entry.slice(dash + 1) : entry;\n        if (uid && uid === sid) return true;\n      }\n    }\n  }\n  return false;\n}\n\n// 信息流 / 详情页 / 搜索旁路的广告与推荐过滤入口\nsafeHook(\"AWEAwemeModel\", \"initWithDictionary:error:\", function (self, orig, dict, err) {\n  var o = orig(dict, err);\n  if (!o) return o;\n  try {\n    if (shouldDropModel(o, dict)) return null;\n  } catch (e) {}\n  return o;\n});\n\n// 搜索广告卡\nsafeHook(\"AWEGeneralSearchModel\", \"initWithDictionary:error:\", function (self, orig, dict, err) {\n  var o = orig(dict, err);\n  if (!o || !flag(\"noAds\")) return o;\n  try {\n    if (isAdContainer(o) || rawIsAd(dict, 0)) return null;\n  } catch (e) {}\n  return o;\n});\n\n// ---------------- 界面精简（主线程 hook） ----------------\nvar inTabBarLayout = false;\n\nsafeHook(\"AWENormalModeTabBar\", \"layoutSubviews\", function (self, orig) {\n  if (inTabBarLayout) return orig();\n  inTabBarLayout = true;\n  try {\n    orig();\n    var hideShop = flag(\"hideShopButton\");\n    var hideMsg = flag(\"hideMessageButton\");\n    var hideFri = flag(\"hideFriendsButton\");\n    var hideMe = flag(\"hideMyButton\");\n    var hidePlus = flag(\"hidePlusButton\");\n    if (!(hideShop || hideMsg || hideFri || hideMe || hidePlus)) return;\n\n    var subs = self.subviews();\n    if (!subs) return;\n    var visible = [];\n    for (var i = 0; i < subs.length; i++) {\n      var s = subs[i];\n      var isPlus = isKind(s, \"AWENormalModeTabBarPlusButton\") ||\n                   isKind(s, \"AWENormalModeTabBarGeneralPlusButton\") ||\n                   isKind(s, \"AWENormalModeTabBarGeneralPlusInnerButton\");\n      var isGeneral = isKind(s, \"AWENormalModeTabBarGeneralButton\");\n      var label = tryGet(s, \"accessibilityLabel\");\n      label = label === undefined || label === null ? \"\" : String(label);\n      if (label === \"拍摄\") isPlus = true;\n      var known = label === \"首页\" || label === \"我\" || label === \"拍摄\" ||\n                  label.indexOf(\"商城\") >= 0 || label.indexOf(\"消息\") >= 0 || label.indexOf(\"朋友\") >= 0;\n      if (!isPlus && !isGeneral && !known) continue;\n      var hide = (isPlus && hidePlus) ||\n                 (label.indexOf(\"商城\") >= 0 && hideShop) ||\n                 (label.indexOf(\"消息\") >= 0 && hideMsg) ||\n                 (label.indexOf(\"朋友\") >= 0 && hideFri) ||\n                 (label === \"我\" && hideMe);\n      try { s.setUserInteractionEnabled_(!hide); } catch (e) {}\n      try { s.setHidden_(hide); } catch (e) {}\n      if (!hide) visible.push(s);\n    }\n\n    // 隐藏后像原版一样把剩余按钮均匀铺开\n    if (visible.length > 0) {\n      var bounds = null;\n      try { bounds = self.bounds(); } catch (e) {}\n      var width = bounds && bounds.length >= 3 ? Number(bounds[2]) : 0;\n      if (width > 0) {\n        var btnWidth = width / visible.length;\n        for (var j = 0; j < visible.length; j++) {\n          var f = null;\n          try { f = visible[j].frame(); } catch (e) {}\n          if (f && f.length >= 4) {\n            try { visible[j].setFrame_([j * btnWidth, Number(f[1]), btnWidth, Number(f[3])]); } catch (e) {}\n          }\n        }\n      }\n    }\n  } catch (e) {\n    log(\"tabbar: \" + e);\n  } finally {\n    inTabBarLayout = false;\n  }\n});\n\nsafeHook(\"AWENormalModeTabBarBadgeContainerView\", \"layoutSubviews\", function (self, orig) {\n  orig();\n  if (!flag(\"hideBottomDot\")) return;\n  try {\n    var subs = self.subviews();\n    if (!subs) return;\n    for (var i = 0; i < subs.length; i++) {\n      try { subs[i].setHidden_(true); } catch (e) {}\n    }\n  } catch (e) {}\n});\n\nsafeHook(\"AWEFeedVideoButton\", \"layoutSubviews\", function (self, orig) {\n  orig();\n  try {\n    var label = tryGet(self, \"accessibilityLabel\");\n    label = label === undefined || label === null ? \"\" : String(label);\n    if (label !== \"点赞\" && label !== \"评论\" && label !== \"收藏\" && label !== \"分享\") return;\n    if (flag(\"hideActionButtons\")) {\n      try { self.removeFromSuperview(); } catch (e) {}\n      return;\n    }\n    if (flag(\"hideActionLabels\")) {\n      var subs = self.subviews();\n      if (!subs) return;\n      for (var i = 0; i < subs.length; i++) {\n        var isLabel = false;\n        try { isLabel = subs[i].respondsToSelector_(\"setText:\"); } catch (e) {}\n        if (isLabel) {\n          try { subs[i].setHidden_(true); } catch (e) {}\n        }\n      }\n    }\n  } catch (e) {}\n});\n\nsafeHook(\"AWECommentInputBackgroundView\", \"layoutSubviews\", function (self, orig) {\n  if (flag(\"hideCommentInput\")) {\n    try { self.removeFromSuperview(); } catch (e) {}\n    return;\n  }\n  return orig();\n});\n\nsafeHook(\"AWESearchEntranceView\", \"layoutSubviews\", function (self, orig) {\n  if (flag(\"hideSearchEntrance\")) {\n    try { self.setHidden_(true); } catch (e) {}\n    return;\n  }\n  return orig();\n});\n\nsafeHook(\"AWEHPSearchBubbleEntranceView\", \"layoutSubviews\", function (self, orig) {\n  if (flag(\"hideSearchBubble\")) {\n    try { self.removeFromSuperview(); } catch (e) {}\n    return;\n  }\n  return orig();\n});\n\nsafeHook(\"AWEPlayDanmakuInputContainView\", \"layoutSubviews\", function (self, orig) {\n  orig();\n  if (flag(\"hideDanmuButton\")) {\n    try { self.setHidden_(true); } catch (e) {}\n  }\n});\n\nsafeHook(\"AWELandscapeFeedEntryView\", \"layoutSubviews\", function (self, orig) {\n  orig();\n  if (!flag(\"hideEntry\")) return;\n  try {\n    var subs = self.subviews();\n    if (!subs) return;\n    for (var i = 0; i < subs.length; i++) {\n      try { subs[i].setHidden_(true); } catch (e) {}\n    }\n  } catch (e) {}\n});\n\nsafeHook(\"AWEMarkView\", \"layoutSubviews\", function (self, orig) {\n  orig();\n  if (flag(\"hideLocation\")) {\n    try { self.setHidden_(true); } catch (e) {}\n  }\n});\n\nsafeHook(\"AWEPlayInteractionFollowPromptView\", \"layoutSubviews\", function (self, orig) {\n  orig();\n  if (flag(\"hideFollowPrompt\")) {\n    try { self.setUserInteractionEnabled_(false); } catch (e) {}\n    try { self.setHidden_(true); } catch (e) {}\n  }\n});\n\nsafeHook(\"AWEPlayInteractionFollowPromptView\", \"setHidden:\", function (self, orig, hidden) {\n  return orig(flag(\"hideFollowPrompt\") ? true : hidden);\n});\n\nsafeHook(\"AWEFeedMultiTabSelectedContainerView\", \"layoutSubviews\", function (self, orig) {\n  orig();\n  if (flag(\"hideTopBarLine\")) {\n    try { self.setHidden_(true); } catch (e) {}\n  }\n});\n\n// 禁用点击首页刷新\nsafeHook(\"AWENormalModeTabBarGeneralButton\", \"enableRefresh\", function (self, orig) {\n  if (flag(\"disableHomeRefresh\")) {\n    var label = tryGet(self, \"accessibilityLabel\");\n    if (label !== undefined && label !== null && String(label) === \"首页\") return false;\n  }\n  return orig();\n});\n\n// 禁用双击点赞\nsafeHook(\"AWEPlayInteractionViewController\", \"onVideoPlayerViewDoubleClicked:\", function (self, orig, arg) {\n  if (flag(\"disableDoubleTapLike\")) return;\n  return orig(arg);\n});\nsafeHook(\"AFDPureModePageTapController\", \"onVideoPlayerViewDoubleClicked:\", function (self, orig, arg) {\n  if (flag(\"disableDoubleTapLike\")) return;\n  return orig(arg);\n});\n\n// 隐藏系统状态栏\n[\n  \"AWEFeedRootViewController\",\n  \"IESLiveAudienceViewController\",\n  \"AWEAwemeDetailTableViewController\",\n  \"AWEAwemeHotSpotTableViewController\",\n  \"AFDPureModePageContainerViewController\"\n].forEach(function (clsName) {\n  safeHook(clsName, \"prefersStatusBarHidden\", function (self, orig) {\n    if (flag(\"hideStatusbar\")) return true;\n    return orig();\n  });\n});\n\nlog(\"DouyinClean installed\");\n"
+}

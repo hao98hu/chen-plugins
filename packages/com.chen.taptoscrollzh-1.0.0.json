@@ -1,0 +1,31 @@
+{
+ "id": "com.chen.taptoscrollzh",
+ "name": "Safari 增强 点状态栏滚动 TapToScroll 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "点状态栏左侧回页面顶部、右侧到当前页面底部。注入Safari，关闭该 App 后需重新注入才生效。 与 Safari 增强同类，勿与同功能插件同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilesafari",
+ "prefs": [
+  {
+   "kind": "switch",
+   "key": "animate",
+   "title": "滚动动画",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "zone",
+   "title": "每侧宽度（%）",
+   "min": 20,
+   "max": 50,
+   "step": 5,
+   "default": 40
+  },
+  {
+   "kind": "note",
+   "title": "中间保持系统动作。底部是本 App 当前已加载内容的末尾。"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const scrollClass = cls('UIScrollView');\n  if (!scrollClass || !cls('UIStatusBarManager')) return;\n  let enabled = true;\n  onSwitch(on => { enabled = !!on; });\n\n  // Walk up from the frontmost content. This avoids moving a background\n  // tab, a covered list, or a nested horizontal carousel.\n  function feed(window, point, height) {\n    let view = window.hitTest_withEvent_(point, null);\n    for (let i = 0; view && i < 64; i++, view = view.superview()) {\n      if (view.respondsToSelector_('isSecureTextEntry') && view.isSecureTextEntry()) return null;\n      if (!view.isKindOfClass_(scrollClass) || !view.isScrollEnabled()) continue;\n      if (view.isDragging() || view.isTracking() || view.isZooming()) return null;\n      const [, , width, h] = view.bounds();\n      if (!(width > 0 && h >= height * 0.22)) continue;\n      const [top, , bottom] = view.adjustedContentInset();\n      const [, content] = view.contentSize();\n      const first = -top, last = content - h + bottom;\n      if (Number.isFinite(first) && Number.isFinite(last) && last - first > 1)\n        return {view, first, last};\n    }\n    return null;\n  }\n\n  function jump(manager, x) {\n    if (!enabled || !Number.isFinite(x) || manager.isStatusBarHidden()) return false;\n    const scene = manager.windowScene();\n    if (!scene || scene.activationState() !== 0) return false;\n    const win = scene.keyWindow();\n    if (!win || win.isHidden() || win.windowLevel() !== 0) return false;\n    const [left, , width, height] = manager.statusBarFrame();\n    if (!(width > 0 && height > 0)) return false;\n    const ratio = (x - left) / width;\n    const zone = Math.min(50, Math.max(20, Number(pref('zone')) || 40)) / 100;\n    if (!(ratio >= 0 && ratio <= 1) || (ratio > zone && ratio < 1 - zone)) return false;\n    const [wx, wy, w, h] = win.bounds();\n    if (!(w > 0 && h > 0)) return false;\n    const px = wx + Math.max(.15, Math.min(.85, ratio)) * w;\n    const target = feed(win, [px, wy + h / 2], h);\n    if (!target) return false;\n    const [horizontal] = target.view.contentOffset();\n    if (!Number.isFinite(horizontal)) return false;\n    const y = ratio < .5 ? target.first : target.last;\n    target.view.setContentOffset_animated_([horizontal, y || 0], pref('animate') !== false);\n    return true;\n  }\n\n  // Respond only when UIKit has already recognized an ordinary scroll tap.\n  // No touch recognizers, overlay windows or interception of system swipes.\n  hook('UIStatusBarManager', '_handleScrollToTopAtXPosition:', (self, orig, x) => {\n    try { if (jump(self, x)) return; } catch (_) {}\n    return orig();\n  });\n})();\n"
+}

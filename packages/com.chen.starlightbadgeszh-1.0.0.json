@@ -1,0 +1,42 @@
+{
+ "id": "com.chen.starlightbadgeszh",
+ "name": "彩色角标 星光 StarlightBadges 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "把红色图标角标换成柔光四角星，数字仍可见，星光色与大小可调。 同类：与彩色角标 ColorBadge、RainbowBadges 等同类，多选一，勿同时启用。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "tone",
+   "title": "星光色",
+   "default": "Gold",
+   "options": [
+    "Gold",
+    "Cyan",
+    "Rose",
+    "Mint",
+    "Lilac"
+   ]
+  },
+  {
+   "kind": "slider",
+   "key": "glow",
+   "title": "光晕半径（pt）",
+   "default": 5,
+   "min": 0,
+   "max": 9,
+   "step": 0.5
+  },
+  {
+   "kind": "slider",
+   "key": "scale",
+   "title": "星星大小（%）",
+   "default": 130,
+   "min": 100,
+   "max": 150,
+   "step": 5
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.starlightbadges';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  if (typeof newClass !== 'function') return;\n  const kind='SBIconBadgeView', records=new Map();\n  const tones={Gold:0xffd35e,Cyan:0x57eaff,Rose:0xff7798,Mint:0x68ffd4,Lilac:0xc5acff};\n  const maybe=fn=>{try{return fn();}catch(_){return null;}};\n  const color=n=>cls('UIColor').colorWithRed_green_blue_alpha_((n>>16)/255,(n>>8&255)/255,(n&255)/255,1);\n  let active=true;\n  function clear(id) {\n    const rec=records.get(id);\n    if (!rec) return;\n    records.delete(id);\n    maybe(()=>rec.face.removeFromSuperview());\n    for (const v of rec.hidden) maybe(()=>{\n      if (v.superview()?.isEqual_(rec.badge) && v.isHidden()) v.setHidden_(false);\n    });\n  }\n  function count(v) {\n    let n=maybe(()=>v.valueForKey_('text'));\n    if (n==null) {\n      const icon=cls('SBIconView');\n      for (let node=v.superview(),i=0;icon && node && i<8;node=node.superview(),i++) {\n        if (node.isKindOfClass_(icon)) { n=node.icon().badgeNumberOrString(); break; }\n      }\n    }\n    if (typeof n!=='number' && typeof n!=='string') return '';\n    const text=String(n).trim();\n    return /^0+$/.test(text) || text.length>8 ? '' : text;\n  }\n  function update(v) {\n    let id;\n    try {\n      id=v.hash();\n      if (!active || !v.window() || v.isHidden()) return clear(id);\n      const text=count(v);\n      const [x,y,w,h]=v.bounds();\n      if (!text || !(w>=10 && w<=136 && h>=10 && h<=45)) return clear(id);\n      const bg=v.valueForKey_('backgroundView');\n      if (!bg?.superview()?.isEqual_(v)) return clear(id);\n      const key=[text,x,y,w,h].join('|');\n      let rec=records.get(id);\n      if (!rec || key!==rec.key || !bg.isEqual_(rec.bg) || !rec.face.superview()?.isEqual_(v)) {\n        clear(id);\n        const s=Math.max(1,Math.min(1.5,Number(pref('scale'))/100 || 1.3));\n        const width=Math.max(h,w)*s, height=h*s;\n        const face=cls('UIView').alloc().initWithFrame_([x+(w-width)/2,y+(h-height)/2,width,height]);\n        face.setUserInteractionEnabled_(false);\n        face.setAccessibilityElementsHidden_(true);\n        const path=cls('UIBezierPath').bezierPath();\n        const point=(px,py)=>[width*px,height*py];\n        path.moveToPoint_(point(.5,0));\n        for (const [cx,cy,tx,ty] of [[.60,.40,1,.5],[.60,.60,.5,1],[.40,.60,0,.5],[.40,.40,.5,0]]) {\n          path.addQuadCurveToPoint_controlPoint_(point(tx,ty),point(cx,cy));\n        }\n        path.closePath();\n        const tint=color(tones[pref('tone')] || tones.Gold);\n        const star=cls('CAShapeLayer').layer();\n        star.setFrame_([0,0,width,height]);\n        star.setPath_(path.CGPath());\n        star.setFillColor_(tint.CGColor());\n        star.setStrokeColor_(color(0xfff9ef).CGColor());\n        star.setLineWidth_(.75);\n        star.setShadowPath_(path.CGPath());\n        star.setShadowColor_(tint.CGColor());\n        star.setShadowOpacity_(.95);\n        star.setShadowOffset_([0,0]);\n        star.setShadowRadius_(Math.max(0,Math.min(9,Number(pref('glow') ?? 5))));\n        face.layer().addSublayer_(star);\n        const label=cls('UILabel').alloc().initWithFrame_([width*.235,0,width*.53,height]);\n        label.setTextColor_(color(0x17162e));\n        label.setTextAlignment_(1);\n        label.setFont_(cls('UIFont').boldSystemFontOfSize_(Math.min(15,height*.44)));\n        label.setAdjustsFontSizeToFitWidth_(true);\n        label.setMinimumScaleFactor_(.45);\n        label.setText_(text);\n        face.addSubview_(label);\n        rec={key,badge:v,bg,face,hidden:[]};\n        records.set(id,rec);\n        v.addSubview_(face);\n      }\n      for (const part of [bg,maybe(()=>v.valueForKey_('textView')),maybe(()=>v.valueForKey_('incomingTextView'))]) {\n        if (part?.superview()?.isEqual_(v) && !part.isHidden()) {\n          if (!rec.hidden.some(a=>a.isEqual_(part))) rec.hidden.push(part);\n          part.setHidden_(true);\n        }\n      }\n    } catch (_) { clear(id); }\n  }\n  function reload() {\n    for (const id of records.keys()) clear(id);\n    if (active) for (const v of views(kind)) update(v);\n  }\n  for (const method of ['layoutSubviews','didMoveToWindow','setHidden:','configureForIcon:infoProvider:']) hook(kind,method,(v,orig)=>{\n    const result=orig();\n    if (active) update(v);\n    return result;\n  });\n  hook(kind,'prepareForReuse',(v,orig)=>{if (active) clear(v.hash());return orig();});\n  onPrefs(reload);\n  onSwitch(on=>{active=!!on;reload();});\n  reload();\n})();\n\n});\n"
+}

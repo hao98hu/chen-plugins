@@ -1,0 +1,42 @@
+{
+  "id": "com.chen.mapscoordinatecopyzh",
+  "name": "地图增强 复制中心坐标 MapsCoordinateCopy 汉化版",
+  "version": "1.0.0",
+  "author": "Exlon360 · 007over汉化（Chen整理）",
+  "description": "双指长按复制地图当前中心点的十进制经纬度，不需要定位权限 标记：注入型，注入「地图」App（com.apple.Maps），关闭该 App 后需重新注入才生效。 ⚠️注意：复制会写入系统剪贴板（本地保留约两分钟），不需要定位权限。 同类：与同类「地图增强」插件相邻收录，功能重叠时二选一，勿同时启用叠加。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "应用增强 · 其他应用",
+  "app": "com.apple.Maps",
+  "prefs": [
+    {
+      "kind": "slider",
+      "key": "digits",
+      "title": "小数位数",
+      "min": 3,
+      "max": 7,
+      "step": 1,
+      "default": 5
+    },
+    {
+      "kind": "choice",
+      "key": "fingers",
+      "title": "长按手势",
+      "options": [
+        "Two fingers",
+        "Three fingers"
+      ],
+      "default": "Two fingers"
+    },
+    {
+      "kind": "switch",
+      "key": "crosshair",
+      "title": "显示中心标记",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "在主地图上长按半秒；本地复制保留两分钟；不需要定位权限。需要开启「关闭 jinsb 后继续运行」。"
+    }
+  ],
+  "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const color = cls('UIColor'), font = cls('UIFont');\n  const same = (a,b) => a === b || !!(a && b && a.isEqual_(b));\n  function visible(map) {\n    const app = cls('UIApplication').sharedApplication();\n    const win = map?.window();\n    if (app.applicationState() !== 0 || !win || win.isHidden() || win.windowLevel() !== 0 ||\n        !same(win,app.keyWindow())) return false;\n    for (let v=map; v; v=v.superview()) if (v.isHidden() || v.alpha()<0.05) return false;\n    const [,,w,h]=map.bounds(), [,,ww,wh]=win.bounds();\n    if (!(w>=245 && h>=190 && w>=ww*0.6 && h>=wh*0.5)) return false;\n    const [x,y] = map.convertPoint_toView_([w/2,h/2],win);\n    return x>0 && y>0 && x<ww && y<wh;\n  }\n  function label(parent, frame, text, size) {\n    const v = cls('UILabel').alloc().initWithFrame_(frame);\n    v.setUserInteractionEnabled_(false);\n    v.setTextAlignment_(1);\n    v.setTextColor_(color.whiteColor());\n    v.setFont_(font.boldSystemFontOfSize_(size));\n    v.setText_(text);\n    parent.addSubview_(v);\n    return v;\n  }\n  function valid(point) {\n    return Array.isArray(point) && point.length===2 && point.every(Number.isFinite)\n      && Math.abs(point[0])<=90 && Math.abs(point[1])<=180;\n  }\n  if (typeof newClass !== 'function') return log('MapsCoordinateCopy 需要开启「关闭 jinsb 后继续运行」。');\n  let host, hold, mark, timer, toast;\n  function clear() {\n    if (hold) host.removeGestureRecognizer_(hold);\n    mark?.removeFromSuperview();\n    toast?.removeFromSuperview();\n    host=hold=mark=toast=null;\n  }\n  function message(text) {\n    const [x,y,w,h] = host.bounds();\n    toast?.removeFromSuperview();\n    const l = toast = label(host,[x+(w-218)/2,y+h/2-67,218,35],text,13);\n    l.setBackgroundColor_(color.colorWithWhite_alpha_(0.06,0.93));\n    l.layer().setCornerRadius_(17);\n    l.setClipsToBounds_(true);\n    after(1.8,()=>{ if (toast===l) { l.removeFromSuperview(); toast=null; } });\n  }\n  function copy(g) {\n    if (!timer || !same(g,hold) || g.state()!==1 || !visible(host)) return;\n    const [x,y,w,h] = host.bounds();\n    const point = host.convertPoint_toCoordinateFromView_([x+w/2,y+h/2],host);\n    if (!valid(point)) return message('地图中心不可用');\n    const precision = Math.max(3,Math.min(7,Math.round(Number(pref('digits')) || 5)));\n    const text = point.map(n=>n.toFixed(precision)).join(', ');\n    const board = cls('UIPasteboard').generalPasteboard();\n    const expires = cls('NSDate').dateWithTimeIntervalSinceNow_(120);\n    if (!expires || !board?.respondsToSelector_('setObjects:localOnly:expirationDate:'))\n      return message('本地复制不可用');\n    board.setObjects_localOnly_expirationDate_([text],true,expires);\n    message('已复制地图中心');\n  }\n  const target = newClass('EX360MapCoordinates','NSObject',{\n    'copyCenter:':['v@:@',(_,orig,g)=>{ try { copy(g); } catch (_) { clear(); } }]\n  }).alloc().init();\n  function paint(map) {\n    if (!hold) {\n      hold = cls('UILongPressGestureRecognizer').alloc().initWithTarget_action_(target,'copyCenter:');\n      hold.setMinimumPressDuration_(0.55);\n      hold.setNumberOfTouchesRequired_(pref('fingers')==='Three fingers'?3:2);\n      hold.setAllowableMovement_(10);\n      hold.setCancelsTouchesInView_(false);\n      map.addGestureRecognizer_(hold);\n    }\n    if (pref('crosshair')===false) return;\n    const [x,y,w,h]=map.bounds();\n    const rect=[x+(w-22)/2,y+(h-22)/2,22,22];\n    if (!mark) {\n      mark=label(map,rect,'+',17);\n      mark.setBackgroundColor_(color.colorWithWhite_alpha_(0.06,0.65));\n      mark.layer().setCornerRadius_(11);\n      mark.setClipsToBounds_(true);\n    } else mark.setFrame_(rect);\n  }\n  function render() {\n    try {\n      if (!timer) return;\n      if (!visible(host)) {\n        clear();\n        host = views('MKMapView').find(visible);\n      }\n      if (host) paint(host);\n    } catch (_) { clear(); }\n  }\n  function configure(on) {\n    timer?.();\n    timer = null;\n    clear();\n    if (!on) return;\n    timer=every(0.85,render);\n    render();\n  }\n  onSwitch(configure);\n  onPrefs(()=>{ if (timer) configure(true); });\n  configure(true);\n})();\n",
+  "license": "MIT"
+}

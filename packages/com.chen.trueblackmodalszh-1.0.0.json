@@ -1,0 +1,34 @@
+{
+ "id": "com.chen.trueblackmodalszh",
+ "name": "设置增强 纯黑弹窗 TrueBlackModals 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "给深色表单、操作菜单与气泡纯黑背景，可选哪些表面生效。注入设置，关闭该 App 后需重新注入才生效。 与纯黑弹窗同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.Preferences",
+ "prefs": [
+  {
+   "kind": "switch",
+   "key": "sheets",
+   "title": "表单弹窗",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "menus",
+   "title": "操作菜单与上下文菜单",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "popovers",
+   "title": "气泡弹窗",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "请使用深色模式。彩色表面、自定义控件与内容保持原生外观。"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const black = cls('UIColor').blackColor(), ci = cls('CIColor');\n  const alert = cls('UIAlertController'), blur = cls('UIVisualEffectView');\n  const menu = '_UIContextMenuListView', group = '_UIAlertControllerInterfaceActionGroupView';\n  const same = (a,b) => a === b || !!a?.isEqual_(b);\n  const isa = (v,t) => !!(t && v?.isKindOfClass_(t));\n  const ignores = ['UIControl','UITextView','UIImageView','UILabel'].map(n=>cls(n)).filter(Boolean);\n  const saved = [];\n  let enabled = true;\n\n  function remove(index) {\n    const {view, color} = saved.splice(index,1)[0];\n    try { if (same(view.backgroundColor(),black)) view.setBackgroundColor_(color); } catch (_) {}\n  }\n  function clear(owner) {\n    for (let i=saved.length-1; i>=0; --i) {\n      if (!owner || same(owner,saved[i].owner) || !saved[i].view.window()) remove(i);\n    }\n  }\n  function dark(color, traits) {\n    if (!color || !ci) return false;\n    const rgba = ci.alloc().initWithColor_(color.resolvedColorWithTraitCollection_(traits));\n    if (!rgba || rgba.alpha() < 0.98) return false;\n    const rgb = [rgba.red(),rgba.green(),rgba.blue()];\n    const max = Math.max(...rgb);\n    return max > 0 && max <= 0.32 && Math.min(...rgb) >= Math.max(0,max-0.08);\n  }\n  function paint(owner, surface, material = false) {\n    if (!surface || !surface.window() || ignores.some(t=>isa(surface,t))) return;\n    // Paint behind the existing controls. Leave the material and its effect running.\n    const view = material && isa(surface,blur) ? surface.contentView() : surface;\n    if (!view || isa(view,blur)) return;\n    const traits = view.traitCollection(), color = view.backgroundColor();\n    const old = saved.findIndex(s=>same(view,s.view));\n    if (old>=0) {\n      if (same(color,black) && traits.userInterfaceStyle()===2) return;\n      remove(old);\n    }\n    if (traits.userInterfaceStyle()!==2 || same(color,black) ||\n        (!(material && isa(surface,blur) && !color) && !dark(color,traits))) return;\n    saved.push({owner,view,color});\n    view.setBackgroundColor_(black);\n  }\n  function styleMenu(v, type) {\n    if (!enabled || !v.window() || pref('menus')===false) return clear(v);\n    if (type===group && v.alertController()?.preferredStyle()!==0) return;\n    paint(v,v);\n    paint(v,v.backgroundView(),true);\n    if (type===menu) paint(v,v.cvBackgroundView());\n  }\n  function styleController(c) {\n    if (!enabled || !c?.presentingViewController() || isa(c,alert)) return;\n    const p = c.presentationController();\n    if (!p || !same(p.presentedViewController(),c)) return;\n    const style = p.presentationStyle();\n    const category = style===7 ? 'popovers' : [1,2].includes(style) ? 'sheets' : null;\n    if (!category || pref(category)===false) return;\n    paint(c,p.presentedView());\n    const root = c.viewIfLoaded();\n    paint(c,root);\n    const content = c.respondsToSelector_('visibleViewController') ? c.visibleViewController()?.viewIfLoaded() : root;\n    if (content && !same(content,root)) paint(c,content);\n    for (const child of content?.subviews() || []) {\n      if (isa(child,cls('UITableView')) || isa(child,cls('UICollectionView'))) paint(c,child);\n    }\n  }\n  function attempt(fn) { try { fn(); } catch (_) {} }\n  function change(on) {\n    enabled = !!on;\n    clear();\n    if (!enabled) return;\n    for (const type of [menu,group]) if (cls(type)) {\n      for (const v of views(type)) attempt(()=>styleMenu(v,type));\n    }\n    for (const win of views('UIWindow')) attempt(()=>{\n      let c = win.rootViewController();\n      for (let i=0; c && i<12; ++i) {\n        c = c.presentedViewController();\n        if (c) styleController(c);\n      }\n    });\n  }\n  for (const type of [menu,group]) if (cls(type)) {\n    for (const event of ['layoutSubviews','didMoveToWindow']) hook(type,event,(v,orig)=>{\n      const result=orig();\n      attempt(()=>styleMenu(v,type));\n      return result;\n    });\n  }\n  for (const event of ['viewDidAppear:','viewDidDisappear:']) hook('UIViewController',event,(c,orig)=>{\n    const result=orig();\n    attempt(()=>event==='viewDidAppear:' ? styleController(c) : clear(c));\n    return result;\n  });\n  onPrefs(()=>change(enabled));\n  onSwitch(change);\n  change(true);\n})();\n"
+}

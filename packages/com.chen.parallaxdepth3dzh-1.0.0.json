@@ -1,0 +1,44 @@
+{
+ "id": "com.chen.parallaxdepth3dzh",
+ "name": "主屏特效 三层视差景深 ParallaxDepth3D 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "倾斜手机时把主屏幕壁纸、小组件与图标分成三个平面错开移动，营造景深。 同类：与主屏视差/景深类同类（合集锁屏壁纸景深 DepthX 等），勿同时启用多个叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "key": "icons",
+   "title": "图标位移（pt）",
+   "default": 9,
+   "kind": "slider",
+   "min": 0,
+   "max": 18,
+   "step": 1
+  },
+  {
+   "key": "widgets",
+   "title": "小组件位移（pt）",
+   "default": 4,
+   "kind": "slider",
+   "min": 0,
+   "max": 12,
+   "step": 1
+  },
+  {
+   "key": "wallpaper",
+   "title": "壁纸反向位移（pt）",
+   "default": 5,
+   "kind": "slider",
+   "min": 0,
+   "max": 10,
+   "step": 1
+  },
+  {
+   "key": "lowPower",
+   "title": "低电量模式时暂停",
+   "default": true,
+   "kind": "switch"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.parallaxdepth3d';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let enabled = false, timer;\n  const same = (a,b) => a === b || !!(a && b && a.isEqual_(b));\n  const read = (o,s) => o?.respondsToSelector_(s) ? o.call(s) : null;\n  const number = (key, base, min, max) => {\n    const n = Number(pref(key) ?? base);\n    return Number.isFinite(n) ? Math.max(min, Math.min(max,n)) : base;\n  };\n  function awake() {\n    const light = read(cls('SBBacklightController'),'sharedInstanceIfExists');\n    return (!light || light.screenIsOn()) && !cls('SBLockScreenManager').sharedInstance().isUILocked();\n  }\n  function home() {\n    if (!awake() || !cls('UIApplication').sharedApplication().isShowingHomescreen() ||\n        cls('SBControlCenterCoordinator')?.sharedInstanceIfExists()?.isVisible()) return false;\n    if (pref('lowPower') !== false && read(read(cls('NSProcessInfo'),'processInfo'),'isLowPowerModeEnabled')) return false;\n    const manager = cls('SBIconController').sharedInstance().iconManager();\n    return !manager.isEditing() && !manager.isIconDragging() && !manager.hasOpenFolder();\n  }\n  // Accept only a Home poster, even when both posters share one window.\n  function wall() {\n    const is = (v,n) => v && cls(n) && v.isKindOfClass_(cls(n));\n    for (const view of views('PBUIPosterSceneLayerHostView')) {\n      if (!view.window() || view.isHidden() || view.alpha()<0.01) continue;\n      let parent = view;\n      for (let i=0; parent && i<16; i++,parent=parent.superview()) {\n        const owner = read(parent,'nextResponder');\n        if (is(owner,'PBUIPosterLockViewController')) break;\n        if (is(owner,'PBUIPosterHomeViewController')) return view;\n      }\n    }\n    return null;\n  }\n  const zoomKey = 'com.exlon360.parallaxdepth3d.overscan';\n  let planes = [];\n  function detach(entry) {\n    const {view,group,poster} = entry;\n    if (group) view.removeMotionEffect_(group);\n    if (poster) view.layer().removeAnimationForKey_(zoomKey);\n  }\n  function clear() {\n    for (const entry of planes) detach(entry);\n    planes = [];\n  }\n  function attach(entry) {\n    const {view,travel,poster,size} = entry;\n    const effects = [0,1].map(axis=>{\n      const effect = cls('UIInterpolatingMotionEffect').alloc()\n        .initWithKeyPath_type_(axis ? 'center.y' : 'center.x',axis);\n      effect.setMinimumRelativeValue_(-travel);\n      effect.setMaximumRelativeValue_(travel);\n      return effect;\n    });\n    const group = cls('UIMotionEffectGroup').alloc().init();\n    group.setMotionEffects_(effects);\n    entry.group = group;\n    if (poster) {\n      const zoom = cls('CABasicAnimation').animationWithKeyPath_('transform.scale');\n      const scale = 1 + (Math.abs(travel)*2+2)/size;\n      zoom.setFromValue_(scale);\n      zoom.setToValue_(scale);\n      zoom.setAdditive_(false);\n      zoom.setDuration_(1e7);\n      view.layer().addAnimation_forKey_(zoom,zoomKey);\n    }\n    view.addMotionEffect_(group);\n  }\n  function sync() {\n    if (!home()) return clear();\n    const desired = [];\n    function include(view,travel,poster=false) {\n      if (!travel || !view?.window() || view.isHidden() || !view.respondsToSelector_('addMotionEffect:')) return;\n      const [,,w,h] = view.bounds();\n      if (w>0 && h>0) desired.push({view,travel,poster,size:Math.min(w,h)});\n    }\n    const wallpaper = number('wallpaper',5,0,10);\n    if (wallpaper) include(wall(),-wallpaper,true);\n    const icons = number('icons',9,0,18), widgets = number('widgets',4,0,12);\n    const root = views('SBRootFolderView').find(v=>v.window() && !v.isHidden());\n    const page = read(root,'currentIconListView');\n    for (const tile of read(page,'visibleIconViews') || []) {\n      const model = tile.icon();\n      if (model?.isWidgetIcon()) include(tile,widgets);\n      else if (model?.isApplicationIcon() || model?.isFolderIcon()) include(tile,icons);\n    }\n    const equal = (a,b) => a.travel === b.travel && a.size === b.size && same(a.view,b.view);\n    planes = planes.filter(entry=>{\n      if (desired.some(next=>equal(next,entry))) return true;\n      detach(entry);\n      return false;\n    });\n    for (const next of desired) {\n      if (planes.some(entry=>equal(next,entry))) continue;\n      planes.push(next);\n      attach(next);\n    }\n  }\n  function refresh() {\n    if (!enabled) return;\n    try { sync(); }\n    catch (_) {\n      configure(false);\n      log('三层视差景深已暂停：所需的视图或选择器不可用。');\n    }\n  }\n  function configure(on) {\n    if (timer) timer();\n    timer = null;\n    clear();\n    enabled = !!on;\n    if (enabled) {\n      timer = every(0.55,refresh);\n      refresh();\n    }\n  }\n  onSwitch(configure);\n  onPrefs(()=>configure(enabled));\n  configure(true);\n})();\n\n});\n"
+}

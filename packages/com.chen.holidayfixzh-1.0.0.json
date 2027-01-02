@@ -1,0 +1,18 @@
+{
+ "id": "com.chen.holidayfixzh",
+ "name": "节假日闹钟修复 Clock HolidayFix 汉化版",
+ "version": "1.0.0",
+ "author": "local（汉化：Chen）",
+ "description": "修复时钟 App「工作日（含调休）/非工作日」重复选项误显示「接入互联网或使用蜂窝数据下载节假日安排」的问题。 ⚠️注意：只修误提示，不改变实际节假日排期；在「应用」页注入时钟 App（com.apple.mobiletimer）后生效。 同类：时钟 App 修复类，与状态栏时钟类不冲突。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobiletimer",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "启用修复",
+   "kind": "switch",
+   "default": true
+  }
+ ],
+ "script": "// ClockHolidayFix - 修复时钟 App（com.apple.mobiletimer）节假日闹钟的误报状态。\n//\n// 以下类名/方法均在目标设备 iOS 27.2.1 的 MobileTimer 二进制（arm64e.x1）里确认：\n//   * -[MTAAlarmEditViewController repeatFooterString] 直接读自己的 _hasMakeupDays ivar；\n//     当它为 0 且 repeatViewModel.isHolidayAwareOption 为 YES 时返回 DOWNLOADING_HOLIDAYS_TIP。\n//   * -[MTAAlarmEditViewController tableView:viewForFooterInSection:] 同样直接读 _hasMakeupDays，\n//     为 0 时显示带警告图标的 footer。\n//   * -[MTAAlarmTableViewCell refreshUI:animated:] 以 showWarning = !hasMakeupDays 调用\n//     -detailTextForHolidayAwareAlarms:showWarning:；MTAAlarmCollectionViewCell 也是同样判断。\n//   * 这些状态来自 -[MTAAlarmTableViewController checkCalendarAlarmData] /\n//     -[MTAAlarmCollectionViewController checkCalendarAlarmData] 异步查询\n//     alarmManager.hasMakeupDaysForCurrentOrNextYear 的结果；失败/超时时保持 NO。\n// 实际排期不读这些 UI 状态，所以这里只强制「有节假日数据」的 UI 状态，不改调度逻辑。\n//\n// 只使用 jinsb 文档支持的 JS API：hook / always / pref / onPrefs / log。\n\nconst FIX = () => !!pref(\"enabled\");\n\n// 带 hasMakeupDays 属性的 UI 类（均已在目标二进制里确认存在）。\nconst STATE_CLASSES = [\n  \"MTAAlarmEditViewController\",\n  \"MTAAlarmTableViewController\",\n  \"MTAAlarmCollectionViewController\",\n  \"MTAAlarmTableViewCell\",\n  \"MTAAlarmCollectionViewCell\",\n];\n\n// getter：修复开启时在所有线程上直接返回 YES；关闭后恢复原实现。\nconst getterTurns = STATE_CLASSES.map((name) => always(name, \"hasMakeupDays\", 1));\n\n// setter：修复开启时把传入值改成 YES，让直接读 ivar 的 footer 代码也能看到 YES。\nconst hookedSetters = [];\nfor (const name of STATE_CLASSES) {\n  const ok = hook(name, \"setHasMakeupDays:\", (self, orig, value) => {\n    orig(FIX() ? 1 : value);\n  });\n  hookedSetters.push(name + \":\" + (ok ? \"ok\" : \"missing\"));\n}\n\n// 列表行详情：修复开启时始终走 showWarning = NO 的分支，正常显示下一次闹钟日期。\nconst detailHook = hook(\"MTAAlarmTableViewCell\", \"detailTextForHolidayAwareAlarms:showWarning:\",\n  (self, orig, alarm, showWarning) => orig(alarm, FIX() ? 0 : showWarning));\n\n// 兜底：编辑页每次出现时把 _hasMakeupDays 置 YES，避免某条创建路径没调 setter 时 footer 仍直接读到 NO。\nconst appearHook = hook(\"MTAAlarmEditViewController\", \"viewWillAppear:\", (self, orig, animated) => {\n  orig(animated);\n  if (FIX()) self.setHasMakeupDays_(1);\n});\n\nfunction apply() {\n  const on = FIX();\n  for (const turn of getterTurns) turn(on);\n  log(\"ClockHolidayFix: fix \" + (on ? \"on\" : \"off\"));\n}\napply();\nonPrefs(apply);\n\nlog(\"ClockHolidayFix loaded (setters: \" + hookedSetters.join(\", \") +\n    \"; detail: \" + (detailHook ? \"ok\" : \"missing\") +\n    \"; viewWillAppear: \" + (appearHook ? \"ok\" : \"missing\") + \")\");\n"
+}

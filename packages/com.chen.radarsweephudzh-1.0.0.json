@@ -1,0 +1,83 @@
+{
+ "id": "com.chen.radarsweephudzh",
+ "name": "锁屏特效 雷达扫描 HUD RadarSweepHUD 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "在锁屏时钟后方运行半透明声呐扫描，扫过同心距离环，可调荧光色与直径。 同类：与锁屏特效类同类（本批温馨烛火、萤火虫、雨滴玻璃等），勿同时启用多个叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "palette",
+   "title": "荧光色",
+   "options": [
+    "Emerald",
+    "Cyan",
+    "Amber",
+    "Lilac"
+   ],
+   "default": "Emerald"
+  },
+  {
+   "kind": "slider",
+   "key": "diameter",
+   "title": "雷达直径（%）",
+   "min": 40,
+   "max": 95,
+   "step": 1,
+   "default": 74
+  },
+  {
+   "kind": "slider",
+   "key": "period",
+   "title": "扫描周期（秒）",
+   "min": 2,
+   "max": 12,
+   "step": 1,
+   "default": 5
+  },
+  {
+   "kind": "switch",
+   "key": "blips",
+   "title": "回波光点",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "ticks",
+   "title": "方位刻度",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "offset",
+   "title": "时钟偏移（pt）",
+   "min": -80,
+   "max": 120,
+   "step": 5,
+   "default": 0
+  },
+  {
+   "kind": "slider",
+   "key": "opacity",
+   "title": "不透明度（%）",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "default": 63
+  },
+  {
+   "kind": "switch",
+   "key": "animate",
+   "title": "启用动画",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "lowPower",
+   "title": "低电量模式时暂停",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.radarsweephud';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let scene, stop, active = true, warned = false;\n  const value = (key, fallback, min, max) => {\n    const n = Number(pref(key) ?? fallback);\n    return Number.isFinite(n) ? Math.min(max, Math.max(min,n)) : fallback;\n  };\n  const visible = v => v?.window() && !v.isHidden() && v.alpha() > 0;\n  const same = (a,b) => a === b || !!a?.isEqual_(b);\n  const paths = cls('UIBezierPath');\n  function clear() {\n    const old = scene;\n    scene = null;\n    if (!old) return;\n    old.canvas.removeFromSuperview();\n    old.animating.forEach(layer => layer.removeAllAnimations());\n  }\n  function target() {\n    const light = cls('SBBacklightController')?.sharedInstanceIfExists();\n    if (light && !light.screenIsOn()) return;\n    if (pref('lowPower') !== false && cls('NSProcessInfo').processInfo().isLowPowerModeEnabled()) return;\n    const lock = cls('SBLockScreenManager').sharedInstance();\n    if (!lock.isLockScreenVisible()) {\n      return;\n    }\n    const sheet = lock.respondsToSelector_('coverSheetViewController') && lock.coverSheetViewController();\n    if (sheet && (sheet.respondsToSelector_('isMainPageVisible') && !sheet.isMainPageVisible() ||\n        ['isScreenOffMode','isInScreenOffMode','isPasscodeLockVisible','isInlinePasscodeLockVisible']\n        .some(key => sheet.respondsToSelector_(key) && sheet.call(key)))) return;\n    const root = sheet && sheet.respondsToSelector_('viewIfLoaded') ? sheet.viewIfLoaded() :\n      visible(scene?.root) ? scene.root : views('CSCoverSheetView').find(visible);\n    if (!visible(root)) return;\n    const host = root.respondsToSelector_('contentView') ? root.contentView() : root;\n    if (!visible(host)) return;\n    const [,,w,h] = host.bounds();\n    let cx = w/2, cy = h*0.19;\n    const date = root.respondsToSelector_('dateView') && root.dateView();\n    if (date && visible(date)) {\n      const [x,y,width,height] = date.convertRect_toView_(date.bounds(),host);\n      if (width>0 && height>0 && y+height/2>0 && y+height/2<h*0.6) {\n        cx = x+width/2;\n        cy = y+height/2;\n      }\n    }\n    return {root,host,anchor:[cx,cy+value('offset',0,-80,120)]};\n  }\n\n  function shape(parent, path, rgb, alpha, width = 0) {\n    const ink = cls('UIColor').colorWithRed_green_blue_alpha_(...rgb,alpha);\n    const layer = cls('CAShapeLayer').layer();\n    layer.setFrame_(parent.bounds());\n    layer.setPath_(path.CGPath());\n    layer.setFillColor_(width ? null : ink.CGColor());\n    if (width) {\n      layer.setStrokeColor_(ink.CGColor());\n      layer.setLineWidth_(width);\n    }\n    parent.addSublayer_(layer);\n    return layer;\n  }\n  function animate(layer, key, frames, duration, offset = 0) {\n    if (pref('animate') === false) return;\n    const motion = cls('CAKeyframeAnimation').animationWithKeyPath_(key);\n    motion.setValues_(frames);\n    motion.setDuration_(duration);\n    motion.setTimeOffset_(offset * duration);\n    motion.setRepeatCount_(1000000);\n    layer.addAnimation_forKey_(motion,'com.exlon360.radarsweephud.' + key);\n    scene.animating.add(layer);\n  }\n\n  function draw(parent,w,h,x,y) {\n    const palettes = {Emerald:[0.14,1,0.63],Cyan:[0.15,0.89,1],Amber:[1,0.73,0.16],Lilac:[0.76,0.52,1]};\n    const color = palettes[pref('palette')] || palettes.Emerald;\n    const d = Math.min(w,h)*value('diameter',74,40,95)/100, r=d/2;\n    const period = value('period',5,2,12), tau = Math.PI*2;\n    const disc = cls('CALayer').layer();\n    disc.setFrame_([x-r,y-r,d,d]);\n    parent.addSublayer_(disc);\n    const point = (angle,distance) => [r+r*distance*Math.cos(angle),r+r*distance*Math.sin(angle)];\n    const circle = (cx,cy,rad) => paths.bezierPathWithOvalInRect_([cx-rad,cy-rad,rad*2,rad*2]);\n    shape(disc,circle(r,r,r),[0.01,0.08,0.12],0.28);\n    for (const radius of [0.25,0.50,0.75,0.95,1]) {\n      shape(disc,circle(r,r,r*radius),color,radius===1?0.85:0.42,radius===1?1.5:0.65);\n    }\n    const spokes = paths.bezierPath();\n    for (let i=0; i<8; i++) {\n      spokes.moveToPoint_(point(i*tau/8,0.09));\n      spokes.addLineToPoint_(point(i*tau/8,0.94));\n    }\n    shape(disc,spokes,color,0.36,0.7);\n    if (pref('ticks') !== false) {\n      const ticks = paths.bezierPath();\n      for (let i=0; i<72; i++) {\n        ticks.moveToPoint_(point(i*tau/72,i%9===0 ? 0.87 : i%3===0 ? 0.92 : 0.96));\n        ticks.addLineToPoint_(point(i*tau/72,1));\n      }\n      shape(disc,ticks,color,0.93,1.15);\n    }\n\n    const beam = cls('CALayer').layer();\n    beam.setFrame_(disc.bounds());\n    disc.addSublayer_(beam);\n    // Nested wedges taper from the bright edge to a translucent afterimage.\n    for (let i=1; i<=16; i++) {\n      const sector = paths.bezierPath();\n      sector.moveToPoint_([r,r]);\n      for (let step=0; step<=i; step++) sector.addLineToPoint_(point(-step*0.09,0.95));\n      sector.closePath();\n      shape(beam,sector,color,0.052);\n    }\n    const line = paths.bezierPath();\n    line.moveToPoint_([r,r]);\n    line.addLineToPoint_(point(0,0.97));\n    for (const [width,a] of [[9,0.09],[4,0.28],[1.6,1]]) shape(beam,line,color,a,width);\n    animate(beam,'transform.rotation.z',[0,tau],period);\n\n    if (pref('blips') === false) return;\n    for (const [angle,dist] of [[0.08,0.84],[0.32,0.56],[0.63,0.71],[0.81,0.87]]) {\n      const [px,py] = point(angle*tau,dist);\n      for (const [size,a] of [[6,0.27],[2.4,1]]) {\n        const blip = shape(disc,circle(px,py,size),color,a);\n        const brightness = [1,0.78,0.54,0.34,0.24,0.15,0.1,0.06,0.04,0.02,0.02,0.02,0.02,0.02,0.02,0.02,1];\n        animate(blip,'opacity',brightness,period,1-angle);\n      }\n    }\n  }\n\n  function refresh() {\n    if (!active) return;\n    try {\n      const opacity = value('opacity',63,0,100)/100;\n      const t = opacity && target();\n      if (!t) return clear();\n      const {root,host,anchor} = t;\n      const frame = host.bounds();\n      if (!frame.every(Number.isFinite) || Math.min(frame[2],frame[3]) < 160) return clear();\n      const layout = [...frame,...anchor].map(n => Math.round(n*2)).join('/');\n      if (scene && scene.layout === layout && same(scene.canvas.superview(),host)) return;\n      clear();\n      const canvas = cls('UIView').alloc().initWithFrame_(frame);\n      scene = {root,host,layout,canvas,animating:new Set()};\n      canvas.setUserInteractionEnabled_(false);\n      canvas.setAccessibilityElementsHidden_(true);\n      canvas.setClipsToBounds_(true);\n      canvas.setAlpha_(opacity);\n      draw(canvas.layer(),frame[2],frame[3],...anchor);\n      host.insertSubview_atIndex_(canvas,0);\n    } catch (_) {\n      clear();\n      if (!warned) log('雷达扫描 HUD无法适配当前主屏幕布局。');\n      warned = true;\n    }\n  }\n  function configure(on) {\n    active = !!on;\n    if (stop) stop();\n    stop = null;\n    clear();\n    if (!active || !value('opacity',63,0,100)) return;\n    refresh();\n    stop = every(1,refresh);\n  }\n  if (typeof onPost === 'function') {\n    try { onPost('com.apple.springboard.lockstate',refresh); } catch (_) {}\n  }\n  onSwitch(configure);\n  onPrefs(() => configure(active));\n  configure(true);\n})();\n\n});\n"
+}

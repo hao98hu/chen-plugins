@@ -1,0 +1,55 @@
+{
+ "id": "com.chen.cozyrainaudiolockzh",
+ "name": "锁屏白噪音 雨声壁炉 CozyRainAudioLock 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "点锁屏播放器上的小天气按钮，播放本地合成的雨声或壁炉噼啪声，带睡眠定时。 ⚠️注意：解锁即停止；静音模式与其他音频可能影响播放。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "sound",
+   "title": "声景",
+   "default": "Rain",
+   "options": [
+    "Rain",
+    "Fireplace"
+   ]
+  },
+  {
+   "kind": "slider",
+   "key": "volume",
+   "title": "循环音量（%）",
+   "default": 28,
+   "min": 5,
+   "max": 75,
+   "step": 1
+  },
+  {
+   "kind": "slider",
+   "key": "minutes",
+   "title": "睡眠定时（分钟）",
+   "default": 15,
+   "min": 5,
+   "max": 90,
+   "step": 5
+  },
+  {
+   "kind": "choice",
+   "key": "corner",
+   "title": "封面角标位置",
+   "default": "Bottom right",
+   "options": [
+    "Bottom right",
+    "Bottom left",
+    "Top right",
+    "Top left"
+   ]
+  },
+  {
+   "kind": "note",
+   "title": "点锁屏播放器上的雨滴或火焰图标开始，再点停止；解锁即结束。静音模式与其他音频可能影响播放。"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.cozyrainaudiolock';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  if (typeof newClass !== 'function' || !cls('AVAudioPlayer') || !cls('MRUNowPlayingView')) return;\n  const same = (a,b) => a === b || !!(a && b && a.isEqual_(b));\n  const number = (k,d,min,max) => Math.max(min, Math.min(max, Number(pref(k)) || d));\n  let active = false, timer, badge, source, player, until = 0, failed = false;\n  const fire = () => pref('sound') === 'Fireplace';\n\n  // Generate six seconds of filtered noise with an overlapping tail. Raindrops\n  // excite short, pitched resonances. The hearth adds a rumble and bursts of ash.\n  function ambient(hearth) {\n    const rate = 11025, length = 6*rate, blend = 1200;\n    const samples = new Float32Array(length+blend);\n    const noise = () => Math.random()*2-1;\n    let low = 0, high = 0, gust = 0, crackle = 0;\n    for (let i=0; i<samples.length; i++) {\n      const n = noise();\n      low += .043*(n-low);\n      high += .35*(n-high);\n      gust = .9996*gust + .004*n;\n      const swell = .72+Math.max(-.2,Math.min(.2,gust));\n      if (hearth) {\n        if (Math.random()<.0015) crackle = .25+.38*Math.random();\n        crackle *= .976;\n        samples[i] = swell*(1.42*low+.085*high) + n*(.022+crackle);\n      } else {\n        samples[i] = swell*(.78*low+.24*high+.09*n);\n      }\n    }\n    for (let i=0; i<samples.length; i+=Math.round(hearth?800+Math.random()*5200:145+Math.random()*880)) {\n      const freq = hearth ? 150+Math.random()*440 : 680+Math.random()*1740;\n      const amplitude = hearth ? .13+.21*Math.random() : .045+.105*Math.random();\n      const speed = 2*Math.PI*freq/rate;\n      let phase=0;\n      for (let j=0; j<650 && i+j<samples.length; j++) {\n        phase += speed*(1+j*.00065);\n        const env = amplitude*Math.min(1,j/14)*Math.exp(-j/121);\n        samples[i+j] += env*(Math.sin(phase)+(hearth ? .54 : .12)*noise());\n      }\n    }\n    const bytes = new Uint8Array(44+2*length), view = new DataView(bytes.buffer);\n    const tag = (i,s) => { for (const c of s) bytes[i++] = c.charCodeAt(0); };\n    const word = (i,x) => view.setUint16(i,x,true);\n    const size = (i,x) => view.setUint32(i,x,true);\n    tag(0,'RIFF'); size(4,bytes.length-8); tag(8,'WAVEfmt '); size(16,16);\n    word(20,1); word(22,1); size(24,rate); size(28,rate*2); word(32,2); word(34,16);\n    tag(36,'data'); size(40,2*length);\n    for (let i=0; i<length; i++) {\n      const p = i/blend;\n      const x = i<blend ? samples[i]*p + samples[i+length]*(1-p) : samples[i];\n      view.setInt16(44+i*2,Math.round(28200*Math.min(1,Math.max(-1,x))),true);\n    }\n    const alphabet='ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';\n    let encoded='';\n    for (let i=0; i<bytes.length; i+=3) {\n      const bits=bytes[i]<<16 | bytes[i+1]<<8 | bytes[i+2];\n      encoded += alphabet[bits>>18]+alphabet[bits>>12&63]+\n        (i+1<bytes.length ? alphabet[bits>>6&63] : '=')+\n        (i+2<bytes.length ? alphabet[bits&63] : '=');\n    }\n    return cls('NSData').alloc().initWithBase64EncodedString_options_(encoded,0);\n  }\n  function stop() {\n    const old = player;\n    player = null;\n    until = 0;\n    if (old) try { old.stop(); } catch (_) {}\n  }\n  function detach() {\n    const old = badge;\n    source = badge = null;\n    if (old) old.removeFromSuperview();\n  }\n  function style() {\n    if (!badge) return;\n    const color = cls('UIColor');\n    const tint = fire() ? color.colorWithRed_green_blue_alpha_(1,.71,.34,1)\n                         : color.colorWithRed_green_blue_alpha_(.46,.94,1,1);\n    const dim = color.colorWithRed_green_blue_alpha_(.055,.09,.16,.88);\n    const icon = failed ? 'exclamationmark' : player ? 'stop.fill' : fire() ? 'flame.fill' : 'cloud.rain.fill';\n    badge.setBackgroundColor_(player ? tint : dim);\n    badge.setTintColor_(player ? dim : tint);\n    badge.setImage_forState_(cls('UIImage').systemImageNamed_(icon),0);\n    badge.setAccessibilityLabel_((player ? '停止' : '播放')+(fire()?'壁炉':'雨声'));\n    badge.layer().setBorderColor_(tint.CGColor());\n    badge.layer().setBorderWidth_(1);\n    badge.layer().setCornerRadius_(19);\n  }\n  function sheet() {\n    const lock = cls('SBLockScreenManager').sharedInstance();\n    if (!lock.isUILocked()) return null;\n    const page = lock.coverSheetViewController();\n    if (!page || page.isPasscodeLockVisible() || page.isInlinePasscodeLockVisible()) return null;\n    if (page.isInScreenOffMode()) return false;\n    if (!lock.isLockScreenVisible() || !page.isMainPageVisible()) return null;\n    return page.viewIfLoaded();\n  }\n  function toggle(_,orig,sender) {\n    if (!active || !badge || !same(sender,badge)) return;\n    try {\n      if (!sheet() || player) stop();\n      else {\n        failed = false;\n        player = cls('AVAudioPlayer').alloc().initWithData_error_(ambient(fire()),null);\n        player.setNumberOfLoops_(-1);\n        player.setVolume_(number('volume',28,5,75)/100);\n        until = Date.now()+number('minutes',15,5,90)*60000;\n        if (!player.play()) throw Error('播放被拒绝');\n      }\n    } catch (_) {\n      stop(); failed = true;\n      log('锁屏雨声壁炉无法在此会话播放音频。');\n    }\n    style();\n  }\n  const actions = newClass('EX360CozySoundControl','NSObject',{\n    'toggleCozy:':['v@:@',toggle]\n  }).alloc().init();\n\n  function locate(host,root) {\n    if (!host?.window() || !host.respondsToSelector_('artworkView')) return;\n    const artwork=host.artworkView();\n    if (!artwork || artwork.isHidden() || !artwork.window()) return;\n    for (let v=artwork; v; v=v.superview()) {\n      if (v.isHidden() || v.alpha()<.1 || !v.isUserInteractionEnabled() && !same(v,artwork)) return;\n      if (same(v,root)) {\n        const [x,y,w,h]=artwork.convertRect_toView_(artwork.bounds(),host);\n        if (!(w>=54 && h>=54)) return;\n        const corner = String(pref('corner') || 'Bottom right');\n        const bx=x+(corner.endsWith('left') ? 3 : w-41);\n        const by=y+(corner.startsWith('Top') ? 3 : h-41);\n        const [l,t,width,height]=host.bounds();\n        if (bx>=l && by>=t && bx+38<=l+width && by+38<=t+height) return [bx,by,38,38];\n        return;\n      }\n    }\n  }\n  function sync() {\n    if (!active) return;\n    try {\n      const root=sheet();\n      if (player && (root==null || Date.now()>=until || !player.isPlaying())) stop();\n      if (!root) return detach();\n      let frame=locate(source,root);\n      if (!frame) {\n        detach();\n        for (const host of views('MRUNowPlayingView')) {\n          frame=locate(host,root);\n          if (frame) { source=host; break; }\n        }\n      }\n      if (!frame) return stop();\n      if (!badge) {\n        badge=cls('UIButton').alloc().initWithFrame_(frame);\n        badge.addTarget_action_forControlEvents_(actions,'toggleCozy:',64);\n        source.addSubview_(badge);\n      } else badge.setFrame_(frame);\n      style();\n    } catch (_) { stop(); detach(); }\n  }\n  function configure(on) {\n    if (timer) timer();\n    timer=null;\n    stop(); detach();\n    active=!!on; failed=false;\n    if (!active) return;\n    timer=every(1,sync);\n    sync();\n  }\n  onPrefs(()=>configure(active));\n  onSwitch(configure);\n  configure(true);\n})();\n\n});\n"
+}

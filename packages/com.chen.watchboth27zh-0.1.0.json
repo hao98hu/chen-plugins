@@ -1,0 +1,27 @@
+{
+ "id": "com.chen.watchboth27zh",
+ "name": "解锁通知同步 Watch WatchBoth 27 汉化版",
+ "version": "0.1.0",
+ "author": "Long · 007over汉化（Chen整理）",
+ "description": "iPhone 解锁时通知同时显示在 iPhone 与 Apple Watch 上（想法源自 WinterMode，作者 aydenp）；电话、FaceTime、闹钟与计时器保持原样。需开启「Stay without jinsb」。 ⚠️注意：iPhone 横幅可能稍慢，因为 iOS 先询问 Watch。 同类：与 Watch 通知同步类同类，勿同时启用。 基于原版 0.1.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "key": "skip",
+   "title": "跳过的应用（Bundle ID，逗号分隔）",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "debug",
+   "title": "记录每条通知日志",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "需开启「Stay without jinsb」。电话、FaceTime、闹钟与计时器保持原样。iPhone 横幅可能稍慢，因为 iOS 先询问 Watch。"
+  }
+ ],
+ "script": "// WatchBoth 27 - notifications go to the iPhone and to the Apple Watch while the iPhone is unlocked and in use.\n// The idea is WinterMode's (github.com/aydenp/WinterMode), which changes the watch's notification daemon. jinsb cannot enter a\n// daemon, so this does it in SpringBoard. (Names and flow read from iOS 27.0.1, 24A446.)\n//\n// iOS asks its \"gateways\" one after the other who alerts. SpringBoard's own comes first and says yes when\n// (in use && !busy) || CarPlay; then the watch is told to stay silent. \"Busy\" is, among others, a FaceTime call. So:\n//  1. while SpringBoard's gateway answers, inFaceTime is YES, for that one question: the watch is asked, as on a locked iPhone;\n//  2. if the watch alerts, iOS hands the notification to the iPhone without the banner destination: it is put back.\nconst GATEWAY = \"SBBulletinLocalObserverGateway\", ASKED = \"observer:addBulletin:forFeed:playLightsAndSirens:withReply:\";\nconst BANNER = \"BulletinDestinationBanner\", ALERT_FEEDS = 6, KEEP = 60;\nconst NATIVE = [\"com.apple.mobilephone\", \"com.apple.facetime\", \"com.apple.InCallService\", \"com.apple.TelephonyUtilities\", \"com.apple.mobiletimer\"];\n\nconst owed = new Map();       // section + id -> when: the iPhone still has to show this one's banner\nlet asking = null;\nconst debug = (...a) => { if (pref(\"debug\")) log(...a); };\nconst exists = (name, sel) => { const c = cls(name); return !!c && !!c.instancesRespondToSelector_(sel); };\nconst key = (section, id) => section + \"\\n\" + id;\nconst skipped = section => NATIVE.includes(section) || String(pref(\"skip\") || \"\").split(/[\\s,;]+/).includes(section);\n\nfunction inUse() {            // the same two questions the gateway asks; a recorded or mirrored screen counts as busy and stays so\n  const app = cls(\"UIApplication\").sharedApplication();\n  return !!app.backlightCoordinator().isAnyBacklightOn() && !app.lockScreenCoordinator().areAllWindowScenesUILocked() && !cls(\"UIScreen\").mainScreen().isCaptured();\n}\nfunction question(bulletin, feed, play) {\n  if (!play || !(Number(feed) & ALERT_FEEDS)) return null;\n  const section = bulletin.sectionID(), id = bulletin.publisherMatchID(); if (!section || !id || skipped(section) || !inUse()) return null;\n  return { section, id, forced: false };\n}\n\nfunction start() {\n  // without every part a notification could lose its banner on the iPhone: then nothing is changed at all\n  const parts = [[GATEWAY, ASKED], [\"SBConferenceManager\", \"inFaceTime\"], [\"NCNotificationDispatcher\", \"postNotificationWithRequest:\"], [\"NCNotificationRequest\", \"requestDestinations\"],\n    [\"NCMutableNotificationRequest\", \"setRequestDestinations:\"], [\"BBBulletin\", \"publisherMatchID\"], [\"SpringBoard\", \"backlightCoordinator\"], [\"SpringBoard\", \"lockScreenCoordinator\"]];\n  const missing = parts.filter(([c, s]) => !exists(c, s)); if (missing.length) { log(\"not started, missing:\", missing.map(p => p.join(\" \")).join(\", \")); return; }\n\n  hook(\"NCNotificationDispatcher\", \"postNotificationWithRequest:\", (self, orig, request) => {\n    let given = request;\n    try {\n      if (owed.size) {\n        const k = key(request.sectionIdentifier(), request.notificationIdentifier());\n        if (owed.delete(k)) {\n          const to = request.requestDestinations(), all = (to && to.allObjects()) || [];\n          if (!all.includes(BANNER)) { const copy = request.mutableCopy(); copy.setRequestDestinations_(cls(\"NSSet\").setWithArray_([...all, BANNER])); given = copy; }\n          debug(\"iPhone:\", k.replace(\"\\n\", \" \"), given === request ? \"had its banner\" : \"banner put back\");\n        }\n      }\n    } catch (e) { given = request; log(\"banner:\", String(e)); }\n    return orig(given);\n  });\n  hook(\"SBConferenceManager\", \"inFaceTime\", (self, orig) => {\n    const real = orig(); if (!asking || real) return real;\n    asking.forced = true; return true;\n  });\n  hook(GATEWAY, ASKED, (self, orig, observer, bulletin, feed, play, reply) => {\n    let q = null; try { q = question(bulletin, feed, play); } catch (e) { log(\"question:\", String(e)); }\n    if (!q) return orig(observer, bulletin, feed, play, reply);\n    const k = key(q.section, q.id), now = Date.now() / 1000;\n    for (const [old, at] of owed) if (now - at > KEEP) owed.delete(old);\n    owed.set(k, now); asking = q;\n    try { orig(observer, bulletin, feed, play, reply); } finally { asking = null; if (!q.forced) owed.delete(k); }\n    debug(q.forced ? \"Watch is asked:\" : \"left alone:\", q.section, q.id);\n  });\n  log(\"ready\");\n}\nonSwitch(() => { owed.clear(); asking = null; });\nstart();\n"
+}

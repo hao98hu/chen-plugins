@@ -1,0 +1,33 @@
+{
+ "id": "com.chen.smartclipboardmaskzh",
+ "name": "剪贴板预览打码 SmartClipboardMask 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "剪贴板预览显示数秒后自动模糊打码，包括可见的 CopyLogMini 历史行（注入「备忘录」）。 ⚠️注意：只打码已识别的预览视图，普通粘贴按钮不在覆盖范围。 同类：与剪贴板历史 CopyLogMini 搭配使用；与悬浮球剪贴板保险箱的隐藏预览不同。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "隐私与隐藏",
+ "app": "com.apple.mobilenotes",
+ "prefs": [
+  {
+   "kind": "slider",
+   "key": "delay",
+   "title": "打码延迟（秒）",
+   "min": 1,
+   "max": 30,
+   "default": 10,
+   "step": 1
+  },
+  {
+   "kind": "switch",
+   "key": "history",
+   "title": "打码 CopyLogMini 条目",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "previews",
+   "title": "打码已识别的预览视图",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const records=[];\n  const same=(a,b)=>a===b || !!a?.isEqual_(b);\n  const can=(v,s)=>!!v?.respondsToSelector_(s);\n  let enabled=true, stop;\n  function clear(row) {\n    records.splice(records.indexOf(row),1);\n    row.cover?.removeFromSuperview();\n  }\n  function visible(view) {\n    if (!view?.window()) return false;\n    for (let v=view;v;v=v.superview()) if (v.isHidden() || v.alpha()<.1) return false;\n    return true;\n  }\n  function previews() {\n    const targets=[];\n    if (pref('history')!==false && cls('_UIContextMenuListView')) {\n      for (const list of views('_UIContextMenuListView')) {\n        if (!visible(list) || !can(list,'displayedMenu') || !can(list,'cellForElement:')) continue;\n        const menu=list.displayedMenu();\n        if (!can(menu,'identifier') || menu.identifier()!=='com.exlon360.copylogmini.history') continue;\n        for (const action of menu.children()) {\n          if (!can(action,'identifier') || !/^com\\.exlon360\\.copylogmini\\.history\\.[0-9]+$/.test(action.identifier())) continue;\n          const cell=list.cellForElement_(action);\n          const content=can(cell,'actionView') && cell.actionView();\n          const label=can(content,'titleLabel') && content.titleLabel();\n          if (label && visible(label)) targets.push(label);\n        }\n      }\n    }\n    // No calls to UIPasteboard, text getters, or selection APIs. Only explicit\n    // in-app preview surfaces qualify. Don't cover ordinary Paste buttons.\n    if (pref('previews')!==false) {\n      for (const name of ['ClipboardPreviewView','PasteboardPreviewView','UIClipboardPreviewView','_UIPastePreviewView']) {\n        if (cls(name)) for(const v of views(name)) if (visible(v)) targets.push(v);\n      }\n    }\n    return targets;\n  }\n  function protect(row) {\n    const bounds=row.view.bounds(),[,,w,h]=bounds;\n    if (!bounds.every(Number.isFinite) || w<10 || h<6 || w>900 || h>300) return;\n    if (row.cover) return row.cover.setFrame_(bounds);\n    const effect=cls('UIBlurEffect').effectWithStyle_(2);\n    const cover=cls('UIVisualEffectView').alloc().initWithEffect_(effect);\n    cover.setUserInteractionEnabled_(false);\n    cover.setAccessibilityElementsHidden_(true);\n    cover.setClipsToBounds_(true);\n    cover.setFrame_(bounds);\n    cover.layer().setCornerRadius_(Math.min(h/2,7));\n    cover.contentView().setBackgroundColor_(cls('UIColor').colorWithWhite_alpha_(.12,.78));\n    row.cover=cover;\n    row.view.addSubview_(cover);\n  }\n  function refresh() {\n    if (!enabled) return;\n    try {\n      const targets=cls('UIApplication').sharedApplication().applicationState()===0 ? previews() : [];\n      for (const row of records.slice()) if (!targets.some(v=>same(row.view,v))) clear(row);\n      const delay=Math.min(30,Math.max(1,Number(pref('delay'))||10))*1000;\n      const now=Date.now();\n      for (const view of targets) {\n        const row=records.find(r=>same(r.view,view));\n        if (!row) records.push({view,since:now});\n        else if (now-row.since>=delay) protect(row);\n      }\n    } catch (_) { records.slice().forEach(clear); }\n  }\n  function configure(on) {\n    enabled=!!on;\n    if (stop) stop();\n    stop=null;\n    records.slice().forEach(clear);\n    if (enabled) { refresh();stop=every(.5,refresh); }\n  }\n  onSwitch(configure);\n  onPrefs(()=>configure(enabled));\n  configure(true);\n})();\n"
+}

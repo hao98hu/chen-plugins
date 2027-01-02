@@ -1,0 +1,47 @@
+{
+ "id": "com.chen.moonphaselockzh",
+ "name": "锁屏月相 MoonPhaseLock 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "锁屏显示手绘月盘、月相名称与估算照亮百分比，可选南北半球视角。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "key": "accent",
+   "title": "月光色",
+   "default": "Pearl",
+   "kind": "choice",
+   "options": [
+    "Pearl",
+    "Honey",
+    "Lilac"
+   ]
+  },
+  {
+   "key": "face",
+   "title": "观测半球",
+   "default": "Northern hemisphere",
+   "kind": "choice",
+   "options": [
+    "Northern hemisphere",
+    "Southern hemisphere"
+   ]
+  },
+  {
+   "key": "compact",
+   "title": "只显示月盘",
+   "default": false,
+   "kind": "switch"
+  },
+  {
+   "key": "offset",
+   "title": "垂直偏移（pt）",
+   "default": 42,
+   "kind": "slider",
+   "min": -60,
+   "max": 230,
+   "step": 2
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.moonphaselock';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const read = (v, key) => v?.respondsToSelector_(key) ? v.call(key) : null;\n  const shown = v => v?.window() && !v.isHidden() && v.alpha() > .01;\n  const same = (a,b) => a === b || !!a?.isEqual_(b);\n  const num = (key,fallback,lo,hi) => {\n    const n = Number(pref(key) ?? fallback);\n    return Number.isFinite(n) ? Math.max(lo, Math.min(n,hi)) : fallback;\n  };\n  const rgb = (v,a=1) => cls('UIColor').colorWithRed_green_blue_alpha_(\n    (v>>16&255)/255,(v>>8&255)/255,(v&255)/255,a);\n  function view(frame,color,type='UIView') {\n    const v = cls(type).alloc().initWithFrame_(frame);\n    v.setUserInteractionEnabled_(false);\n    v.setAccessibilityElementsHidden_(true);\n    if (color) v.setBackgroundColor_(color);\n    return v;\n  }\n  function target() {\n    const light = cls('SBBacklightController')?.sharedInstanceIfExists();\n    if (light && !light.screenIsOn()) return;\n    const lock = cls('SBLockScreenManager').sharedInstance();\n    if (!lock.isLockScreenVisible() || read(lock,'isUIUnlocking') ||\n        read(lock,'isPasscodeEntryTransientOverlayVisible')) return;\n    const sheet = read(lock,'coverSheetViewController');\n    if (!sheet || read(sheet,'isMainPageVisible')===false || read(sheet,'isInScreenOffMode') ||\n        read(sheet,'isPasscodeLockVisible') || read(sheet,'isInlinePasscodeLockVisible') ||\n        read(sheet,'presentedViewController')) return;\n    const root = read(sheet,'viewIfLoaded');\n    if (!shown(root)) return;\n    const host = read(root,'contentView') || root;\n    if (!shown(host)) return;\n    const [,,w,h] = host.bounds();\n    if (!(w>=270 && h>=380)) return;\n    const date = read(root,'dateView');\n    let cx=w/2, bottom=h*.275;\n    if (shown(date)) {\n      const [x,y,dw,dh]=date.convertRect_toView_(date.bounds(),host);\n      if (dw>0 && dh>0 && y+dh>40 && y+dh<h*.6) {\n        cx=x+dw/2;\n        bottom=y+dh;\n      }\n    }\n    return {host,w,h,cx,bottom,date};\n  }\n  let active=false,stop,current;\n  function clear() {\n    const old=current;\n    current=null;\n    if (!old) return;\n    try { old.dispose?.(); } catch (_) {}\n    try { old.canvas?.removeFromSuperview(); } catch (_) {}\n  }\n  function update() {\n    if (!active) return;\n    try {\n      const t=target();\n      if (!t) return clear();\n      const key=[t.w,t.h,Math.round(t.cx),Math.round(t.bottom),stamp()].join('/');\n      if (current?.key===key && same(current.canvas?.superview(),t.host)) {\n        current.sync?.();\n        return;\n      }\n      clear();\n      current={key};\n      mount(t,current);\n      if (!current.canvas) return clear();\n      current.sync?.();\n    } catch (_) { clear(); }\n  }\n  function configure(on) {\n    active=!!on;\n    stop?.();\n    stop=null;\n    clear();\n    if (active) {\n      update();\n      stop=every(1,update);\n    }\n  }\n  function label(parent,frame,text,ink,size,alignment=1) {\n    const v=view(frame,null,'UILabel');\n    v.setTextAlignment_(alignment);\n    v.setFont_(cls('UIFont').boldSystemFontOfSize_(size));\n    v.setAdjustsFontSizeToFitWidth_(true);\n    v.setMinimumScaleFactor_(.72);\n    v.setText_(text);\n    v.setTextColor_(rgb(ink));\n    parent.addSubview_(v);\n  }\n  // Low-order geocentric ecliptic series in degrees, epoch J2000.0.\n  // Angular separation controls the terminator; waxing/waning sets its side.\n  const stamp=()=>Math.floor(cls('NSDate').date().timeIntervalSince1970()/900);\n  function phase() {\n    const d=cls('NSDate').date().timeIntervalSince1970()/86400-10957.5;\n    const sin=x=>Math.sin(x*Math.PI/180);\n    const m=134.9634+13.06499295*d, s=357.5291+.98560028*d;\n    const e=297.8502+12.19074912*d, f=93.2721+13.22935024*d;\n    const angle=e+6.289*sin(m)+1.274*sin(2*e-m)+.658*sin(2*e)+.214*sin(2*m)\n      -2.101*sin(s)-.059*sin(2*e-2*m)-.057*sin(2*e-m-s)+.053*sin(2*e+m)\n      +.046*sin(2*e-s)-.114*sin(2*f)-.020*sin(2*s);\n    const longitude=((angle%360)+360)%360;\n    const latitude=5.128*sin(f)+.28*sin(m+f)+.277*sin(m-f)+.173*sin(2*e-f);\n    const cosine=sin(90+longitude)*sin(90+latitude);\n    const names=['新月','娥眉月','上弦月','盈凸月',\n      '满月','亏凸月','下弦月','残月'];\n    return {name:names[Math.round(longitude/45)%8],cosine,side:longitude<180?1:-1};\n  }\n  function mount({host,w,h,cx,bottom},scene) {\n    const phaseNow=phase(), lit=phaseNow.cosine;\n    const side=phaseNow.side*(pref('face')==='Southern hemisphere'?-1:1);\n    const width=pref('compact')?40:204;\n    const frame=[Math.max(12,Math.min(cx-width/2,w-width-12)),\n      Math.max(24,Math.min(h-60,bottom+num('offset',42,-60,230))),width,40];\n    const v=scene.canvas=view(frame,rgb(0x0d142d,.87));\n    v.layer().setCornerRadius_(20);\n    const paths=cls('UIBezierPath'), moon=paths.bezierPath();\n    function shape(path,hex,a=1) {\n      const layer=cls('CAShapeLayer').layer();\n      layer.setFrame_(v.bounds());\n      layer.setPath_(path.CGPath());\n      layer.setFillColor_(rgb(hex,a).CGColor());\n      v.layer().addSublayer_(layer);\n    }\n    const tint=({Honey:0xffda91,Lilac:0xc6b4ff})[pref('accent')] || 0xfff6e0;\n    const disc=(x,y,r)=>paths.bezierPathWithOvalInRect_([x-r,y-r,2*r,2*r]);\n    shape(disc(20,20,16),tint,.21);\n    shape(disc(20,20,14),0x343c59);\n    // Trace the outer semicircle and return along the projected terminator.\n    for (let i=0;i<=64;i++) {\n      const a=Math.PI*Math.min(i,64-i)/32;\n      const point=[20+side*14*Math.sin(a)*(i>32?lit:1),20-14*Math.cos(a)];\n      if (i) moon.addLineToPoint_(point); else moon.moveToPoint_(point);\n    }\n    moon.closePath();\n    shape(moon,tint);\n    for (const [x,y,r] of [[14,15,3],[23,24,4],[19,29,1.4],[27,16,1.8]]) shape(disc(x,y,r),0x1a2344,.21);\n    if (width>40) {\n      label(v,[44,0,109,40],phaseNow.name,0xffffff,13,0);\n      label(v,[153,0,39,40],Math.round(50*(1-lit))+'%',tint,14,2);\n    }\n    host.addSubview_(v);\n  }\n  if (typeof onPost==='function') {\n    try { onPost('com.apple.springboard.lockstate',update); } catch (_) {}\n  }\n  onSwitch(configure);\n  onPrefs(()=>configure(active));\n  configure(true);\n})();\n\n});\n"
+}

@@ -1,0 +1,26 @@
+{
+ "id": "com.chen.faceunlocklenglengzh",
+ "name": "面容自动解锁（冷冷版） 汉化版",
+ "version": "1.0.0",
+ "author": "冷冷（汉化：Chen）",
+ "description": "系统面容识别成功后，按设定秒数收起锁屏。默认关闭，延迟 0.6 秒。请勿与其他自动解锁插件同时启用。 基于冷冷原版 1.0.0 汉化，界面设置原已简体中文，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "面容解锁",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "delay",
+   "title": "解锁时间",
+   "kind": "slider",
+   "default": 0.6,
+   "min": 0.0,
+   "max": 3.0,
+   "step": 0.1
+  }
+ ],
+ "script": "// 冷冷 · 面容自动解锁\n// Behaviour reference: jbjfnb666 / 007over AutoUnlockX 1.0-zh1.\n(function(){\n  let live=true, generation=0, pending=false, last=-Infinity;\n  function cancel(){generation++;pending=false;last=-Infinity;}\n  function enabled(){return live && !!pref(\"enabled\");}\n  function has(o,s){return !!o && !!o.call(\"respondsToSelector:\",s);}\n  function locked(m){return m.call(has(m,\"isLockScreenActive\")?\"isLockScreenActive\":\"isUILocked\");}\n  function matched(){\n    if(!enabled()||pending||Date.now()-last<1500)return;\n    const manager=cls(\"SBLockScreenManager\").call(\"sharedInstance\");\n    if(!manager||!locked(manager))return;\n    const delay=pref(\"delay\"), seconds=delay==null?0.6:Number(delay);\n    const token=++generation;\n    pending=true;last=Date.now();\n    after(Number.isFinite(seconds)&&seconds>=0?Math.min(3,seconds):.6,()=>{\n      if(token!==generation)return;\n      pending=false;\n      try{\n        if(!enabled()||!locked(manager))return;\n        if(has(manager,\"isScreenOn\")&&!manager.call(\"isScreenOn\"))return;\n        if(has(manager,\"isAuthenticated\")&&!manager.call(\"isAuthenticated\"))return;\n        if(has(manager,\"_attemptUnlockWithPasscode:mesa:finishUIUnlock:completion:\"))\n          manager.call(\"_attemptUnlockWithPasscode:mesa:finishUIUnlock:completion:\",null,true,true,null);\n        else if(has(manager,\"attemptUnlockWithMesa\"))manager.call(\"attemptUnlockWithMesa\");\n      }catch(_){}\n    });\n  }\n  function observe(type,sel,callback){\n    try{hook(type,sel,(self,orig,...args)=>{\n      const result=orig(...args);\n      try{callback(...args);}catch(_){cancel();}\n      return result;\n    });}catch(_){}\n  }\n  observe(\"SBUIBiometricResource\",\"_setAuthenticated:\",ok=>ok?matched():cancel());\n  observe(\"SBLockScreenManager\",\"biometricAuthenticationCoordinator:handleIdentityMatchSuccess:\",(_,match)=>{\n    if(match)matched();else cancel();\n  });\n  observe(\"SBLockScreenManager\",\"lockUIFromSource:withOptions:\",cancel);\n  observe(\"SBBacklightController\",\"_startFadeOutAnimationFromLockSource:\",cancel);\n  onPrefs(cancel);\n  onSwitch(on=>{live=!!on;cancel();});\n})();\n"
+}

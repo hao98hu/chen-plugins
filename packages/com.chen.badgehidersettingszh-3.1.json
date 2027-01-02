@@ -1,0 +1,62 @@
+{
+  "id": "com.chen.badgehidersettingszh",
+  "name": "隐藏/玻璃角标 仅隐藏设置角标版 GlassBadge 汉化版",
+  "version": "3.1",
+  "author": "Afnas · 007over汉化 · 木斯修改（Chen整理）",
+  "description": "只去掉设置 App 的更新角标、其他 App 角标保持原样；也可隐藏全部角标，或换成玻璃/紫色/蓝色/黑色角标，带弹出摇晃与玻璃透明度调节。 同类：与 GlassBadge 原版二选一，勿同时启用。 更新：升至 3.1-zh1（上游未公布具体内容，设置项不变）。 基于原版 3.1 汉化，功能不变（未装机验证）。",
+  "section": "主屏幕",
+  "prefs": [
+    {
+      "default": true,
+      "key": "hideSettingsOnly",
+      "kind": "switch",
+      "title": "仅隐藏设置角标"
+    },
+    {
+      "default": false,
+      "key": "hide",
+      "kind": "switch",
+      "title": "隐藏全部角标"
+    },
+    {
+      "default": false,
+      "key": "glass",
+      "kind": "switch",
+      "title": "玻璃角标"
+    },
+    {
+      "default": false,
+      "key": "purple",
+      "kind": "switch",
+      "title": "紫色角标"
+    },
+    {
+      "default": false,
+      "key": "blue",
+      "kind": "switch",
+      "title": "蓝色角标"
+    },
+    {
+      "default": false,
+      "key": "black",
+      "kind": "switch",
+      "title": "黑色角标"
+    },
+    {
+      "default": false,
+      "key": "bounce",
+      "kind": "switch",
+      "title": "弹出并摇晃"
+    },
+    {
+      "default": 0.12,
+      "key": "glassAlpha",
+      "kind": "slider",
+      "title": "透明 ←→ 着色",
+      "min": 0,
+      "max": 1,
+      "step": 0.01
+    }
+  ],
+  "script": "// GlassBadge by Afnas, for jinsb — modified: optional \"hide Settings badge only\"\n// Event-driven only: no timers, no polling.\n\nconst BADGE = \"SBIconBadgeView\";\nconst SCALE = 0.85;\nconst GLASS_TAG = 7342;\nconst SETTINGS_ID = \"com.apple.Preferences\";\n\n// First switched-on entry wins. Values are [red, green, blue, alpha].\nconst STYLES = [\n  [\"purple\", [0.55, 0.35, 1, 0.9]],\n  [\"blue\", [0.2, 0.6, 1, 0.9]],\n  [\"black\", [0.05, 0.05, 0.05, 0.85]],\n  [\"glass\", [0, 0, 0, 0]],\n];\n\nlet enabled = true;\nlet hidden = false;        // hide every badge\nlet hideSettings = false;  // hide only the Settings badge\nlet liquid = false;\nlet bounce = false;\nlet tint = null; // null = stock badge\nlet glassAlpha = 0.12;\nconst popped = new WeakSet(); // badges that already played the pop\nconst hiddenByUs = new WeakSet();\n\nfunction attempt(label, work) {\n  try {\n    work();\n  } catch (e) {\n    log(\"[GlassBadge] \" + label + \" error\", e);\n  }\n}\n\n// Which app does this badge belong to? Walk up to the SBIconView, then\n// ask its icon for a bundle id, trying the known accessor names.\nfunction badgeBundleID(badge) {\n  let view = badge;\n  const iconViewClass = cls(\"SBIconView\");\n  for (let i = 0; i < 6 && view; i++) {\n    if (view.isKindOfClass_(iconViewClass)) {\n      const icon = view.icon ? view.icon() : null;\n      if (!icon) return null;\n      const candidates = [\n        () => icon.applicationBundleID(),\n        () => icon.leafIdentifier(),\n        () => icon.bundleIdentifier(),\n        () => icon.application().bundleIdentifier(),\n      ];\n      for (const get of candidates) {\n        try {\n          const value = get();\n          if (value) return String(value);\n        } catch (e) {}\n      }\n      return null;\n    }\n    view = view.superview ? view.superview() : null;\n  }\n  return null;\n}\n\n// Classify each badge ONCE (folder / Settings / other app) and cache it.\n// The original plugin never walked the view tree; doing that walk inside\n// setAlpha:/layoutSubviews during the folder-open zoom is what made the\n// folder badge flash enlarged. Hooks below only read the cache.\nconst folderBadges = new WeakSet();\nconst settingsBadges = new WeakSet();\nconst appBadges = new WeakSet();\nfunction classify(badge) {\n  if (folderBadges.has(badge)) return \"folder\";\n  if (settingsBadges.has(badge)) return \"settings\";\n  if (appBadges.has(badge)) return \"app\";\n  const id = badgeBundleID(badge);\n  if (id === null) { folderBadges.add(badge); return \"folder\"; }\n  if (id === SETTINGS_ID) { settingsBadges.add(badge); return \"settings\"; }\n  appBadges.add(badge); return \"app\";\n}\n\nfunction isSettingsBadge(badge) {\n  if (settingsBadges.has(badge)) return true;\n  if (folderBadges.has(badge) || appBadges.has(badge)) return false;\n  const id = badgeBundleID(badge);\n  if (id === SETTINGS_ID) { settingsBadges.add(badge); return true; }\n  if (id !== null) appBadges.add(badge);\n  return false; // null: not attached yet, do not cache as folder\n}\n\nfunction shouldHide(badge) {\n  if (!enabled) return false;\n  if (hidden) return true;\n  return hideSettings && classify(badge) === \"settings\";\n}\n\nfunction readSettings() {\n  hidden = enabled && !!pref(\"hide\");\n  hideSettings = enabled && !!pref(\"hideSettingsOnly\");\n  bounce = enabled && !hidden && !!pref(\"bounce\");\n\n  const value = Number(pref(\"glassAlpha\"));\n  glassAlpha = value >= 0 && value <= 1 ? value : 0.12;\n\n  const hasGlass = !!cls(\"UIGlassEffect\");\n  const style = enabled && !hidden &&\n    STYLES.find(([key]) => pref(key) && (key !== \"glass\" || hasGlass));\n  liquid = !!style && style[0] === \"glass\";\n  tint = null;\n  if (style) attempt(\"color\", () => {\n    tint = cls(\"UIColor\").colorWithRed_green_blue_alpha_(...style[1]);\n  });\n}\n\nfunction makeGlass(frame) {\n  const effect = cls(\"UIGlassEffect\").effectWithStyle_(glassAlpha > 0.5 ? 1 : 0);\n  const glass = cls(\"UIVisualEffectView\").alloc().initWithEffect_(effect);\n  glass.setCornerConfiguration_(cls(\"UICornerConfiguration\").capsuleConfiguration());\n\n  const group = cls(\"UIVisualEffectView\").alloc()\n    .initWithEffect_(cls(\"UIGlassContainerEffect\").alloc().init());\n  group.setTag_(GLASS_TAG);\n\n  for (const view of [group, glass]) {\n    view.setFrame_(frame);\n    view.setAutoresizingMask_(18);\n    view.setUserInteractionEnabled_(false);\n  }\n  attempt(\"glass alpha\", () => glass.setAlpha_(0.35 + glassAlpha * 0.65));\n\n  group.contentView().addSubview_(glass);\n  return group;\n}\n\nfunction removeGlass(badge) {\n  const old = badge.viewWithTag_(GLASS_TAG);\n  if (old) old.removeFromSuperview();\n}\n\nfunction updateGlass(badge) {\n  if (!liquid) return removeGlass(badge);\n  const old = badge.viewWithTag_(GLASS_TAG);\n  if (old) old.setFrame_(badge.bounds());\n  else badge.insertSubview_atIndex_(makeGlass(badge.bounds()), 0);\n}\n\nfunction raise(badge) {\n  const iconClass = cls(\"SBIconView\");\n  const chain = [];\n  let view = badge;\n  let found = false;\n  for (let i = 0; i < 4 && view && view.superview(); i++) {\n    chain.push(view);\n    view = view.superview();\n    if (view.isKindOfClass_(iconClass)) {\n      found = true;\n      break;\n    }\n  }\n  for (const item of found ? chain : [badge]) {\n    item.layer().setZPosition_(999);\n    if (item.superview()) item.superview().bringSubviewToFront_(item);\n  }\n}\n\nfunction styleBadge(badge) {\n  const hideThis = shouldHide(badge);\n  attempt(\"hide\", () => {\n    // Only ever touch alpha on a badge we hid. Forcing alpha=1 on every\n    // badge (didHide) fights the folder-open fade and pops it enlarged.\n    if (hideThis) {\n      badge.setAlpha_(0); badge.setHidden_(true);\n      badge.layer().setOpacity_(0); hiddenByUs.add(badge);\n    } else if (hiddenByUs.has(badge)) {\n      hiddenByUs.delete(badge); badge.layer().setOpacity_(1);\n      badge.setHidden_(false); badge.setAlpha_(1);\n    }\n  });\n  if (hideThis) {\n    attempt(\"glass\", () => removeGlass(badge));\n    return;\n  }\n  // Folder badge styled exactly like the original (raise + 0.85 scale);\n  // skipping those made it render larger than the original.\n  attempt(\"raise\", () => raise(badge));\n  attempt(\"glass\", () => updateGlass(badge));\n  attempt(\"tint\", () => badge.setOverrideBadgeBackgroundColor_(tint));\n  attempt(\"scale\", () =>\n    badge.setValue_forKeyPath_(tint ? SCALE : 1, \"layer.transform.scale\"));\n}\n\nfunction addSpring(layer, keyPath, from, to, damping, duration) {\n  const spring = cls(\"CASpringAnimation\").animationWithKeyPath_(keyPath);\n  spring.setFromValue_(from);\n  spring.setToValue_(to);\n  spring.setStiffness_(400);\n  spring.setDamping_(damping);\n  spring.setDuration_(duration);\n  layer.addAnimation_forKey_(spring, \"glassBadge.\" + keyPath);\n}\n\nfunction playPop(badge) {\n  attempt(\"pop\", () => {\n    const size = tint ? SCALE : 1;\n    const layer = badge.layer();\n    addSpring(layer, \"transform.scale\", size * 0.4, size, 14, 0.45);\n    addSpring(layer, \"transform.rotation.z\", 0.35, 0, 8, 0.7);\n  });\n}\n\nfunction refresh() {\n  readSettings();\n  for (const badge of views(BADGE)) {\n    attempt(\"reset\", () => removeGlass(badge));\n    styleBadge(badge);\n  }\n}\n\nhook(BADGE, \"setAlpha:\", (self, orig, alpha) => {\n  if (!enabled) return orig(alpha);\n  if (hidden) return orig(0);\n  if (!hideSettings || alpha === 0) return orig(alpha);\n  // Opening Settings recreates/unhides its badge without didMoveToWindow;\n  // classify unknown badges here so the new instance gets hidden too.\n  return orig(isSettingsBadge(self) ? 0 : alpha);\n});\n// Alpha alone still lets the open/close badge animation show; hidden\n// removes it from the animation entirely. Force it for hidden badges.\nhook(BADGE, \"setHidden:\", (self, orig, flag) => {\n  if (!enabled || flag) return orig(flag);\n  if (hidden) return orig(true);\n  if (!hideSettings) return orig(flag);\n  return orig(isSettingsBadge(self) ? true : flag);\n});\nhook(BADGE, \"setOverrideBadgeBackgroundColor:\", (self, orig, color) =>\n  orig(tint || color));\nhook(BADGE, \"layoutSubviews\", (self, orig) => {\n  orig();\n  if (tint) attempt(\"raise\", () => raise(self));\n});\n\nhook(BADGE, \"didMoveToWindow\", (self, orig) => {\n  orig();\n  if (hidden || hideSettings || tint || bounce) after(0, () => {\n    if (!self.window()) return;\n    styleBadge(self);\n    // Opening a folder re-adds its badges to the window; popping again\n    // there is the enlarge-once glitch. Pop each badge only the first time.\n    if (bounce && !shouldHide(self) && !popped.has(self)) {\n      popped.add(self);\n      playPop(self);\n    }\n  });\n});\n\nonPrefs(refresh);\nonSwitch(on => {\n  enabled = on;\n  refresh();\n});\nrefresh();\n"
+}

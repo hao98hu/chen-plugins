@@ -1,0 +1,88 @@
+{
+ "id": "com.chen.focusdockzh",
+ "name": "专注计时环 FocusDock 汉化版",
+ "version": "1.0",
+ "author": "Custom · 007over汉化（Chen整理）",
+ "description": "Dock 边缘彩色圆环专注计时：主屏幕空白处双指点按开始，圆环随时间消退；到时震动并以绿环计休息，可循环。 ⚠️实验性（上游自述）：不是闹钟，息屏时不提醒，解锁后才告知已到时；注销（Respring）会清掉计时。 同类：与番茄钟/专注计时类同类，勿与同类 Dock 计时插件同时启用。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "程序坞与多任务",
+ "prefs": [
+  {
+   "key": "work",
+   "title": "专注时长（分钟）",
+   "kind": "slider",
+   "default": 25,
+   "min": 5,
+   "max": 90,
+   "step": 5
+  },
+  {
+   "key": "rest",
+   "title": "休息时长（分钟，0=无）",
+   "kind": "slider",
+   "default": 5,
+   "min": 0,
+   "max": 30,
+   "step": 1
+  },
+  {
+   "key": "repeat",
+   "title": "休息结束自动再来一轮",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "colour",
+   "title": "圆环颜色",
+   "kind": "choice",
+   "default": "橙色",
+   "options": [
+    "橙色",
+    "蓝色",
+    "紫色",
+    "粉色",
+    "白色"
+   ]
+  },
+  {
+   "key": "width",
+   "title": "圆环粗细",
+   "kind": "slider",
+   "default": 4,
+   "min": 2,
+   "max": 8,
+   "step": 1
+  },
+  {
+   "key": "text",
+   "title": "剩余时间显示",
+   "kind": "choice",
+   "default": "分钟",
+   "options": [
+    "分钟",
+    "分:秒",
+    "隐藏"
+   ]
+  },
+  {
+   "key": "banner",
+   "title": "到时在应用内也显示横幅",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "haptic",
+   "title": "震动",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "双指点按：开始/暂停/继续；快速双击双指：重置。点图标和 Dock 上不算。新时长下次开始时生效。"
+  },
+  {
+   "kind": "note",
+   "title": "不是闹钟：息屏时不提醒，到时若在息屏期间，解锁后才告知。注销（Respring）会清掉计时。"
+  }
+ ],
+ "script": "// FocusDock: a focus timer drawn as a ring around the dock. Timers stand still while the phone sleeps: what is\n// left is worked out from the time of the end, never counted down.\nconst TAG = 0x464F4355, U = cls(\"UIColor\"); let active = true, job = null, ring = null, home = null, tap = null, target = null, last = 0, turn = 0, note = null, tally = { day: \"\", n: 0 };\nconst safely = (what, fn) => { try { return fn(); } catch (e) { log(what + \": \" + e); return null; } };\nconst can = (o, s) => !!o && !!o.respondsToSelector_(s);\nconst num = (k, d, a, b) => { const v = pref(k), n = Number(v); return v === null || v === \"\" || !Number.isFinite(n) ? d : Math.min(b, Math.max(a, n)); };\nconst HUE = { \"Turuncu\": [0.08, 0.85], \"Mavi\": [0.57, 0.8], \"Mor\": [0.76, 0.65], \"Pembe\": [0.93, 0.65], \"Beyaz\": [0, 0], \"橙色\": [0.08, 0.85], \"蓝色\": [0.57, 0.8], \"紫色\": [0.76, 0.65], \"粉色\": [0.93, 0.65], \"白色\": [0, 0], rest: [0.38, 0.75] };\nconst paint = kind => { const c = HUE[kind === \"rest\" ? \"rest\" : pref(\"colour\")] || HUE[\"Turuncu\"]; return U.colorWithHue_saturation_brightness_alpha_(c[0], c[1], 1, 1); };\nfunction buzz(strong) {\nconst c = pref(\"haptic\") && cls(strong ? \"UINotificationFeedbackGenerator\" : \"UISelectionFeedbackGenerator\"); if (!c) return;\nconst g = c.alloc().init(); if (strong) g.notificationOccurred_(0); else g.selectionChanged();\n}\n// null: this iOS does not say\nfunction locked() {\nconst M = cls(\"SBLockScreenManager\"), way = [\"sharedInstanceIfExists\", \"sharedInstance\"].find(s => can(M, s)), m = way ? M.call(way) : null;\nreturn can(m, \"isUILocked\") ? !!m.isUILocked() : null;\n}\nfunction erase() { const r = ring; ring = null; if (r) safely(\"remove\", () => r.view.removeFromSuperview()); }\n// Clockwise from the middle of the top.\nfunction outline(x, y, w, h, r) {\nconst p = cls(\"UIBezierPath\").bezierPath(), R = x + w, B = y + h, q = Math.PI / 2; p.moveToPoint_([x + w / 2, y]);\nfor (const [cx, cy, a] of [[R - r, y + r, -q], [R - r, B - r, 0], [x + r, B - r, q], [x + r, y + r, 2 * q]]) {\np.addLineToPoint_([cx + r * Math.cos(a), cy + r * Math.sin(a)]); if (r > 0) p.addArcWithCenter_radius_startAngle_endAngle_clockwise_([cx, cy], r, a, a + q, true);\n}\np.addLineToPoint_([x + w / 2, y]); return p;\n}\nfunction tag(kind, font, dark, round) {\nconst l = cls(\"UILabel\").alloc().initWithFrame_([0, 0, 10, 10]); l.setFont_(font); l.setTextAlignment_(1); l.setTextColor_(paint(kind)); l.setBackgroundColor_(U.colorWithWhite_alpha_(0, dark)); l.layer().setCornerRadius_(round); l.setClipsToBounds_(true); return l;\n}\nfunction build(kind) {\nconst dock = ring && ring.dock.window() ? ring.dock : views(\"SBDockView\")[0]; if (!dock) return erase();\nconst host = can(dock, \"backgroundView\") ? dock.backgroundView() : null, box = host ? dock.convertRect_fromView_(host.bounds(), host) : dock.bounds(); if (!(box[2] > 50 && box[3] > 20)) return erase();\nconst width = num(\"width\", 4, 2, 8), key = [box.map(Math.round), width, kind, pref(\"colour\")].join(\"|\"); if (ring && ring.dock === dock && ring.key === key && ring.view.superview()) return ring;\nerase(); const own = host ? Number(host.layer().cornerRadius()) : 0, i = width / 2, w = box[2] - width, h = box[3] - width;\nconst path = outline(i, i, w, h, Math.max(0, Math.min((own > 0 ? own : box[2] >= device.width - 2 ? 0 : 36) - i, w / 2, h / 2))), view = cls(\"UIView\").alloc().initWithFrame_(box); view.setTag_(TAG); view.setUserInteractionEnabled_(false);\nconst line = (colour, alpha) => { const l = cls(\"CAShapeLayer\").layer(); l.setPath_(path.CGPath()); l.setFillColor_(U.clearColor().CGColor()); l.setStrokeColor_(colour.CGColor()); l.setLineWidth_(width); l.setOpacity_(alpha); view.layer().addSublayer_(l); return l; };\nline(U.whiteColor(), 0.18); const arc = line(paint(kind), 1), label = tag(kind, cls(\"UIFont\").monospacedDigitSystemFontOfSize_weight_(12, 0.4), 0.75, 9); view.addSubview_(label); dock.addSubview_(view); ring = { dock, view, arc, label, key, size: box[2], part: -1 }; return ring;\n}\nfunction show(kind, part, text, dim) {\nconst r = build(kind); if (!r) return false;\nif (Math.abs(part - r.part) > 0.001 || part === 0) { r.part = part; r.arc.setStrokeStart_(1 - part); }\nif (text !== r.text) { r.text = text; r.label.setHidden_(!text); if (text) { r.label.setText_(text); const w = Math.ceil(r.label.sizeThatFits_([300, 18])[0]) + 16; r.label.setFrame_([(r.size - w) / 2, -9, w, 18]); } }\nr.view.setAlpha_(dim ? 0.55 : 1); return true;\n}\nfunction pulse() {\nconst a = cls(\"CABasicAnimation\").animationWithKeyPath_(\"opacity\"); a.setFromValue_(1); a.setToValue_(0.15); a.setDuration_(0.45); a.setAutoreverses_(true); a.setRepeatCount_(5); ring.view.layer().addAnimation_forKey_(a, \"pulse\");\n}\nfunction say(kind, text, seconds) { const mine = ++turn; if (show(kind, 1, text)) after(seconds, () => { if (mine === turn && !job) erase(); }); }\n// The message above apps lies below the status bar and the lock screen.\nfunction unsay() { const n = note; note = null; if (n) safely(\"banner\", () => { n.setHidden_(true); n.setWindowScene_(null); }); }\nfunction scene() {\nconst all = (cls(\"UIApplication\").sharedApplication().connectedScenes().allObjects() || []).filter(s => s.isKindOfClass_(cls(\"UIWindowScene\")) && String(s.session().role()) === \"UIWindowSceneSessionRoleApplication\");\nreturn all.find(s => Number(s.activationState()) === 0) || all[0];\n}\nfunction banner(kind, text) {\nunsay(); if (!pref(\"banner\") || locked() !== false) return; const s = scene(); if (!s) return;\nconst label = tag(kind, cls(\"UIFont\").systemFontOfSize_weight_(16, 0.3), 0.85, 20); label.setText_(text);\nconst w = Math.min(Math.ceil(label.sizeThatFits_([400, 40])[0]) + 40, device.width - 32); label.setFrame_([0, 0, w, 40]);\nconst pane = cls(\"UIWindow\").alloc().initWithWindowScene_(s); pane.setFrame_([(device.width - w) / 2, 66, w, 40]); pane.setWindowLevel_(950); pane.setUserInteractionEnabled_(false); pane.setBackgroundColor_(U.clearColor()); pane.addSubview_(label);\nconst a = cls(\"CAKeyframeAnimation\").animationWithKeyPath_(\"opacity\"); a.setValues_([0, 1, 1, 0]); a.setKeyTimes_([0, 0.06, 0.9, 1]); a.setDuration_(5); label.layer().setOpacity_(0); note = pane; pane.setHidden_(false); label.layer().addAnimation_forKey_(a, \"show\"); after(5.1, () => { if (note === pane) unsay(); });\n}\nfunction begin(kind, from) { const total = (kind === \"work\" ? num(\"work\", 25, 5, 90) : num(\"rest\", 5, 0, 30)) * 60000; turn++; job = { kind, total, end: from + total, left: total }; }\nfunction words(ms) {\nconst s = Math.max(0, Math.ceil(ms / 1000)), how = pref(\"text\"); if ((how === \"Gizli\" || how === \"隐藏\")) return \"\";\nreturn (how === \"Dakika ve saniye\" || how === \"分:秒\") ? Math.floor(s / 60) + \":\" + String(s % 60).padStart(2, \"0\") : s > 60 ? Math.ceil(s / 60) + \" 分钟\" : s + \" 秒\";\n}\nfunction step() {\nconst j = job; if (!j) return; if (!j.paused) { j.left = Math.min(j.total, j.end - Date.now()); if (j.left <= 0) return ended(j); }\nshow(j.kind, j.left / j.total, (j.paused ? \"II  \" : \"\") + words(j.left), j.paused);\n}\nfunction ended(j) {\nif (!j.rung) { j.rung = true; safely(\"buzz\", () => buzz(true)); show(j.kind, 0, words(0)); }\nif (locked()) return;\nconst now = Date.now(), late = now - j.end, ago = late >= 60000 ? Math.floor(late / 60000)  + \" 分钟前 \" : \"\"; job = null;\nif (j.kind === \"work\") {\nconst day = new Date(j.end).toDateString(), rest = num(\"rest\", 5, 0, 30) * 60000; tally = { day, n: tally.day === day ? tally.n + 1 : 1 };\nif (rest > late) { begin(\"rest\", j.end); step(); banner(\"rest\", \"专注\" + ago + \"结束 · 休息 \" + Math.max(1, Math.round((rest - late) / 60000)) + \" 分钟\"); }\nelse { say(\"work\", \"第 \" + tally.n + \" 轮专注结束\", 8); banner(\"work\", \"专注\" + ago + \"结束 · 今天第 \" + tally.n + \" 轮\"); }\n} else if (pref(\"repeat\") && late < 300000) { begin(\"work\", now); step(); banner(\"work\", \"休息结束 · 专注开始\"); }\nelse { say(\"rest\", \"休息结束\", 8); banner(\"rest\", \"休息\" + ago + \"结束\"); }\nif (ring) pulse();\n}\nfunction stop() { job = null; turn++; erase(); }\nconst BUSY = [\"SBIconView\", \"SBDockView\", \"SBHSearchPillView\", \"SBFloatyFolderView\", \"UIControl\"];\nfunction free(p) {\nlet hit = home.hitTest_withEvent_(p, null);\nfor (let i = 0; hit && i < 14; i++) { if (BUSY.some(n => cls(n) && hit.isKindOfClass_(cls(n)))) return false; hit = hit.superview(); } return true;\n}\nfunction editing() { const c = cls(\"SBIconController\"), s = can(c, \"sharedInstance\") && c.sharedInstance(), m = can(s, \"iconManager\") && s.iconManager(); return can(m, \"isEditing\") && m.isEditing(); }\nfunction tapped(g) {\nif (!active || !home || Number(g.state()) !== 3 || editing()) return; for (let i = 0; i < 2; i++) if (!free(g.locationOfTouch_inView_(i, home))) return;\nconst now = Date.now(), again = now - last < 600; last = again ? 0 : now; safely(\"buzz\", () => buzz(false));\nif (again) return stop();\nif (!job) begin(\"work\", now); else if (job.paused) { job.paused = false; job.end = now + job.left; } else if (job.end > now) { job.left = job.end - now; job.paused = true; }\nstep();\n}\nconst Target = typeof newClass === \"function\" ? safely(\"touch\", () => newClass(\"CustomFocusDockTarget\", \"UIView\", { \"focusTapped:\": [\"v@:@\", (self, orig, g) => safely(\"tap\", () => tapped(g))] })) : null;\nfunction attach() {\nif (!Target || home && home.window()) return; const root = views(\"SBRootFolderView\")[0]; if (!root || home && home.isEqual_(root)) return;\nif (tap && home) home.removeGestureRecognizer_(tap); if (!target) target = Target.alloc().initWithFrame_([0, 0, 1, 1]);\ntap = cls(\"UITapGestureRecognizer\").alloc().initWithTarget_action_(target, \"focusTapped:\"); tap.setNumberOfTouchesRequired_(2); tap.setDelaysTouchesEnded_(false); tap.setEnabled_(active); home = root; root.addGestureRecognizer_(tap);\n}\nconst hello = () => { if (job) step(); else if (tap) say(\"work\", \"双指点按开始\", 4); };\nsafely(\"start\", () => { attach(); hello(); }); log(\"FocusDock 1.0: \" + !!tap + \", ring \" + !!ring + \", locked \" + safely(\"locked\", locked));\n// A step that fails ends the timer.\nevery(1, () => { if (active && job && safely(\"tick\", () => step() || 1) === null) safely(\"stop\", stop); }); every(5, () => { if (active) safely(\"attach\", attach); });\nonPrefs(() => { if (active) safely(\"prefs\", hello); });\nonSwitch(s => { active = s; safely(\"switch\", () => { stop(); unsay(); last = 0; if (s) attach(); if (tap) tap.setEnabled_(s); if (s) hello(); }); });"
+}

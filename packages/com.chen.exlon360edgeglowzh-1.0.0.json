@@ -1,0 +1,87 @@
+{
+ "id": "com.chen.exlon360edgeglowzh",
+ "name": "通知边缘光 EdgeGlow 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "通知到达时屏幕边缘柔和霓虹光晕呼吸，可选流动光谱或自定义 RGB。 与通知光晕/边缘光同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "palette",
+   "title": "颜色",
+   "default": "光谱",
+   "options": [
+    "光谱",
+    "冰蓝",
+    "玫瑰",
+    "自定义 RGB"
+   ]
+  },
+  {
+   "kind": "slider",
+   "key": "red",
+   "title": "自定义红",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "default": 54
+  },
+  {
+   "kind": "slider",
+   "key": "green",
+   "title": "自定义绿",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "default": 249
+  },
+  {
+   "kind": "slider",
+   "key": "blue",
+   "title": "自定义蓝",
+   "min": 0,
+   "max": 255,
+   "step": 1,
+   "default": 205
+  },
+  {
+   "kind": "slider",
+   "key": "width",
+   "title": "边缘宽（pt）",
+   "min": 1,
+   "max": 6,
+   "step": 1,
+   "default": 3
+  },
+  {
+   "kind": "slider",
+   "key": "strength",
+   "title": "亮度（%）",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "default": 75
+  },
+  {
+   "kind": "slider",
+   "key": "duration",
+   "title": "时长（秒）",
+   "min": 1.5,
+   "max": 5,
+   "step": 0.5,
+   "default": 2.5
+  },
+  {
+   "kind": "switch",
+   "key": "alerts",
+   "title": "仅发声通知",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "开启 Stay without jinsb。相邻通知共用一次脉动。光晕不会唤醒屏幕。"
+  }
+ ],
+ "script": "function __jinsbZhPref(k) { const v = pref(k); const m = {\"palette\": {\"光谱\": \"Spectrum\", \"冰蓝\": \"Ice\", \"玫瑰\": \"Rose\", \"自定义 RGB\": \"Custom RGB\"}}; const t = m[k]; return t && Object.prototype.hasOwnProperty.call(t,String(v)) ? t[String(v)] : v; }\n/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.edgeglow';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次激活时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let enabled = true, current = null;\n  const limit = (key, value, min, max) => {\n    const n = Number(__jinsbZhPref(key) ?? value);\n    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : value;\n  };\n  function colors() {\n    switch (__jinsbZhPref('palette')) {\n      case 'Ice': return [[61, 218, 255]];\n      case 'Rose': return [[255, 66, 147]];\n      case 'Custom RGB': return [[limit('red',54,0,255), limit('green',249,0,255), limit('blue',205,0,255)]];\n      default: return [[12, 250, 205], [75, 149, 255], [244, 72, 227]];\n    }\n  }\n  function clear(ticket) {\n    if (!ticket || ticket !== current) return;\n    current = null;\n    if (ticket.win) {\n      try { ticket.win.setHidden_(true); } catch (_) {}\n      try { ticket.win.setWindowScene_(null); } catch (_) {}\n    }\n  }\n  function draw(ticket) {\n    if (!enabled || current !== ticket) return;\n    try {\n      const backlight = cls('SBBacklightController')?.sharedInstanceIfExists();\n      if (backlight && !backlight.screenIsOn()) return clear(ticket);\n      const scene = cls('UIApplication').sharedApplication().windowSceneManager().activeDisplayWindowScene();\n      if (!scene) return clear(ticket);\n      const screen = scene.screen();\n      const bounds = screen.bounds();\n      const radius = screen.respondsToSelector_('_displayCornerRadius') ?\n        screen.call('_displayCornerRadius') : 38;\n      const ui = cls('UIColor');\n      const win = ticket.win = cls('UIWindow').alloc().initWithWindowScene_(scene);\n      win.setFrame_(bounds);\n      win.setUserInteractionEnabled_(false);\n      win.setBackgroundColor_(ui.clearColor());\n      win.setWindowLevel_(1998);\n      const strength = limit('strength',75,0,100) / 100;\n      const duration = limit('duration',2.5,1.5,5);\n      const width = limit('width',3,1,6);\n      const hues = colors();\n      // Crossfade three hues inside a single attack and release envelope.\n      const ramps = hues.length === 1 ? [[0, 1, 1, 1, 0]] :\n        [[0, 1, 0, 0, 0], [0, 0, 1, 0, 0], [0, 0, 0, 1, 0]];\n      hues.forEach(([r,g,b],i) => {\n        const tint = ui.colorWithRed_green_blue_alpha_(r/255,g/255,b/255,1);\n        const rim = cls('UIView').alloc().initWithFrame_(win.bounds());\n        rim.setUserInteractionEnabled_(false);\n        rim.setAlpha_(0);\n        win.addSubview_(rim);\n        for (const [extra, alpha] of [[13,0.055],[7,0.12],[3,0.28],[0,1]]) {\n          const band = cls('UIView').alloc().initWithFrame_(rim.bounds());\n          band.setAlpha_(alpha);\n          band.setUserInteractionEnabled_(false);\n          band.layer().setBorderColor_(tint.CGColor());\n          band.layer().setCornerRadius_(radius);\n          band.layer().setBorderWidth_(width+extra);\n          rim.addSubview_(band);\n        }\n        const pulse = cls('CAKeyframeAnimation').animationWithKeyPath_('opacity');\n        pulse.setValues_(ramps[i].map(n => n*strength));\n        pulse.setKeyTimes_([0,0.19,0.48,0.7,1]);\n        pulse.setDuration_(duration);\n        rim.layer().addAnimation_forKey_(pulse,'edgeGlow');\n      });\n      win.setHidden_(false);\n      after(duration+0.1, () => clear(ticket));\n    } catch (_) { clear(ticket); }\n  }\n  function insert(self,orig,request) {\n    const result = orig();\n    if (!enabled || current || !request || limit('strength',75,0,100) === 0) return result;\n    try {\n      // Only the list classifies alert delivery. Never inspect or retain a request.\n      const check = '_isAlertingNotificationRequest:';\n      if (__jinsbZhPref('alerts') !== false && self.respondsToSelector_(check) && !self.call(check,request)) return result;\n      current = {};\n      schedule(current);\n    } catch (_) { clear(current); }\n    return result;\n  }\n  function schedule(ticket) {\n    after(0.18, () => draw(ticket));\n  }\n  onSwitch(on => { enabled = !!on; if (!enabled) clear(current); });\n  onPrefs(() => clear(current));\n  if (!hook('NCNotificationMasterList','insertNotificationRequest:',insert))\n    hook('NCNotificationStructuredListViewController','insertNotificationRequest:',insert);\n})();\n\n});\n"
+}

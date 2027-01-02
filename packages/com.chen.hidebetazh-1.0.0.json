@@ -1,0 +1,21 @@
+{
+  "id": "com.chen.hidebetazh",
+  "name": "隐藏测试版黄点 HideBeta 汉化版",
+  "version": "1.0.0",
+  "author": "宝贝（汉化：Chen）",
+  "description": "隐藏主屏幕 TestFlight 应用图标名称前的测试版黄点，零轮询、只挂 setHidden: 源头拦截。安装后注销主屏幕再注入；想恢复黄点，关闭本插件后注销再注入。 同类：与「文件夹透明 · Baobei Collection」内含的去黄点功能重叠，二选一、勿同时启用；只需去黄点选本插件。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "主屏幕",
+  "prefs": [
+    {
+      "key": "hideBeta",
+      "title": "隐藏测试版黄点",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "隐藏主屏幕 TestFlight 应用图标名称前的测试版黄点。安装后注销主屏幕再注入。想恢复黄点，关闭本插件后注销再注入。"
+    }
+  ],
+  "script": "// 隐藏测试版黄点 1.0.0\n// 从宝贝自用插件剥离，只做这一件事。零轮询零高频：只挂 setHidden: 源头拦截。\n\nlet enabled = true;\nconst classOk = new Set();\nfunction hasClass(name){ if(classOk.has(name)) return true; try{ if(cls(name)){classOk.add(name);return true;} }catch(_){} return false; }\nfunction allViews(name){ if(!hasClass(name)) return []; try{ return views(name)||[]; }catch(_){ return []; } }\nfunction hookIf(name,selector,cb){ if(!hasClass(name)) return false; try{ hook(name,selector,cb); return true; }catch(_){ return false; } }\n\nlet prefOn = true;\nfunction readPrefs(){ try{ prefOn = pref(\"hideBeta\") !== false; }catch(_){} }\nconst want = () => enabled && prefOn;\nconst BETA = [\"SBIconBetaLabelAccessoryView\", \"SBHIconBetaLabelAccessoryView\"];\nfunction apply(){\n  readPrefs();\n  const on = want();\n  for(const name of BETA) for(const dot of allViews(name)){\n    try{ if(dot.isHidden() !== on) dot.setHidden_(on); }catch(_){}\n  }\n}\nreadPrefs();\nfor(const name of BETA) hookIf(name, \"setHidden:\", (self, orig, hidden) => orig(want() ? true : hidden));\napply();\nonPrefs(() => apply());\nonSwitch(state => { enabled = !!state; apply(); });\nlog(\"[宝贝] 隐藏测试版黄点已启动 1.0.0\");\n"
+}

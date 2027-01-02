@@ -1,0 +1,44 @@
+{
+ "id": "com.chen.photosvaultzh",
+ "name": "照片增强 相簿遮盖 PhotosVault 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "用模糊或纯色遮盖照片 App 的相簿图块，双指点相簿切换遮盖。注入照片，关闭该 App 后需重新注入才生效。 ⚠️注意：只是遮盖显示，不是锁定相簿，普通点按仍能打开相簿。 与相簿遮盖同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobileslideshow",
+ "prefs": [
+  {
+   "kind": "switch",
+   "key": "cover",
+   "title": "遮盖相簿图块",
+   "default": true
+  },
+  {
+   "kind": "choice",
+   "key": "style",
+   "title": "遮盖样式",
+   "options": [
+    "纯色",
+    "模糊"
+   ],
+   "default": "纯色"
+  },
+  {
+   "kind": "text",
+   "key": "albums",
+   "title": "相簿名（逗号分隔）",
+   "default": ""
+  },
+  {
+   "kind": "switch",
+   "key": "gesture",
+   "title": "双指点相簿切换",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "留空则遮盖所有可识别图块；填准确相簿名只遮盖匹配相簿。手势只改本次会话。普通点按仍打开相簿。这不会锁定照片。"
+  }
+ ],
+ "script": "function __jinsbZhPref(k) { const v = pref(k); const m = {\"style\": {\"纯色\": \"Solid\", \"模糊\": \"Blur\"}}; const t = m[k]; return t && Object.prototype.hasOwnProperty.call(t,String(v)) ? t[String(v)] : v; }\n/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const tileClass = 'PUAlbumListCellContentView';\n  const entries = [];\n  const same = (a,b) => a === b || !!(a && b && a.isEqual_(b));\n  const normalize = text => String(text || '').normalize('NFC').trim().toLowerCase();\n  let active = true, covered = true, blur = false, names = new Set();\n  let handler, gestures = false, installed = false, retry;\n\n  function uncover(entry) {\n    if (entry.mask) entry.mask.removeFromSuperview();\n    entry.mask = null;\n  }\n  function detach(entry) {\n    if (entry.tap) entry.view.removeGestureRecognizer_(entry.tap);\n    entry.tap = null;\n  }\n  function remove(entry) {\n    entries.splice(entries.indexOf(entry), 1);\n    detach(entry);\n    uncover(entry);\n  }\n  function overlay(frame) {\n    const solid = cls('UIColor').colorWithWhite_alpha_(0.10, 1);\n    let mask;\n    if (blur && cls('UIBlurEffect') && cls('UIVisualEffectView')) {\n      const effect = cls('UIBlurEffect').effectWithStyle_(2);\n      if (effect) mask = cls('UIVisualEffectView').alloc().initWithEffect_(effect);\n    }\n    if (mask) mask.setFrame_(frame);\n    else {\n      mask = cls('UIView').alloc().initWithFrame_(frame);\n      mask.setBackgroundColor_(solid);\n    }\n    // Preserve hit testing and the native album's actions.\n    mask.setUserInteractionEnabled_(false);\n    mask.layer().setCornerRadius_(12);\n    mask.setClipsToBounds_(true);\n    const caption = cls('UILabel').alloc().initWithFrame_(mask.bounds());\n    caption.setText_('已遮盖');\n    caption.setTextAlignment_(1);\n    caption.setTextColor_(cls('UIColor').whiteColor());\n    caption.setFont_(cls('UIFont').boldSystemFontOfSize_(14));\n    caption.setUserInteractionEnabled_(false);\n    (mask.respondsToSelector_('contentView') ? mask.contentView() : mask).addSubview_(caption);\n    return mask;\n  }\n  function paint(entry) {\n    const view = entry.view;\n    if (!active || !view.window()) return remove(entry);\n    if (!gestures) detach(entry);\n    else if (!entry.tap) {\n      const tap = cls('UITapGestureRecognizer').alloc().initWithTarget_action_(handler, 'toggleCover:');\n      tap.setNumberOfTouchesRequired_(2);\n      tap.setNumberOfTapsRequired_(1);\n      tap.setCancelsTouchesInView_(true);\n      view.addGestureRecognizer_(tap);\n      entry.tap = tap;\n    }\n    const frame = view.bounds();\n    if (!covered || frame[2] <= 0 || frame[3] <= 0 ||\n        (names.size && !names.has(normalize(view.title())))) return uncover(entry);\n    if (entry.mask && (entry.blur !== blur || !frame.every((v,i) => v === entry.frame[i]))) uncover(entry);\n    if (!entry.mask) {\n      entry.mask = overlay(frame);\n      entry.blur = blur;\n      entry.frame = frame;\n    }\n    if (!same(entry.mask.superview(), view)) view.addSubview_(entry.mask);\n    else {\n      const children = view.subviews();\n      if (!same(children[children.length-1],entry.mask)) view.bringSubviewToFront_(entry.mask);\n    }\n  }\n  function observe(view) {\n    if (!active) return;\n    let entry = entries.find(e => same(view,e.view));\n    if (!entry) {\n      if (!view.window()) return;\n      entry = {view};\n      entries.push(entry);\n    }\n    if (entry.painting) return;\n    entry.painting = true;\n    try { paint(entry); }\n    finally { entry.painting = false; }\n  }\n  function redraw() {\n    for (const entry of entries.slice()) observe(entry.view);\n  }\n  if (typeof newClass === 'function' && cls('UITapGestureRecognizer')) {\n    try {\n      handler = newClass('EXPhotosVaultActions', 'NSObject', {\n        'toggleCover:': ['v@:@', (_,orig,tap) => {\n          if (!active || !gestures || tap.state() !== 3 ||\n              !entries.some(e => same(e.tap,tap) && e.view.window())) return;\n          covered = !covered;\n          redraw();\n        }]\n      }).alloc().init();\n    } catch (_) { log('请用 jinsb 里的「遮盖相簿图块」开关。'); }\n  }\n\n  function install() {\n    if (!active || !cls(tileClass)) return;\n    if (retry) { retry(); retry = null; }\n    if (!installed) {\n      installed = true;\n      for (const selector of ['layoutSubviews','didMoveToWindow','setTitle:']) {\n        hook(tileClass,selector,(view,orig) => {\n          const result = orig();\n          observe(view);\n          return result;\n        });\n      }\n    }\n    for (const view of views(tileClass)) observe(view);\n  }\n  function configure() {\n    if (!active) return;\n    covered = !!(__jinsbZhPref('cover') ?? true);\n    gestures = !!handler && !!(__jinsbZhPref('gesture') ?? true);\n    blur = __jinsbZhPref('style') === 'Blur';\n    names = new Set(String(__jinsbZhPref('albums') || '').split(',').map(normalize).filter(Boolean));\n    redraw();\n    install();\n    // Photos may load its album framework only on first opening the list.\n    if (!installed && !retry) retry = every(2,install);\n  }\n  onPrefs(configure);\n  onSwitch(on => {\n    active = !!on;\n    if (active) return configure();\n    if (retry) { retry(); retry = null; }\n    entries.slice().forEach(remove);\n    names.clear();\n  });\n  configure();\n})();\n"
+}

@@ -1,0 +1,55 @@
+{
+ "id": "com.chen.neonwavedockzh",
+ "name": "Dock 霓虹波浪 NeonWaveDock 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "系统 Dock 上边缘缠绕流动的双股霓虹光带，配色、振幅与辉光可调。 同类：与 Dock 图标波浪 DockWave、Dock 动画 DockMotion 同类，勿同时启用。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "程序坞与多任务",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "palette",
+   "title": "光谱配色",
+   "options": [
+    "Pacific",
+    "Ultraviolet",
+    "Citrus"
+   ],
+   "default": "Pacific"
+  },
+  {
+   "kind": "slider",
+   "key": "height",
+   "title": "振幅（pt）",
+   "min": 3,
+   "max": 18,
+   "step": 1,
+   "default": 9
+  },
+  {
+   "kind": "slider",
+   "key": "period",
+   "title": "周期（毫秒）",
+   "min": 600,
+   "max": 5000,
+   "step": 100,
+   "default": 1800
+  },
+  {
+   "kind": "slider",
+   "key": "density",
+   "title": "波峰数",
+   "min": 1,
+   "max": 6,
+   "step": 1,
+   "default": 3
+  },
+  {
+   "kind": "switch",
+   "key": "glow",
+   "title": "柔和辉光",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.neonwavedock';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const level=(key,d,lo,hi)=>{\n    const n=Number(pref(key) ?? d);\n    return Number.isFinite(n)? Math.max(lo,Math.min(hi,n)) : d;\n  };\n  const color=(hex,a=1)=>cls('UIColor').colorWithRed_green_blue_alpha_(\n    (hex>>16)/255,((hex>>8)&255)/255,(hex&255)/255,a);\n  function home() {\n    const icons=cls('SBIconController').sharedInstance().iconManager();\n    return cls('UIApplication').sharedApplication().isShowingHomescreen() &&\n      !cls('SBLockScreenManager').sharedInstance().isUILocked() &&\n      !cls('SBControlCenterCoordinator')?.sharedInstanceIfExists()?.isVisible() &&\n      !icons.isEditing() && !icons.isIconDragging() && !icons.hasOpenFolder();\n  }\n  let scene=null, cancel;\n  function clear() {\n    const old=scene;\n    scene=null;\n    old?.strip.removeFromSuperview();\n  }\n  function draw(root,dock,frame) {\n    const [x,y,w]=frame;\n    const span=w*.93, amplitude=level('height',9,3,18), h=2*amplitude+14;\n    const strip=cls('UIView').alloc().initWithFrame_([x+(w-span)/2,y-h/2,span,h]);\n    strip.setUserInteractionEnabled_(false);\n    strip.setClipsToBounds_(true);\n    strip.layer().setCornerRadius_(h/2);\n    const tones={Pacific:[0x00ecff,0x8879ff],Ultraviolet:[0xee58ff,0x6963ff],Citrus:[0xffab23,0xc6ff5c]};\n    const palette=tones[pref('palette')] || tones.Pacific;\n    const wave=span/Math.round(level('density',3,1,6));\n    const period=level('period',1800,600,5000)/1000;\n    function loop(layer,key,values,duration) {\n      const a=cls('CAKeyframeAnimation').animationWithKeyPath_(key);\n      a.setValues_(values);\n      a.setDuration_(duration);\n      a.setRepeatCount_(1e7);\n      layer.addAnimation_forKey_(a,'neonwave.'+key);\n    }\n    // Move each periodic vector exactly one wavelength, without per-frame JS.\n    for (const i of [1,0]) {\n      const width=span+wave+4;\n      const track=cls('UIView').alloc().initWithFrame_([-2,0,width,h]);\n      track.setUserInteractionEnabled_(false);\n      const path=cls('UIBezierPath').bezierPath();\n      for (let px=0;px<=width+2;px+=2) {\n        const angle=px/wave*2*Math.PI + i*2;\n        const offset=.79*Math.sin(angle)+.21*Math.sin(3*angle+.8);\n        const pt=[px,h/2+offset*amplitude];\n        if (!px) path.moveToPoint_(pt);\n        else path.addLineToPoint_(pt);\n      }\n      const outline=path.CGPath();\n      function stroke(size,tone,opacity) {\n        const layer=cls('CAShapeLayer').layer();\n        layer.setFrame_(track.bounds());\n        layer.setPath_(outline);\n        layer.setFillColor_(null);\n        layer.setStrokeColor_(color(tone,opacity).CGColor());\n        layer.setLineWidth_(size);\n        track.layer().addSublayer_(layer);\n      }\n      if (pref('glow')!==false) {\n        stroke(12,palette[i],.085);\n        stroke(6,palette[i],.21);\n      }\n      stroke(2.6,palette[i],.94);\n      stroke(.85,0xffffff,.78);\n      strip.addSubview_(track);\n      loop(track.layer(),'transform.translation.x',i?[-wave,0]:[0,-wave],period*(1+.4*i));\n      loop(track.layer(),'transform.scale.y',[.95,.35,.72,.24,1,.95],period*(1.85-.4*i));\n    }\n    scene={root,dock,frame,strip};\n    root.addSubview_(strip);\n  }\n  function refresh() {\n    try {\n      if (!home()) return clear();\n      const visible=v=>v?.window() && !v.isHidden() && v.alpha()>.01;\n      const root=visible(scene?.root)?scene.root:views('SBRootFolderView').find(visible);\n      if (!root) return clear();\n      const dock=root.respondsToSelector_('dockView')?root.dockView():\n        views('SBDockView').find(v=>v.superview()?.isEqual_(root));\n      if (!visible(dock)) return clear();\n      const frame=dock.convertRect_toView_(dock.bounds(),root);\n      if (scene && dock.isEqual_(scene.dock) && scene.strip.superview()?.isEqual_(root) &&\n        frame.every((n,i)=>Math.abs(n-scene.frame[i])<.5)) return;\n      clear();\n      if (frame.every(Number.isFinite) && frame[2]>Math.max(80,frame[3]) && frame[2]<2500) draw(root,dock,frame);\n    } catch (_) { clear(); }\n  }\n  function run(on) {\n    if (cancel) cancel();\n    cancel=null;\n    clear();\n    if (on) { cancel=every(.6,refresh); refresh(); }\n  }\n  onSwitch(run);\n  onPrefs(()=>{if (cancel) run(true);});\n  run(true);\n})();\n\n});\n"
+}

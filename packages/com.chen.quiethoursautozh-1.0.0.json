@@ -1,0 +1,39 @@
+{
+ "id": "com.chen.quiethoursautozh",
+ "name": "通知静默 全屏时 QuietHoursAuto 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "支持的全屏视频或游戏进行时，普通社交通知静默，横幅仍可见。 ⚠️注意：静默期间可能漏听社交通知提示音，来电/闹钟/重要提醒不受影响。 与通知静默同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "kind": "switch",
+   "key": "games",
+   "title": "全屏游戏",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "video",
+   "title": "全屏视频",
+   "default": true
+  },
+  {
+   "kind": "text",
+   "key": "players",
+   "title": "附加视频 App ID",
+   "default": ""
+  },
+  {
+   "kind": "text",
+   "key": "extraGames",
+   "title": "附加游戏 App ID",
+   "default": ""
+  },
+  {
+   "kind": "note",
+   "title": "App ID 用逗号分隔。已知播放器需正在播放且状态栏隐藏。仅普通社交通知；来电、闹钟、重要与时效性提醒保持原行为。"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.quiethoursauto';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次激活时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const senders = new Set([\n    'com.reddit.Reddit', 'com.burbn.instagram', 'com.hammerandchisel.discord',\n    'com.google.ios.youtube', 'com.pinterest', 'com.atebits.Tweetie2',\n    'com.zhiliaoapp.musically', 'com.facebook.Facebook', 'com.burbn.barcelona'\n  ]);\n  const categories = new Set(['', 'message', 'new_message', 'direct_message', 'chat',\n    'comment', 'reply', 'mention', 'post', 'like', 'follow', 'reaction', 'subscription']);\n  const players = ['com.google.ios.youtube','com.netflix.Netflix','com.apple.tv',\n    'com.amazon.aiv.AIVApp','com.disney.disneyplus','org.videolan.vlc-ios','tv.twitch'];\n  const yes = v => v === true || v === 1;\n  const no = v => v === false || v === 0;\n  const ids = key => String(pref(key) || '').split(/[,\\s]+/).filter(id => /^[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)+$/.test(id));\n  let enabled = true, videos, games;\n  function configure() {\n    videos = new Set([...players,...ids('players')]);\n    games = new Set(ids('extraGames'));\n  }\n  function ordinary(request) {\n    // Metadata checks only. No title, body, attachments or contact data.\n    if (!senders.has(request.sectionIdentifier()) || !no(request.isCriticalAlert())) return false;\n    const category = request.categoryIdentifier();\n    if (category !== null && (typeof category !== 'string' || !categories.has(category.toLowerCase()))) return false;\n    const bulletin = request.bulletin();\n    if (!bulletin || !no(bulletin.isCallNotification()) || !no(bulletin.hasCriticalIcon())) return false;\n    const sound = request.sound();\n    if (!sound || !no(sound.isRepeating()) || sound.ringtoneName() || sound.songPath()) return false;\n    const content = request.userNotification().request().content();\n    // UNNotificationInterruptionLevelActive only. Other levels and missing values pass through.\n    return content.interruptionLevel() === 1 && request.interruptionLevel() === 1;\n  }\n  function immersive() {\n    if (!no(cls('SBLockScreenManager').sharedInstance().isUILocked())) return false;\n    const shell = cls('UIApplication').sharedApplication();\n    if (!no(shell.isShowingHomescreen())) return false;\n    const appID = shell.call('_accessibilityFrontMostApplication').bundleIdentifier();\n    if (!appID) return false;\n    const manager = cls('SBMainWorkspace').sharedInstance().sceneManager();\n    const layout = manager.currentLayoutState();\n    if (!yes(layout.isFullScreen()) || !yes(layout.appLayout().containsItemWithBundleIdentifier_(appID))) return false;\n    if (pref('games') !== false && (games.has(appID) ||\n        Number(cls('LSApplicationProxy')?.applicationProxyForIdentifier_(appID)?.genreID()) === 6014)) return true;\n    if (pref('video') === false || !videos.has(appID)) return false;\n    const media = cls('SBMediaController').sharedInstanceIfExists();\n    if (!media || !yes(media.isPlaying()) || media.nowPlayingApplication()?.bundleIdentifier() !== appID) return false;\n    const active = manager.externalForegroundApplicationSceneHandles();\n    const handles = Array.isArray(active) ? active : active.allObjects();\n    return handles.some(handle => handle.application().bundleIdentifier() === appID &&\n      yes(handle.scene().clientSettings().statusBarHidden()));\n  }\n  function quiet(request) {\n    if (!enabled || !request) return false;\n    try { return ordinary(request) && immersive(); }\n    catch (_) { return false; }\n  }\n  configure();\n  onPrefs(configure);\n  onSwitch(on => { enabled = !!on; if (enabled) configure(); });\n  // Skip just this notification's combined sound and vibration playback.\n  // Never alter the ringer, Focus, system haptics, banner delivery or audio session.\n  for (const selector of ['playSoundForNotificationRequest:presentingDestination:',\n                           'playSoundIfPossibleForNotificationRequest:presentingDestination:']) {\n    if (hook('SBNCSoundController',selector,(_,orig,request) => {\n      if (!quiet(request)) return orig();\n    })) break;\n  }\n})();\n\n});\n"
+}

@@ -1,0 +1,81 @@
+{
+  "id": "com.chen.musicedgeglowzh",
+  "name": "音乐边框跑马灯 汉化版",
+  "version": "1.0",
+  "author": "lin（汉化：Chen）",
+  "description": "播放音乐时屏幕边框亮起并持续跑马灯（流光彗星/双龙戏珠/全框渐变，多款配色），暂停、熄屏或关闭插件后自动停止；锁屏显示与强制预览可调。 同类：音乐氛围边框灯类，与其他边框跑马灯/音乐光效勿同时启用。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+  "section": "外观动画",
+  "prefs": [
+    {
+      "key": "style",
+      "title": "灯效样式",
+      "kind": "choice",
+      "default": "流光彗星",
+      "options": [
+        "流光彗星",
+        "双龙戏珠",
+        "全框渐变"
+      ]
+    },
+    {
+      "key": "theme",
+      "title": "配色",
+      "kind": "choice",
+      "default": "霓虹彩虹",
+      "options": [
+        "霓虹彩虹",
+        "火影橙红",
+        "赛博紫蓝",
+        "极光青绿",
+        "樱花粉紫",
+        "熔岩金红",
+        "冰蓝白光"
+      ]
+    },
+    {
+      "key": "thickness",
+      "title": "边框粗细",
+      "kind": "slider",
+      "default": 4,
+      "min": 2,
+      "max": 10,
+      "step": 1
+    },
+    {
+      "key": "speed",
+      "title": "跑马灯速度",
+      "kind": "slider",
+      "default": 5,
+      "min": 1,
+      "max": 10,
+      "step": 1
+    },
+    {
+      "key": "opacity",
+      "title": "亮度 / 不透明度 (%)",
+      "kind": "slider",
+      "default": 90,
+      "min": 20,
+      "max": 100,
+      "step": 5
+    },
+    {
+      "key": "lockscreen",
+      "title": "锁屏时也显示",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "preview",
+      "title": "强制预览（不放音乐也亮，方便调效果）",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "note",
+      "title": "播放音乐时自动亮起，暂停或熄屏自动停止；可打开「强制预览」实时调颜色和速度。",
+      "kind": "note"
+    }
+  ],
+  "script": "// 音乐边框跑马灯 (MusicEdgeGlow) - a running light along the edge of the screen while music plays.\n//\n// Built on the proven iOS 27 approach of EdgeGlow (jinsb-cooltweaks):\n//  - one SBFSecureWindow above everything, no touches, hidden whenever nothing should glow\n//  - a conic gradient seen through a mask of dashed lines along the rounded screen edge\n//  - the movement is a Core Animation animation that repeats by itself, so no script runs while it glows\n//  - playing: MRNowPlayingRequest.localIsPlaying() (SBMediaController isPlaying says no after a respring while music plays)\n//  - screen off or dimmed (always-on): SBBacklightController.screenIsOn() is false, then nothing glows\n//  - locked: SBLockScreenManager isUILocked() / isLockScreenVisible()\n\nconst THEMES = {\n  \"霓虹彩虹\": [\"#FF3B30\", \"#FF9F0A\", \"#FFE620\", \"#30D158\", \"#22D3EE\", \"#3B6BFF\", \"#BF5AF2\"],\n  \"火影橙红\": [\"#FF6A00\", \"#FF2D00\", \"#FFD23D\", \"#FF6A00\"],\n  \"赛博紫蓝\": [\"#7B2FFF\", \"#22E1FF\", \"#FF2FD6\", \"#7B2FFF\"],\n  \"极光青绿\": [\"#1DF2A4\", \"#22D3EE\", \"#7B2FFF\", \"#1DF2A4\"],\n  \"樱花粉紫\": [\"#FF5FD2\", \"#FFB3E6\", \"#8C7BFF\", \"#FF5FD2\"],\n  \"熔岩金红\": [\"#E3170A\", \"#FF6A00\", \"#FFD23D\", \"#E3170A\"],\n  \"冰蓝白光\": [\"#0A5BFF\", \"#22E1FF\", \"#FFFFFF\", \"#0A5BFF\"],\n};\nconst STYLES = { \"流光彗星\": \"Comet\", \"双龙戏珠\": \"Twins\", \"全框渐变\": \"Ring\" };\n// The lines of a ribbon, front to front: [share of its width, share of its length]. Together they end in a fine tail.\nconst CORE = [[1, 0.5], [0.82, 0.62], [0.64, 0.74], [0.46, 0.86], [0.28, 1]];\n\nlet on = true, win = null, box = null, gradient = null, mask = null, lines = [], around = 0, size = [0, 0];\nlet shaped = \"\", painted = \"\", moving = \"\", lit = false, stopPoll = null, asked = 0, lastWhy = \"\";\n\nconst app = () => cls(\"UIApplication\").sharedApplication();\nconst now = () => cls(\"NSProcessInfo\").processInfo().systemUptime();           // the clock of Core Animation\nfunction safely(what, fn) { try { return fn(); } catch (e) { log(\"音乐边框跑马灯: \" + what + \": \" + e); } }\nfunction color(h) { const c = [1, 3, 5].map(i => parseInt(h.substr(i, 2), 16) / 255); return cls(\"UIColor\").colorWithRed_green_blue_alpha_(c[0], c[1], c[2], 1); }\nfunction num(key, or, lo, hi) { const v = Number(pref(key)); return isFinite(v) && pref(key) !== null && pref(key) !== undefined && pref(key) !== \"\" ? Math.min(hi, Math.max(lo, v)) : or; }\nfunction theme() { return THEMES[String(pref(\"theme\"))] || THEMES[\"霓虹彩虹\"]; }\nfunction style() { return STYLES[String(pref(\"style\"))] || \"Comet\"; }\nfunction lap() { return 4.2 - (num(\"speed\", 5, 1, 10) - 1) * 0.36; }          // seconds for one lap: 4.2 s (1) ... 0.96 s (10)\n\n// --- what is going on ------------------------------------------------------------------------------------------\nfunction screenOn() { const k = cls(\"SBBacklightController\"), b = k && k.sharedInstanceForMainDisplay(); return !b || !!b.screenIsOn(); }\nfunction playing() { const R = cls(\"MRNowPlayingRequest\"); return !!(R && R.localIsPlaying()); }\nfunction locked() {\n  const m = cls(\"SBLockScreenManager\").sharedInstance(); if (!m) return false;\n  return !!m.isUILocked() || !!m.isLockScreenVisible();\n}\nfunction wanted() {                                             // [should it glow, why not]\n  if (!on) return [false, \"off\"];\n  if (!screenOn()) return [false, \"screen off\"];\n  if (pref(\"lockscreen\") === false && locked()) return [false, \"locked\"];\n  if (pref(\"preview\") === true) return [true, \"preview\"];\n  return playing() ? [true, \"playing\"] : [false, \"not playing\"];\n}\n\n// --- the window ------------------------------------------------------------------------------------------------\nfunction build() {\n  let scene = null;                                             // the Dynamic Island has scenes of its own: not those\n  for (const s of app().connectedScenes().allObjects()) if (String(s.session().role()) === \"UIWindowSceneSessionRoleApplication\") { scene = s; break; }\n  if (!scene) return false;\n  const screen = cls(\"UIScreen\").mainScreen(), s = screen.bounds(), W = Math.min(s[2], s[3]), H = Math.max(s[2], s[3]), b = [0, 0, W, H], r = Math.max(1, screen._displayCornerRadius()), clear = cls(\"UIColor\").clearColor();\n  win = (cls(\"SBFSecureWindow\") || cls(\"UIWindow\")).alloc().initWithWindowScene_(scene);\n  win.setFrame_(b); win.setWindowLevel_(1e8); win.setUserInteractionEnabled_(false); win.setBackgroundColor_(clear);\n  const controller = cls(\"UIViewController\").alloc().init(), root = controller.view();\n  root.setBackgroundColor_(clear); root.setUserInteractionEnabled_(false); win.setRootViewController_(controller);\n\n  // once around the screen, clockwise from the top center\n  const path = cls(\"UIBezierPath\").bezierPath(), q = Math.PI / 2;\n  const corner = (x, y, i) => path.addArcWithCenter_radius_startAngle_endAngle_clockwise_([x, y], r, i * q, (i + 1) * q, true);\n  path.moveToPoint_([W / 2, 0]); path.addLineToPoint_([W - r, 0]); corner(W - r, r, -1);\n  path.addLineToPoint_([W, H - r]); corner(W - r, H - r, 0);\n  path.addLineToPoint_([r, H]); corner(r, H - r, 1);\n  path.addLineToPoint_([0, r]); corner(r, r, 2);\n  path.addLineToPoint_([W / 2, 0]);\n  around = 2 * (W - 2 * r) + 2 * (H - 2 * r) + 4 * q * r;\n\n  mask = cls(\"CALayer\").layer(); mask.setFrame_(b);\n  const white = cls(\"UIColor\").whiteColor();\n  lines = [];\n  for (let i = 0; i < CORE.length + 2; i++) {                   // the first two are the soft light\n    const l = cls(\"CAShapeLayer\").layer();\n    l.setFrame_(b); l.setPath_(path.CGPath()); l.setFillColor_(null); l.setStrokeColor_(white.CGColor()); l.setLineCap_(\"round\");\n    mask.addSublayer_(l); lines.push(l);\n  }\n  const d = Math.ceil(Math.hypot(W, H));                        // large enough to turn\n  gradient = cls(\"SBHGradientView\").alloc().init();\n  gradient.setFrame_([(W - d) / 2, (H - d) / 2, d, d]); gradient.layer().setType_(\"conic\");\n  gradient.setStartPoint_([0.5, 0.5]); gradient.setEndPoint_([0.5, 0]);\n  box = cls(\"UIView\").alloc().initWithFrame_(b); box.addSubview_(gradient); box.layer().setMask_(mask); box.layer().setOpacity_(0);\n  root.addSubview_(box);\n  win.setHidden_(true);\n  whenGone(win, \"setHidden:\", 1);\n  size = [W, H]; shaped = \"\"; painted = \"\"; moving = \"\";\n  return true;\n}\nfunction shape(kind) {                                          // how the lines lie along the edge\n  const wide = 2 * num(\"thickness\", 4, 2, 10), key = [kind, wide].join(); if (key === shaped) return; shaped = key;\n  const full = kind === \"Ring\", gap = around / (kind === \"Twins\" ? 2 : 1), long = around * (kind === \"Twins\" ? 0.24 : 0.36);\n  const set = (l, width, part, opacity) => {\n    l.setLineWidth_(width); l.setOpacity_(opacity);\n    l.setLineDashPattern_(full ? null : [long * part, gap - long * part]);\n    l.setLineDashPhase_(full ? 0 : long * part);                 // its front is at the top center\n  };\n  const blur = radius => { const f = cls(\"CAFilter\").filterWithType_(\"gaussianBlur\"); f.setValue_forKey_(radius, \"inputRadius\"); return f; };\n  set(lines[0], wide + 34, 0.7, 0.55); lines[0].setFilters_([blur(16)]);\n  set(lines[1], wide + 10, 0.8, 0.8); lines[1].setFilters_([blur(5)]);\n  CORE.forEach((c, i) => set(lines[i + 2], full ? wide : wide * c[0], c[1], !full || i === 0 ? 1 : 0));\n}\nfunction paint(c) {\n  const key = String(c); if (key === painted) return; painted = key;\n  const ring = c.length > 2 ? c.concat(c[0]) : [c[0], c[1], c[0], c[1], c[0]];                                     // ends as it starts\n  gradient.setColors_(ring.map(color));\n}\nfunction clearMotion() {\n  for (const l of lines) l.removeAnimationForKey_(\"marquee\");\n  if (gradient) gradient.layer().removeAnimationForKey_(\"marquee\");\n  moving = \"\";\n}\nfunction move(kind) {                                           // runs on and on by itself until it is taken away\n  const seconds = lap(), key = [kind, seconds].join(); if (key === moving) return;\n  clearMotion();\n  const a = cls(\"CABasicAnimation\").animationWithKeyPath_(kind === \"Ring\" ? \"transform.rotation.z\" : \"lineDashPhase\");\n  a.setDuration_(seconds); a.setBeginTime_(now()); a.setRepeatCount_(1e9);\n  a.setTimingFunction_(cls(\"CAMediaTimingFunction\").functionWithName_(\"linear\"));\n  if (kind === \"Ring\") { a.setFromValue_(0); a.setToValue_(2 * Math.PI); gradient.layer().addAnimation_forKey_(a, \"marquee\"); }\n  else { a.setByValue_(-around); for (const l of lines) l.addAnimation_forKey_(a, \"marquee\"); }\n  moving = key;\n}\n\n// --- showing and hiding ----------------------------------------------------------------------------------------\nfunction show() {\n  if (!(win || build())) return;\n  const kind = style();\n  shape(kind); paint(theme()); move(kind);\n  box.layer().setOpacity_(num(\"opacity\", 90, 20, 100) / 100);\n  if (!lit) { win.setHidden_(false); lit = true; }\n}\nfunction hide() {\n  if (!win) { lit = false; return; }\n  if (lit) win.setHidden_(true);\n  lit = false;\n  clearMotion();\n  box.layer().setOpacity_(0);\n}\nfunction sync() {\n  const [yes, why] = wanted();\n  if (why !== lastWhy) { lastWhy = why; log(\"音乐边框跑马灯: \" + why); }\n  if (yes) show(); else hide();\n}\nfunction soon() {                                               // several reports within a moment: one look for all of them\n  if (Date.now() - asked < 300) return; asked = Date.now();\n  after(0.35, () => safely(\"check\", sync));\n}\nfunction poll(start) {\n  if (stopPoll) { stopPoll(); stopPoll = null; }\n  if (start) stopPoll = every(1.5, () => safely(\"check\", sync));   // catches pause / play / lock that no hook reports\n}\n\n// --- start -----------------------------------------------------------------------------------------------------\nlog(\"音乐边框跑马灯 1.0: start on\", device.model, \"iOS\", device.system);\nsafely(\"build\", () => { if (!build()) log(\"音乐边框跑马灯: no screen to draw on yet\"); });\n\nfor (const m of [\"_mediaRemoteNowPlayingInfoDidChange:\", \"_mediaRemoteNowPlayingApplicationDidChange:\", \"_mediaRemoteNowPlayingApplicationIsPlayingDidChange:\"])\n  hook(\"SBMediaController\", m, (self, orig, note) => { orig(note); if (on) soon(); });\nhook(\"SBLockScreenManager\", \"backlightController:didTransitionToBacklightState:source:\", (self, orig, light, state, source) => { orig(light, state, source); if (on) soon(); });\nhook(\"SBBacklightController\", \"_notifyObserversWillTransitionToBacklightState:source:\", (self, orig, state, source) => { orig(state, source); if (on) soon(); });\nhook(\"CSCoverSheetViewController\", \"viewWillAppear:\", (self, orig, animated) => { orig(animated); if (on) soon(); });\nhook(\"CSCoverSheetViewController\", \"viewDidDisappear:\", (self, orig, animated) => { orig(animated); if (on) soon(); });\n\nonPrefs(() => {                                                 // shows the new look at once (with 强制预览 on, even without music)\n  safely(\"settings\", () => { shaped = \"\"; painted = \"\"; if (lit) moving = \"\"; sync(); });\n});\nonSwitch(state => {\n  on = !!state;\n  safely(\"switch\", () => { if (on) { poll(true); sync(); } else { poll(false); hide(); } });\n});\npoll(true);\nsafely(\"check\", sync);\n"
+}

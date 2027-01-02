@@ -1,0 +1,80 @@
+{
+ "id": "com.chen.awcallfix27zh",
+ "name": "Watch 来电震动 AWCallFix 27 汉化版",
+ "version": "0.2.0",
+ "author": "Long · 007over汉化（Chen整理）",
+ "description": "Zalo、Messenger 等网络来电时让 Apple Watch 按节奏震动提醒；不碰 SIM 电话与 FaceTime，只读来电状态不干预通话。需开启「Stay without jinsb」。 ⚠️注意：为让 Watch 震动会发布一条来电提醒通知到手表；测试震动需开启后锁屏等待。 同类：与 Watch 来电提醒类同类，勿同时启用。 基于原版 0.2.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "key": "test",
+   "title": "5 秒后测试震动（开启后锁屏）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "testApp",
+   "title": "测试用应用",
+   "kind": "choice",
+   "default": "Messenger",
+   "options": [
+    "Messenger",
+    "Zalo",
+    "Telegram",
+    "WhatsApp",
+    "Viber"
+   ]
+  },
+  {
+   "key": "zalo",
+   "title": "Zalo 来电",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "messenger",
+   "title": "Messenger 来电",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "others",
+   "title": "其他通话应用",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "sound",
+   "title": "震动样式",
+   "kind": "choice",
+   "default": "闹钟",
+   "options": [
+    "闹钟",
+    "来电铃声"
+   ]
+  },
+  {
+   "key": "onlyLocked",
+   "title": "仅 iPhone 锁定时震动 Watch",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "allowLoud",
+   "title": "iPhone 未静音时也震动",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "buttons",
+   "title": "按 iPhone 电源/音量键停止震动",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "需开启「Stay without jinsb」。只读来电状态，不干预通话。"
+  }
+ ],
+ "script": "// AWCallFix 27 - rings the Apple Watch in pulses while a third-party (CallKit) call rings on the iPhone.\n// jinsb script for SpringBoard. Calls are only read, through TUCallCenter: no method of a call, of CallKit or of the\n// ringtone is hooked, and calls of Apple's own providers (SIM, FaceTime) are ignored.\nconst PREFIX = \"AWCF_\", INTERVAL = 4, LENGTH = 2, LIMIT = 60, TEST_LIMIT = 15, RINGING = 4;\nconst NAMES = {\n  \"vn.com.vng.zingalo\": \"Zalo\", \"com.facebook.Messenger\": \"Messenger\", \"ph.telegra.Telegraph\": \"Telegram\",\n  \"net.whatsapp.WhatsApp\": \"WhatsApp\", \"com.viber\": \"Viber\", \"jp.naver.line\": \"LINE\", \"com.skype.skype\": \"Skype\",\n  \"com.tencent.xin\": \"WeChat\", \"com.burbn.instagram\": \"Instagram\", \"com.google.Meet\": \"Google Meet\",\n};\n\nconst has = (o, sel) => { try { return !!o && !!o.respondsToSelector_(sel); } catch (e) { return false; } };\nconst ask = (o, sel, otherwise) => { try { return has(o, sel) ? o.call(sel) : otherwise; } catch (e) { return otherwise; } };\nconst now = () => Date.now() / 1000;\n\nconst calls = new Map();      // call id -> { section, title, body, n, last, deadline, muted, test, stopTimer }\nconst ours = new Set();       // notifications this script removed itself\nlet muteReady = false, mutedCount = 0, observers = [], testing = false;\n\n// ---------------- the notification that rings the watch ----------------\n// SpringBoard may not post for another app through UNUserNotificationCenter (its entitlement names Clock and Do Not Disturb\n// only). But the notification server of iOS 27 lives in SpringBoard, and holds the provider every app's notifications go\n// through: the bulletin is handed to that one. Its proxy moves the work to a queue of its own. (Checked against 24A446.)\nfunction proxyFor(section) {\n  const S = cls(\"UNSUserNotificationServer\"), factory = S && S.sharedInstance().valueForKey_(\"dataProviderFactory\"); if (!factory) throw new Error(\"no notification server here\");\n  const provider = (factory.bundleIdentifierToDataProvider() || {})[section]; if (!provider) throw new Error(section + \" has no notifications: not installed, or never allowed\");\n  const p = provider.proxy(); if (!p) throw new Error(\"the provider of \" + section + \" has no proxy\"); return p;\n}\nfunction publish(call, id) {\n  const tone = cls(\"TLAlertConfiguration\").alloc().initWithType_((pref(\"sound\") === \"Cuộc gọi\" || pref(\"sound\") === \"来电铃声\") ? 1 : 13); tone.setShouldRepeat_(false); tone.setMaximumDuration_(LENGTH);\n  const b = cls(\"BBBulletinRequest\").alloc().init();\n  b.setSectionID_(call.section); b.setPublisherBulletinID_(id); b.setRecordID_(id); b.setTitle_(call.title); b.setMessage_(call.body);\n  b.setThreadID_(\"awcallfix\"); b.setDate_(new Date()); b.setClearable_(true); b.setTurnsOnDisplay_(false);\n  b.setSound_(cls(\"BBSound\").alloc().initWithToneAlertConfiguration_(tone)); b.setDefaultAction_(cls(\"BBAction\").actionWithLaunchBundleID_(call.section));\n  call.proxy.call(\"addBulletin:forDestinations:\", b, 4);       // 4: the lock screen alone, no banner over the call\n}\nfunction withdraw(call, id) {\n  if (!id) return; ours.add(id); if (ours.size > 200) ours.delete(ours.values().next().value);\n  try { call.proxy.call(\"withdrawBulletinWithPublisherBulletinID:shouldSync:\", id, true); } catch (e) { log(\"withdraw:\", String(e)); }\n}\n\n// ---------------- pulses ----------------\n// The watch gets notifications only while the iPhone is locked; on an unlocked one a pulse would just cover the call with a banner.\nfunction locked() {\n  const C = cls(\"SBLockScreenManager\"), m = C && ask(C, \"sharedInstance\", null); return ask(m, \"isUILocked\", true);\n}\nfunction silence(call, why) {\n  if (call.stopTimer) { call.stopTimer(); call.stopTimer = null; }\n  withdraw(call, call.last); call.last = null; log(\"stop:\", why, \"after\", call.n, \"pulses, muted on the iPhone\", mutedCount);\n}\nfunction end(id, why) { const call = calls.get(id); if (!call) return; calls.delete(id); if (!call.muted) silence(call, why); }\nfunction mute(id, why) { const call = calls.get(id); if (!call || call.muted) return; call.muted = true; silence(call, why); }\nfunction pulse(id) {\n  const call = calls.get(id); if (!call || call.muted) return;\n  if (!call.test) { reconcile(); if (!calls.has(id)) return; }\n  if (now() >= call.deadline) { if (call.test) end(id, \"timeout\"); else mute(id, \"timeout\"); return; }\n  if (pref(\"onlyLocked\") && !locked()) { if (call.last) { withdraw(call, call.last); call.last = null; } return; }\n  const old = call.last, next = PREFIX + id + \"_\" + (++call.n);\n  try { publish(call, next); call.last = next; } catch (e) { log(\"publish:\", String(e)); mute(id, \"could not publish\"); return; }\n  withdraw(call, old);\n}\nfunction begin(id, section, who, video, test) {\n  const call = { section, title: NAMES[section] || \"来电\", body: (video ? \"视频来电 · \" : \"来电 · \") + (who || \"未知\"), n: 0, last: null, deadline: now() + (test ? TEST_LIMIT : LIMIT), muted: false, test, stopTimer: null, proxy: null };\n  calls.set(id, call); mutedCount = 0; log(test ? \"test ring\" : \"ring\", section, \"locked\", locked());\n  if (!muteReady && !test && !pref(\"allowLoud\")) { call.muted = true; log(\"not rung: the iPhone would sound over the real call (see the setting)\"); return; }\n  try { call.proxy = proxyFor(section); } catch (e) { log(\"cannot ring:\", String(e)); if (test) calls.delete(id); else call.muted = true; return; }\n  call.stopTimer = every(INTERVAL, () => pulse(id)); pulse(id);\n}\n\n// ---------------- calls, read only ----------------\nfunction wanted(section) {\n  if (!section || /^com\\.apple\\./.test(section)) return false;\n  return section === \"vn.com.vng.zingalo\" ? !!pref(\"zalo\") : section === \"com.facebook.Messenger\" ? !!pref(\"messenger\") : !!pref(\"others\");\n}\nfunction current() {\n  const C = cls(\"TUCallCenter\"), c = C && C.sharedInstance(); if (!c) return null;\n  for (const sel of [\"currentAudioAndVideoCalls\", \"currentCalls\"]) { const l = ask(c, sel, null); if (Array.isArray(l)) return l; }\n  return null;\n}\nfunction reconcile() {\n  const list = current(); if (!list) return; const ringing = new Set();\n  for (const c of list) {\n    if (ask(c, \"status\", 0) !== RINGING) continue;\n    const p = ask(c, \"provider\", null); if (!p || ask(p, \"isSystemProvider\", false) || ask(p, \"isTelephonyProvider\", false) || ask(p, \"isFaceTimeProvider\", false)) continue;\n    const section = ask(p, \"bundleIdentifier\", null) || ask(p, \"identifier\", null), id = String(ask(c, \"callUUID\", null) || ask(c, \"uniqueProxyIdentifier\", \"\")); if (!id) continue;\n    ringing.add(id); if (calls.has(id)) continue;\n    if (wanted(section)) begin(id, section, ask(c, \"displayName\", null), !!ask(c, \"isVideo\", false), false);\n    else log(\"ignored a call of\", String(section));\n  }\n  for (const [id, call] of [...calls]) if (!call.test && !ringing.has(id)) end(id, \"answered, declined or over\");\n}\nfunction observe() {\n  if (observers.length) return; const nc = cls(\"NSNotificationCenter\").defaultCenter(), main = cls(\"NSOperationQueue\").mainQueue();\n  for (const name of [\"TUCallCenterCallStatusChangedNotification\", \"TUCallCenterVideoCallStatusChangedNotification\"])\n    observers.push(nc.call(\"addObserverForName:object:queue:usingBlock:\", name, null, main, callback(reconcile)));\n}\nfunction unobserve() { const nc = cls(\"NSNotificationCenter\").defaultCenter(); for (const o of observers) nc.removeObserver_(o); observers = []; }\n\n// ---------------- hooks: on our own notifications only, everything else passes ----------------\nconst idOf = r => { const id = ask(r, \"notificationIdentifier\", null); return typeof id === \"string\" && id.startsWith(PREFIX) ? id : null; };\nfunction hookFirst(name, selectors, fn) {\n  const C = cls(name); if (!C) { log(\"no class\", name); return false; }\n  for (const sel of selectors) if (C.instancesRespondToSelector_(sel) && hook(name, sel, fn)) { log(\"hooked\", name, sel); return true; }\n  log(name, \"has none of\", selectors.join(\", \")); try { log(String(C._shortMethodDescription()).slice(0, 6000)); } catch (e) { } return false;\n}\nfunction hooks() {\n  // the iPhone itself stays quiet for a pulse; the real ringtone does not come this way\n  const quiet = (self, orig, request) => { if (calls.size && idOf(request)) { mutedCount++; return; } orig(); };\n  muteReady = hookFirst(\"SBNCSoundController\", [\"playSoundAndReadOutForNotificationRequest:presentingDestination:\"], quiet);       // the way of iOS 27\n  for (const sel of [\"playSoundIfPossibleForNotificationRequest:presentingDestination:\", \"playSoundForNotificationRequest:presentingDestination:\"]) hookFirst(\"SBNCSoundController\", [sel], quiet);\n  // swiped away on the watch or the iPhone: this call rings there no more\n  hookFirst(\"NCNotificationDispatcher\", [\"withdrawNotificationWithRequest:\"], (self, orig, request) => {\n    orig(); if (!calls.size) return; const id = idOf(request); if (!id || ours.has(id)) return;\n    for (const [key, call] of [...calls]) if (call.last === id) mute(key, \"dismissed by the user\");\n  });\n}\nlet buttonsHooked = false;\nfunction hookButtons() {       // only once it is wanted; the press itself always goes on to iOS, first\n  if (buttonsHooked || !pref(\"buttons\")) return; buttonsHooked = true;\n  hookFirst(\"SpringBoard\", [\"_handlePhysicalButtonEvent:\"], (self, orig, event) => {\n    const r = orig(); if (!calls.size || !pref(\"buttons\")) return r;\n    try { for (const p of event.allPresses().allObjects()) if (p.phase() === 0 && [102, 103, 104].includes(p.type())) { for (const id of [...calls.keys()]) mute(id, \"iPhone button\"); break; } } catch (e) { log(\"button:\", String(e)); }\n    return r;\n  });\n}\n\n// ---------------- start ----------------\nfunction test() {\n  if (testing || !pref(\"test\")) return; testing = true; const section = Object.keys(NAMES).find(k => NAMES[k] === pref(\"testApp\")) || \"com.facebook.Messenger\";\n  log(\"test in 5 s: lock the iPhone now\");\n  after(5, () => { testing = false; setPref(\"test\", false); begin(\"test\" + Date.now(), section, \"AWCallFix（测试）\", false, true); });\n}\nif (typeof callback !== \"function\") log(\"needs \\\"Stay without jinsb\\\": switch it on and inject again\");\nelse {\n  log(\"AWCallFix 27 0.2.0 on iOS\", device.system, \"TUCallCenter\", !!cls(\"TUCallCenter\"), \"calls readable\", current() !== null, \"notification server\", !!cls(\"UNSUserNotificationServer\"));\n  hooks(); hookButtons(); observe();\n  onPrefs(() => { hookButtons(); test(); });\n  onSwitch(on => { if (on) { observe(); reconcile(); } else { unobserve(); testing = false; for (const id of [...calls.keys()]) end(id, \"switched off\"); } });\n  log(\"ready, the iPhone can be kept quiet:\", muteReady);\n}\n"
+}

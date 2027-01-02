@@ -1,0 +1,48 @@
+{
+ "id": "com.chen.shatterunlockzh",
+ "name": "锁屏特效 解锁碎玻璃 ShatterUnlock 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "解锁成功时散开一片玻璃三角碎片马赛克，可映照锁屏壁纸。 同类：与解锁转场特效类同类（合集解锁转场特效 CRT 等），二选一，勿同时启用。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "glass",
+   "title": "玻璃色调",
+   "options": [
+    "Glacier",
+    "Amethyst",
+    "Champagne"
+   ],
+   "default": "Glacier"
+  },
+  {
+   "kind": "choice",
+   "key": "pieces",
+   "title": "碎片密度",
+   "options": [
+    "Medium",
+    "Low",
+    "High"
+   ],
+   "default": "Medium"
+  },
+  {
+   "kind": "slider",
+   "key": "duration",
+   "title": "飞散时间（毫秒）",
+   "default": 600,
+   "min": 350,
+   "max": 1000,
+   "step": 50
+  },
+  {
+   "kind": "switch",
+   "key": "wall",
+   "title": "映照锁屏壁纸",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.shatterunlock';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let active = false, prior, current, stop;\n  const is = (o,name) => !!(o && cls(name) && o.isKindOfClass_(cls(name)));\n  function clear(ticket) {\n    if (!ticket || ticket!==current) return;\n    current = null;\n    if (!ticket.win) return;\n    try { ticket.win.setHidden_(true); } catch (_) {}\n    try { ticket.win.setWindowScene_(null); } catch (_) {}\n  }\n  function wallpaper(w,h) {\n    if (pref('wall')===false) return null;\n    try {\n      for (const name of ['PBUIPosterSceneLayerHostView','PBUIWallpaperView','SBFWallpaperView']) {\n        if (!cls(name)) continue;\n        for (const v of views(name)) {\n          if (!is(v.window(),'_SBWallpaperSecureWindow') && !is(v.window(),'SBWallpaperWindow')) continue;\n          const [x,y,width,height] = v.bounds();\n          if (v.isHidden() || v.alpha()<.05 || x!==0 || y!==0 ||\n              Math.abs(w-width)>1 || Math.abs(h-height)>1) continue;\n          for (let owner=v,n=0; owner && n<16; owner=owner.superview(),n++) {\n            if (!owner.respondsToSelector_('nextResponder')) continue;\n            const responder = owner.nextResponder();\n            if (is(responder,'PBUIPosterHomeViewController')) break;\n            if (is(responder,'PBUIPosterLockViewController')) return v;\n          }\n        }\n      }\n    } catch (_) {}\n    return null;\n  }\n  function mesh(w,h) {\n    const n = pref('pieces')==='High' ? 4 : pref('pieces')==='Low' ? 2 : 3;\n    const nx = w>h ? n+2 : n, ny = w>h ? n : n+2;\n    const triangles = [];\n    let previous;\n    // Neighbors share the exact same corners, including the randomized interior seams.\n    for (let j=0; j<=ny; j++) {\n      const row = [];\n      for (let i=0; i<=nx; i++) {\n        const x = (i+((i && i<nx) ? (Math.random()-.5)*.48 : 0))*w/nx;\n        const y = (j+((j && j<ny) ? (Math.random()-.5)*.48 : 0))*h/ny;\n        row.push([x,y]);\n        if (!i || !j) continue;\n        const a=previous[i-1], b=previous[i], c=row[i], d=row[i-1];\n        if (Math.random()<.5) triangles.push([a,b,c],[a,c,d]);\n        else triangles.push([a,b,d],[b,c,d]);\n      }\n      previous = row;\n    }\n    return triangles;\n  }\n  function shard(win,wall,points,tint,w,h) {\n    const xs=points.map(p=>p[0]), ys=points.map(p=>p[1]);\n    const x=Math.min(...xs), y=Math.min(...ys);\n    const rect=[x,y,Math.max(...xs)-x,Math.max(...ys)-y];\n    const piece = cls('UIView').alloc().initWithFrame_(rect);\n    piece.setUserInteractionEnabled_(false);\n    if (wall) {\n      try {\n        const image = wall.resizableSnapshotViewFromRect_afterScreenUpdates_withCapInsets_(rect,false,[0,0,0,0]);\n        if (image && !image.isEqual_(wall)) {\n          image.setFrame_(piece.bounds());\n          image.setAlpha_(.76);\n          piece.addSubview_(image);\n        }\n      } catch (_) {}\n    }\n    const path = cls('UIBezierPath').bezierPath();\n    points.forEach(([u,v],i)=>{\n      if (i) path.addLineToPoint_([u-x,v-y]); else path.moveToPoint_([u-x,v-y]);\n    });\n    path.closePath();\n    const mask=cls('CAShapeLayer').layer(), gleam=cls('CAShapeLayer').layer();\n    for (const layer of [mask,gleam]) {\n      layer.setFrame_(piece.bounds());\n      layer.setPath_(path.CGPath());\n    }\n    piece.layer().setMask_(mask);\n    gleam.setFillColor_(tint(.09+.22*Math.random()).CGColor());\n    gleam.setStrokeColor_(tint(.88).CGColor());\n    gleam.setLineWidth_(1.6);\n    piece.layer().addSublayer_(gleam);\n    win.addSubview_(piece);\n    const dx=xs.reduce((a,b)=>a+b,0)/3-w*.5, dy=ys.reduce((a,b)=>a+b,0)/3-h*.51;\n    const angle = Math.atan2(dy,dx), distance = Math.hypot(w,h)*(.42+.24*Math.random());\n    const turn = (Math.random()-.5)*2.9, c=.52*Math.cos(turn), s=.52*Math.sin(turn);\n    return [piece,[c,s,-s,c,distance*Math.cos(angle),distance*Math.sin(angle)+h*.08]];\n  }\n  function scatter(ticket) {\n    try {\n      const light=cls('SBBacklightController')?.sharedInstanceIfExists();\n      if ((light && !light.screenIsOn()) || cls('SBLockScreenManager').sharedInstance().isUILocked()) return clear(ticket);\n      const scene=cls('UIApplication').sharedApplication().windowSceneManager().activeDisplayWindowScene();\n      const bounds=scene.screen().bounds(), [,,w,h]=bounds;\n      if (!(w>0 && h>0)) return clear(ticket);\n      const win=ticket.win=cls('UIWindow').alloc().initWithWindowScene_(scene);\n      const rgb=pref('glass')==='Amethyst' ? [.88,.68,1] : pref('glass')==='Champagne' ? [1,.86,.62] : [.68,.94,1];\n      const tint=a=>cls('UIColor').colorWithRed_green_blue_alpha_(...rgb,a);\n      win.setUserInteractionEnabled_(false);\n      win.setFrame_(bounds);\n      win.setBackgroundColor_(cls('UIColor').clearColor());\n      win.setWindowLevel_(1994);\n      const wall=wallpaper(w,h);\n      const flight=mesh(w,h).map(p=>shard(win,wall,p,tint,w,h));\n      const seconds=Math.min(1000,Math.max(350,Number(pref('duration')) || 600))/1000;\n      win.setHidden_(false);\n      after(seconds+.05,()=>clear(ticket));\n      const view=cls('UIView');\n      view.beginAnimations_context_('ExlonShatter',null);\n      try {\n        view.setAnimationCurve_(2);\n        view.setAnimationDuration_(seconds);\n        for (const [piece,transform] of flight) {\n          piece.setTransform_(transform);\n          piece.setAlpha_(0);\n        }\n      } finally { view.commitAnimations(); }\n    } catch (_) { clear(ticket); }\n  }\n  function check() {\n    if (!active) return;\n    try {\n      const locked=cls('SBLockScreenManager').sharedInstance().isUILocked();\n      const wasLocked=prior;\n      prior=locked==null ? null : !!locked;\n      if (prior!==false) return clear(current);\n      if (wasLocked===true && !current) scatter(current={});\n    } catch (_) { prior=null; clear(current); }\n  }\n  let listening=false;\n  if (typeof onPost==='function') {\n    try { listening=onPost('com.apple.springboard.lockstate',check)!==false; } catch (_) {}\n  }\n  function configure(on) {\n    active=!!on;\n    clear(current);\n    prior=null;\n    if (stop) stop();\n    stop=null;\n    if (active) {\n      check();\n      if (!listening) stop=every(.35,check);\n    }\n  }\n  onPrefs(()=>clear(current));\n  onSwitch(configure);\n  configure(true);\n})();\n\n});\n"
+}

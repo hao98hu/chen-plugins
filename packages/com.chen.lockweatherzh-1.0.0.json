@@ -1,0 +1,75 @@
+{
+ "id": "com.chen.lockweatherzh",
+ "name": "锁屏天气 LockWeather 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "锁屏时钟下方温度胶囊，字体、渐变与单位可选。需 SpringBoard 能拿到当前天气数据。 与锁屏天气同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "source",
+   "title": "天气来源",
+   "options": [
+    "本地或小组件",
+    "首个已存城市"
+   ],
+   "default": "本地或小组件"
+  },
+  {
+   "kind": "choice",
+   "key": "unit",
+   "title": "温度单位",
+   "options": [
+    "跟随天气",
+    "摄氏",
+    "华氏"
+   ],
+   "default": "跟随天气"
+  },
+  {
+   "kind": "choice",
+   "key": "font",
+   "title": "胶囊字体",
+   "options": [
+    "系统",
+    "等宽",
+    "衬线",
+    "自定义"
+   ],
+   "default": "系统"
+  },
+  {
+   "kind": "text",
+   "key": "face",
+   "title": "自定义 PostScript 字体名",
+   "default": "AvenirNext-DemiBold"
+  },
+  {
+   "kind": "choice",
+   "key": "palette",
+   "title": "渐变",
+   "options": [
+    "潟湖",
+    "暮光",
+    "余烬",
+    "石墨"
+   ],
+   "default": "潟湖"
+  },
+  {
+   "kind": "slider",
+   "key": "gap",
+   "title": "时钟下方间距（pt）",
+   "min": 0,
+   "max": 100,
+   "step": 2,
+   "default": 8
+  },
+  {
+   "kind": "note",
+   "title": "使用天气缓存或可见的天气页眉。无数据则不显示胶囊。调整间距避开小组件。时钟保持原样式。"
+  }
+ ],
+ "script": "function __jinsbZhPref(k) { const v = pref(k); const m = {\"source\": {\"本地或小组件\": \"Local or widget\", \"首个已存城市\": \"First saved city\"}, \"unit\": {\"跟随天气\": \"Weather\", \"摄氏\": \"Celsius\", \"华氏\": \"Fahrenheit\"}, \"font\": {\"系统\": \"System\", \"等宽\": \"Mono\", \"衬线\": \"Serif\", \"自定义\": \"Custom\"}, \"palette\": {\"潟湖\": \"Lagoon\", \"暮光\": \"Twilight\", \"余烬\": \"Ember\", \"石墨\": \"Graphite\"}}; const t = m[k]; return t && Object.prototype.hasOwnProperty.call(t,String(v)) ? t[String(v)] : v; }\n/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.lockweather';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次激活时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const schemes = {\n    Lagoon: [[16, 48, 93], [9, 111, 116]],\n    Twilight: [[49, 35, 103], [128, 50, 122]],\n    Ember: [[117, 39, 60], [166, 71, 28]],\n    Graphite: [[25, 31, 40], [67, 76, 96]]\n  };\n  let mounted, stop, active = false, updating = false;\n  let lastRead = null, reading = null;\n  function get(obj, sel, ...args) {\n    try { if (obj && obj.respondsToSelector_(sel)) return obj.call(sel, ...args); }\n    catch (_) {}\n    return null;\n  }\n  const same = (a, b) => a === b || !!get(a, 'isEqual:', b);\n  function format(value, from, system) {\n    if (!Number.isFinite(value)) return null;\n    const c = from === 'F' ? (value - 32) / 1.8 : value;\n    if (c < -100 || c > 70) return null;\n    const unit = __jinsbZhPref('unit') === 'Fahrenheit' ? 'F' : __jinsbZhPref('unit') === 'Celsius' ? 'C' : system || from;\n    return Math.round(unit === 'F' ? c * 1.8 + 32 : c) + '°' + unit;\n  }\n  function weather() {\n    const prefs = get(cls('WeatherPreferences'), 'sharedPreferences');\n    const saved = __jinsbZhPref('source') === 'First saved city';\n    const city = saved ? get(prefs, 'loadSavedCities')?.[0] :\n      get(prefs, 'isLocalWeatherEnabled') && get(prefs, 'localWeatherCity');\n    const celsius = get(prefs, 'isCelsius');\n    const system = celsius == null ? null : celsius ? 'C' : 'F';\n    if (city) {\n      const stamp = get(city, 'updateTime');\n      const seconds = get(stamp, 'timeIntervalSince1970');\n      const timestamp = Number.isFinite(seconds) ? seconds * 1000 :\n        (typeof stamp?.getTime === 'function' ? stamp.getTime() : null);\n      const age = Date.now() - timestamp;\n      if (timestamp && age >= -60000 && age <= 2 * 3600000) {\n        const temp = get(city, 'temperature');\n        const value = format(get(temp, 'celsius'), 'C', system)\n          || format(get(temp, 'fahrenheit'), 'F', system);\n        if (value) return value;\n      }\n    }\n    // A visible Weather header can supply a reading when this process has\n    // no local city. Never guess the unit of a bare degree value.\n    if (!saved && cls('WATodayHeaderView')) {\n      for (const header of views('WATodayHeaderView')) {\n        if (!header.window() || header.isHidden() || header.window().isHidden() || !header.alpha()) continue;\n        const text = get(header, 'temperature');\n        if (typeof text !== 'string') continue;\n        const match = text.trim().replace('−', '-').match(/^([+-]?\\d{1,3})\\s*°\\s*([CF])?$/i);\n        if (!match) continue;\n        const unit = match[2]?.toUpperCase() || system;\n        if (unit) return format(Number(match[1]), unit, unit);\n        if ((!__jinsbZhPref('unit') || __jinsbZhPref('unit') === 'Weather') && Math.abs(Number(match[1])) <= 150)\n          return match[1] + '°';\n      }\n    }\n    return null;\n  }\n\n  function detach() {\n    const old = mounted;\n    mounted = null;\n    if (old) old.body.removeFromSuperview();\n  }\n  function child(parent, type, frame) {\n    const v = cls(type).alloc().initWithFrame_(frame);\n    v.setUserInteractionEnabled_(false);\n    parent.addSubview_(v);\n    return v;\n  }\n  function gradient(body) {\n    const pair = schemes[__jinsbZhPref('palette')] || schemes.Lagoon;\n    const [a, b] = pair.map(rgb => rgb.map(n => n / 255));\n    body.setBackgroundColor_(cls('UIColor').colorWithRed_green_blue_alpha_(...a, 0.94));\n    try {\n      const point = (x, y) => cls('CIVector').vectorWithX_Y_(x, y);\n      const color = rgb => cls('CIColor').colorWithRed_green_blue_alpha_(...rgb, 1);\n      const filter = cls('CIFilter').filterWithName_withInputParameters_('CILinearGradient', {\n        inputPoint0: point(0, 0), inputPoint1: point(192, 64),\n        inputColor0: color(a), inputColor1: color(b)\n      });\n      const strip = filter.outputImage().imageByCroppingToRect_([0, 0, 192, 64]);\n      const image = cls('UIImage').imageWithCIImage_(strip);\n      if (image) child(body, 'UIImageView', body.bounds()).setImage_(image);\n    } catch (_) {} // Keep the first stop when Core Image is unavailable.\n  }\n  function create(host, rect) {\n    const body = child(host, 'UIView', rect);\n    mounted = {host, body, rect};\n    body.layer().setCornerRadius_(16);\n    body.setClipsToBounds_(true);\n    gradient(body);\n    const symbol = get(cls('UIImage'), 'systemImageNamed:', 'thermometer.medium');\n    if (symbol) {\n      const glyph = child(body, 'UIImageView', [12, 7, 16, 18]);\n      glyph.setImage_(symbol);\n      glyph.setContentMode_(1);\n      glyph.setTintColor_(cls('UIColor').whiteColor());\n    }\n    const label = mounted.label = child(body, 'UILabel', symbol ? [29, 0, 60, 32] : [6, 0, 84, 32]);\n    const font = cls('UIFont');\n    const face = {Mono: 'Menlo-Bold', Serif: 'Georgia-Bold',\n      Custom: String(__jinsbZhPref('face') || '').trim().slice(0, 80)}[__jinsbZhPref('font')];\n    label.setFont_((face && get(font, 'fontWithName:size:', face, 17)) || font.boldSystemFontOfSize_(17));\n    label.setTextAlignment_(1);\n    label.setTextColor_(cls('UIColor').whiteColor());\n    label.setAdjustsFontSizeToFitWidth_(true);\n    label.setMinimumScaleFactor_(0.72);\n  }\n\n  function update(force) {\n    if (!active || updating) return;\n    updating = true;\n    try {\n      const lock = cls('SBLockScreenManager').sharedInstance();\n      const sheet = lock.coverSheetViewController();\n      if (!lock.isLockScreenVisible() || !sheet?.isMainPageVisible() || sheet.isInScreenOffMode()\n          || sheet.isPasscodeLockVisible() || sheet.isInlinePasscodeLockVisible()\n          || lock.isPasscodeEntryTransientOverlayVisible() || lock.isUIUnlocking()) return detach();\n      const host = sheet.viewIfLoaded();\n      const date = get(host, 'dateView');\n      if (!host?.window() || host.isHidden() || !date?.window() || date.isHidden() || !date.alpha())\n        return detach();\n      const [,,w,h] = host.bounds();\n      const [x,y,width,height] = date.convertRect_toView_(date.bounds(), host);\n      const left = Math.round(x + width / 2 - 48);\n      const top = Math.round(y + height + Math.max(0, Math.min(100, Number(__jinsbZhPref('gap') ?? 8))));\n      if (!(width > 0 && height > 0 && left >= 0 && left+96 <= w && top > 0 && top+32 < h/2))\n        return detach();\n      const now = Date.now();\n      if (force || lastRead == null || now < lastRead || now - lastRead >= 60000) {\n        reading = weather();\n        lastRead = now;\n      }\n      if (!reading) return detach();\n      const rect = [left, top, 96, 32];\n      if (mounted && !same(mounted.body.superview(), host)) detach();\n      if (!mounted) create(host, rect);\n      if (mounted.rect[0] !== left || mounted.rect[1] !== top) {\n        mounted.rect = rect;\n        mounted.body.setFrame_(rect);\n      }\n      if (mounted.text !== reading) {\n        mounted.label.setText_(reading);\n        mounted.text = reading;\n      }\n    } catch (_) { detach(); }\n    finally { updating = false; }\n  }\n  function configure(on) {\n    active = !!on;\n    if (stop) stop();\n    stop = null;\n    detach();\n    lastRead = reading = null;\n    if (!active) return;\n    update(true);\n    stop = every(60, () => update(true));\n  }\n  for (const selector of ['layoutSubviews','didMoveToWindow']) {\n    if (cls('CSCoverSheetView')) hook('CSCoverSheetView', selector, (_, orig) => {\n      const result = orig();\n      update(false);\n      return result;\n    });\n  }\n  if (typeof onPost === 'function') {\n    try { onPost('com.apple.springboard.lockstate', () => update(true)); } catch (_) {}\n  }\n  onSwitch(configure);\n  onPrefs(() => configure(active));\n  configure(true);\n})();\n\n});\n"
+}

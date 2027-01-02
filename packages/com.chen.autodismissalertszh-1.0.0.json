@@ -1,0 +1,28 @@
+{
+ "id": "com.chen.autodismissalertszh",
+ "name": "Safari 增强 自动关闭弹窗 AutoDismissAlerts 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "1.5 秒后自动关闭可识别的单按钮蜂窝数据与配件提示。注入Safari，关闭该 App 后需重新注入才生效。 ⚠️注意：会自动关弹窗，仅匹配英文单按钮提示，带选项的弹窗不受影响。 与 Safari 增强同类，勿与同功能插件同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilesafari",
+ "prefs": [
+  {
+   "kind": "switch",
+   "key": "cellular",
+   "title": "蜂窝数据提示",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "accessory",
+   "title": "不支持的配件提示",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "仅完全匹配的英文单中性按钮提示会被关闭。带选项的弹窗与本 App 外的弹窗保持可见。"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const alertType = cls('UIAlertController');\n  const buttonType = cls('UIAlertAction');\n  const notices = new Map([\n    ['Cellular Data is Turned Off', ['cellular', [\n      '', 'Turn on cellular data or use Wi-Fi to access data.',\n      'Turn on cellular data or use Wi-Fi to access data in Safari.'\n    ]]],\n    ['Accessory May Not Be Supported', ['accessory', [\n      '', 'This accessory may not be supported.'\n    ]]],\n    ['This Accessory May Not Be Supported', ['accessory', ['']]]\n  ]);\n  const same = (a, b) => !!a && !!b && (a === b || a.isEqual_(b));\n  let active = true, pending = null;\n  onSwitch(on => { active = !!on; pending = null; });\n  onPrefs(() => { pending = null; });\n  if (!alertType || !buttonType) return;\n\n  function qualifies(alert) {\n    if (!active || !alert.isMemberOfClass_(alertType) || alert.preferredStyle() !== 1) return false;\n    const match = notices.get(alert.title());\n    if (!match || !match[1].includes(alert.message() ?? '')) return false;\n    const value = pref(match[0]);\n    if (value !== null && value !== true && value !== 1) return false;\n    const fields = alert.textFields(), buttons = alert.actions();\n    if (fields !== null && (!Array.isArray(fields) || fields.length)) return false;\n    if (!Array.isArray(buttons) || buttons.length !== 1) return false;\n    const button = buttons[0];\n    if (!button.isMemberOfClass_(buttonType) || !button.isEnabled() ||\n        ![0,1].includes(button.style()) || !['OK','Dismiss','Close'].includes(button.title())) return false;\n    if (alert.isBeingDismissed() || alert.isBeingPresented() || alert.isModalInPresentation() ||\n        alert.presentedViewController() || !same(alert.presentingViewController()?.presentedViewController(),alert)) return false;\n    const window = alert.viewIfLoaded()?.window();\n    return !!window && !window.isHidden() && window.windowScene()?.activationState() === 0;\n  }\n\n  // JinSB's after() has no cancellation handle. A new presentation, a preference\n  // change or a pause invalidates the ticket before the callback can act.\n  function schedule(alert) {\n    pending = null;\n    if (!qualifies(alert)) return;\n    const ticket = {alert, start: Date.now(), title: alert.title(), message: alert.message()};\n    pending = ticket;\n    after(1.5, () => {\n      if (pending !== ticket) return;\n      pending = null;\n      const elapsed = Date.now() - ticket.start;\n      if (elapsed < 1450 || elapsed > 2100) return;\n      try {\n        if (qualifies(alert) && alert.title() === ticket.title && alert.message() === ticket.message)\n          alert.dismissViewControllerAnimated_completion_(true, null);\n      } catch (_) { /* UIKit keeps the alert if its presentation is unavailable. */ }\n    });\n  }\n\n  hook('UIAlertController','viewWillDisappear:', (alert, orig) => {\n    try { if (pending && same(alert, pending.alert)) pending = null; }\n    catch (_) { pending = null; }\n    return orig();\n  });\n  hook('UIAlertController','viewDidAppear:', (alert, orig) => {\n    const result = orig();\n    try { schedule(alert); } catch (_) { pending = null; }\n    return result;\n  });\n})();\n"
+}

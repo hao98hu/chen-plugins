@@ -1,0 +1,43 @@
+{
+  "id": "com.chen.keyboardbracketpairzh",
+  "name": "键盘增强 成对括号插入 KeyboardBracketPair 汉化版",
+  "version": "1.0.0",
+  "author": "Exlon360 · 007over汉化（Chen整理）",
+  "description": "一次插入配对的圆括号、方括号或花括号，光标留在中间 标记：注入型，注入「备忘录」App（com.apple.mobilenotes），关闭该 App 后需重新注入才生效。 同类：与同类「键盘增强」插件相邻收录，功能重叠时二选一，勿同时启用叠加。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "应用增强 · 其他应用",
+  "app": "com.apple.mobilenotes",
+  "prefs": [
+    {
+      "kind": "switch",
+      "key": "round",
+      "title": "圆括号 ( )",
+      "default": true
+    },
+    {
+      "kind": "switch",
+      "key": "square",
+      "title": "方括号 [ ]",
+      "default": true
+    },
+    {
+      "kind": "switch",
+      "key": "curly",
+      "title": "花括号 { }",
+      "default": true
+    },
+    {
+      "kind": "switch",
+      "key": "angle",
+      "title": "尖括号 < >",
+      "default": false
+    },
+    {
+      "kind": "switch",
+      "key": "skip",
+      "title": "跨过配对闭合符",
+      "default": true
+    }
+  ],
+  "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let enabled=true,writing=false;\n  const pairs=[['(',')','round'],['[',']','square'],['{','}','curly'],['<','>','angle']];\n  const can=(v,sel)=>!!v?.respondsToSelector_(sel);\n  function eligible(v) {\n    if (cls('UIApplication').sharedApplication().applicationState()!==0 ||\n        !v.window()?.isKeyWindow() || !v.isFirstResponder() || !v.isEditable() || v.isHidden() ||\n        !can(v,'isSecureTextEntry') || ![false,0].includes(v.isSecureTextEntry()) ||\n        (can(v,'textContentType') && /password|one.?time|payment|passkey|username|credit.?card|verification|security.?code/i.test(v.textContentType()||'')) ||\n        !can(v,'selectedRange') || !can(v,'setSelectedRange:') || !can(v,'markedTextRange') ||\n        v.markedTextRange() || (can(v,'selectedRanges') && v.selectedRanges()?.length>1)) return false;\n    return true;\n  }\n  function step(v) {\n    if (!can(v,'selectedTextRange') || !can(v,'positionFromPosition:offset:') ||\n        !can(v,'textRangeFromPosition:toPosition:') || !can(v,'textInRange:')) return;\n    const p=v.selectedTextRange()?.end();\n    const q=p!=null && v.positionFromPosition_offset_(p,1);\n    const range=q && v.textRangeFromPosition_toPosition_(p,q);\n    return range?v.textInRange_(range):null;\n  }\n  function insert(v,orig,text) {\n    if (!enabled || writing || typeof text!=='string' || text.length!==1) return orig();\n    const pair=pairs.find(([a,b])=>a===text || b===text);\n    if (!pair || !(pref(pair[2])??(pair[2]!=='angle'))) return orig();\n    let at, action;\n    try {\n      if (eligible(v)) {\n        const [start,n]=v.selectedRange();\n        if (n===0 && Number.isSafeInteger(start) && start>=0 && start<Number.MAX_SAFE_INTEGER-2) {\n          at=start;\n          if (text===pair[0]) action='pair';\n          else if (pref('skip')!==false && step(v)===text) action='skip';\n        }\n      }\n    } catch (_) {}\n    if (!action) return orig();\n    if (action==='skip') {\n      try {\n        v.setSelectedRange_([at+1,0]);\n        if (v.selectedRange()[0]===at+1) return;\n      } catch (_) {}\n      return orig();\n    }\n    let result;\n    writing=true;\n    try { result=orig(pair[0]+pair[1]); }\n    finally { writing=false; }\n    // An editor may refuse or rewrite the insertion. Never repeat it.\n    try {\n      if (eligible(v)) {\n        const [end,n]=v.selectedRange();\n        if (end===at+2 && n===0) v.setSelectedRange_([at+1,0]);\n      }\n    } catch (_) {}\n    return result;\n  }\n  if (cls('UITextView')) hook('UITextView','insertText:',insert);\n  onSwitch(on=>{enabled=!!on;});\n})();\n",
+  "license": "MIT"
+}

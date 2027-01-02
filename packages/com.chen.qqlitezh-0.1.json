@@ -1,0 +1,78 @@
+{
+ "id": "com.chen.qqlitezh",
+ "name": "QQ 增强 Lite 汉化版",
+ "version": "0.1",
+ "author": "humanbugs（汉化：Chen）",
+ "description": "QQ 增强：防撤回（已撤回消息角标）、无限闪照、机型伪装（预设/自定义）、语音包替换与反检测，注入 QQ 生效。 ⚠️注意：机型伪装与反检测可能触发账号风控，请自行评估 同类「QQ 增强」勿叠加启用相同功能 基于原版 0.1 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.tencent.mqq",
+ "prefs": [
+  {
+   "default": true,
+   "key": "antiDetect",
+   "kind": "switch",
+   "title": "反检测"
+  },
+  {
+   "default": true,
+   "key": "unlimitedFlashPic",
+   "kind": "switch",
+   "title": "无限闪照"
+  },
+  {
+   "default": false,
+   "key": "noRevoke",
+   "kind": "switch",
+   "title": "防撤回"
+  },
+  {
+   "default": false,
+   "key": "revokeTag",
+   "kind": "switch",
+   "title": "已撤回消息角标"
+  },
+  {
+   "default": false,
+   "key": "deviceModelOn",
+   "kind": "switch",
+   "title": "机型伪装"
+  },
+  {
+   "default": "iPhone17,1",
+   "key": "deviceModel",
+   "kind": "choice",
+   "options": [
+    "iPhone17,1",
+    "iPhone17,2",
+    "iPhone17,3",
+    "iPhone17,4",
+    "iPhone18,1",
+    "iPhone18,2",
+    "iPhone16,1",
+    "iPhone16,2",
+    "iPhone15,2",
+    "iPhone15,3"
+   ],
+   "title": "预设机型"
+  },
+  {
+   "default": "",
+   "key": "customDeviceModel",
+   "kind": "text",
+   "title": "自定义机型"
+  },
+  {
+   "default": false,
+   "key": "voicePackOn",
+   "kind": "switch",
+   "title": "语音包替换"
+  },
+  {
+   "default": "",
+   "key": "voicePackPath",
+   "kind": "text",
+   "title": "语音文件路径 (来自 Documents/QQVoicePacks/ 下的指定 .silk 文件)"
+  }
+ ],
+ "script": "// QQ 增强 Lite 0.1 - 移植自 NTQQ_AntiRecall.dylib (QQ 9.5.5 图层插件)\n// 已基于 QQ 9.5.5 二进制核对全部类名、选择器与方法签名\n\nconst CANDIDATES = [\n  \"turing_QF8foRobgeXkg_YOUTU108138v20077\",\n  \"turing_3D6blcndWLPehXQ\",\n  \"OCPicElement\",\n  \"UIScreen\",\n  \"_TtC15AIOPhotoBrowser43NTAIOFlashPicturePhotoBrowserViewController\",\n  \"_TtC6AIOLib14AIOContentCell\",\n  \"KTIKernelMsgListener\",\n  \"OCMsgRecord\",\n  \"RomaDeviceUtil\",\n  \"QQPttRecorder\",\n  \"_TtC18INTAIOChatProtocol20NTSendableAudioModel\",\n];\nfor (const name of CANDIDATES) log(\"QQLite 类 \" + name + \": \" + (cls(name) ? \"存在\" : \"不存在\"));\n\nlet tweakEnabled = true;\n\n// always 组：[类名（类方法带 + 前缀）, 选择器, 返回值]，全线程生效、零开销\nconst groups = {\n  // 1 反检测：绕过腾讯图灵安全 SDK 的调试/越狱/注入镜像检测\n  antiDetect: [\n    [\"+turing_QF8foRobgeXkg_YOUTU108138v20077\", \"isBeingDebugged\", 0],\n    [\"+turing_QF8foRobgeXkg_YOUTU108138v20077\", \"loadedImageNames\", 0],\n    [\"+turing_QF8foRobgeXkg_YOUTU108138v20077\", \"injectingImageNames\", 0],\n    [\"+turing_QF8foRobgeXkg_YOUTU108138v20077\", \"rootFlag\", 0],\n    [\"+turing_3D6blcndWLPehXQ\", \"isBeingDebugged\", 0],\n    [\"+turing_3D6blcndWLPehXQ\", \"loadedImageNames\", 0],\n    [\"+turing_3D6blcndWLPehXQ\", \"injectingImageNames\", 0],\n    [\"+turing_3D6blcndWLPehXQ\", \"rootFlag\", 0],\n  ],\n  // 2 无限闪照：OCPicElement.isFlashPic 返回 nil，UIScreen.isCaptured 返回 NO\n  unlimitedFlashPic: [\n    [\"OCPicElement\", \"isFlashPic\", 0],\n    [\"UIScreen\", \"isCaptured\", 0],\n  ],\n};\n\nconst switches = {};\nfor (const key in groups) {\n  switches[key] = groups[key]\n    .filter(([c]) => cls(c.startsWith(\"+\") ? c.slice(1) : c))\n    .map(([c, sel, value]) => always(c, sel, value));\n}\n\n// 2 无限闪照补充：拦截闪照浏览器截屏通知（void 方法，使用 hook 在主线程拦截）\nconst FLASH_VC = \"_TtC15AIOPhotoBrowser43NTAIOFlashPicturePhotoBrowserViewController\";\nif (cls(FLASH_VC)) {\n  hook(FLASH_VC, \"handleDidTakeScreenshotWithNotify:\", (self, orig, notify) => {\n    if (tweakEnabled && pref(\"unlimitedFlashPic\")) return;\n    orig(notify);\n  });\n}\n\n// 3 防撤回（ObjC 层实时拦截）：过滤 KTIKernelMsgListener 的撤回更新通知（全线程生效）\n// 注：NTQQ 持久化防撤回依赖 C++ NTKernel 内联补丁，jinsb 仅能拦截 ObjC 层的实时更新\nconst revokeFilters = [];\nif (cls(\"KTIKernelMsgListener\")) {\n  try {\n    revokeFilters.push(\n      filter(\n        \"KTIKernelMsgListener\",\n        \"onMsgInfoListUpdate:\",\n        0,\n        'NOT (SELF.description BEGINSWITH \"<OCMsgRecord\") OR (SELF.recallTime == 0 AND NOT (SELF.msgType == 5 AND SELF.subMsgType == 4))'\n      )\n    );\n  } catch (e) {\n    log(\"QQLite 防撤回 filter 注册失败: \" + e);\n  }\n}\n\n// 4 已撤回消息角标：复用 NTQQ_AntiRecall_MsgKeys_Saved_V5 记录在气泡上标注“已撤回”\nconst REVOKE_TAG_ID = 95501;\nlet savedRevokeKeys = null;\n\nfunction loadRevokeKeys() {\n  try {\n    const ud = cls(\"NSUserDefaults\").standardUserDefaults();\n    const raw = ud.objectForKey_(\"NTQQ_AntiRecall_MsgKeys_Saved_V5\");\n    if (Array.isArray(raw)) return new Set(raw.map(String));\n    if (typeof raw === \"string\" && raw.length > 0) return new Set(raw.split(\",\"));\n  } catch (e) {}\n  return new Set();\n}\n\nif (cls(\"_TtC6AIOLib14AIOContentCell\")) {\n  hook(\"_TtC6AIOLib14AIOContentCell\", \"layoutSubviews\", (self, orig) => {\n    orig();\n    try {\n      const existing = self.viewWithTag_(REVOKE_TAG_ID);\n      if (!tweakEnabled || !pref(\"revokeTag\")) {\n        if (existing) existing.setHidden_(1);\n        return;\n      }\n      if (!savedRevokeKeys) savedRevokeKeys = loadRevokeKeys();\n      let recalled = false;\n      try {\n        const vm = self.aioCellViewModel();\n        const rec = vm ? vm.record() : null;\n        if (rec) {\n          const key = String(rec.msgRandom()) + \"_\" + String(rec.msgSeq());\n          if (savedRevokeKeys.has(key) || Number(rec.recallTime() || 0) > 0) {\n            recalled = true;\n          }\n        }\n      } catch (e) {}\n\n      if (recalled) {\n        let label = existing;\n        if (!label) {\n          label = cls(\"UILabel\").alloc().initWithFrame_([8, 2, 54, 16]);\n          label.setTag_(REVOKE_TAG_ID);\n          label.setText_(\"已撤回\");\n          label.setFont_(cls(\"UIFont\").systemFontOfSize_(10));\n          label.setTextColor_(cls(\"UIColor\").systemRedColor());\n          self.addSubview_(label);\n        }\n        label.setHidden_(0);\n        self.bringSubviewToFront_(label);\n      } else if (existing) {\n        existing.setHidden_(1);\n      }\n    } catch (e) {\n      log(\"QQLite 撤回角标失败: \" + e);\n    }\n  });\n}\n\n// 5 机型伪装（ObjC 层）：Hook RomaDeviceUtil 的机型获取方法\nfunction targetDeviceModel() {\n  const custom = String(pref(\"customDeviceModel\") || \"\").trim();\n  if (custom.length > 0) return custom;\n  return String(pref(\"deviceModel\") || \"iPhone17,1\");\n}\n\nif (cls(\"RomaDeviceUtil\")) {\n  for (const sel of [\"deviceModelName\", \"model\"]) {\n    hook(\"+RomaDeviceUtil\", sel, (self, orig) => {\n      if (tweakEnabled && pref(\"deviceModelOn\")) return targetDeviceModel();\n      return orig();\n    });\n  }\n}\n\n// 6 语音包替换：在发送语音构建 NTSendableAudioModel 时替换为指定 .silk 文件路径\nconst AUDIO_MODEL = \"_TtC18INTAIOChatProtocol20NTSendableAudioModel\";\nif (cls(AUDIO_MODEL)) {\n  hook(AUDIO_MODEL, \"setAudioFilePath:\", (self, orig, path) => {\n    if (tweakEnabled && pref(\"voicePackOn\")) {\n      try {\n        const rel = String(pref(\"voicePackPath\") || \"\").trim();\n        if (rel.length > 0) {\n          const fm = cls(\"NSFileManager\").defaultManager();\n          const docs = cls(\"NSFileManager\").defaultManager().URLsForDirectory_inDomains_(9, 1);\n          let fullPath = rel;\n          if (!rel.startsWith(\"/\") && docs && docs.length > 0) {\n            const docPath = docs[0].path();\n            fullPath = docPath + \"/QQVoicePacks/\" + rel;\n          }\n          if (fm.fileExistsAtPath_(fullPath)) {\n            log(\"QQLite 语音替换: \" + fullPath);\n            orig(fullPath);\n            return;\n          } else {\n            log(\"QQLite 语音文件不存在: \" + fullPath);\n          }\n        }\n      } catch (e) {\n        log(\"QQLite 语音替换失败: \" + e);\n      }\n    }\n    orig(path);\n  });\n}\n\nfunction apply() {\n  savedRevokeKeys = loadRevokeKeys();\n  for (const key in switches) {\n    const active = tweakEnabled && !!pref(key);\n    for (const turn of switches[key]) turn(active);\n  }\n  const revokeActive = tweakEnabled && !!pref(\"noRevoke\");\n  for (const turn of revokeFilters) turn(revokeActive);\n}\n\napply();\nonPrefs(apply);\nonSwitch(on => {\n  tweakEnabled = !!on;\n  apply();\n});\nlog(\"QQLite 已注入，功能开关见设置\");\n"
+}

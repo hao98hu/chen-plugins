@@ -1,0 +1,79 @@
+{
+ "id": "com.chen.aurorawallpaperfxzh",
+ "name": "主屏特效 极光壁纸 AuroraWallpaperFX 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "在主屏幕图标与锁屏控件后方漂浮发光的北极光光幕，可调配色、高度、漂移周期与星星。 同类：与主屏特效/动态壁纸类同类（本批极光壁纸、呼吸壁纸、星场跃迁等），勿同时启用多个叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "palette",
+   "title": "天空配色",
+   "options": [
+    "Boreal",
+    "Amethyst",
+    "Dawn"
+   ],
+   "default": "Boreal"
+  },
+  {
+   "kind": "slider",
+   "key": "height",
+   "title": "光幕高度（%）",
+   "min": 10,
+   "max": 45,
+   "step": 1,
+   "default": 26
+  },
+  {
+   "kind": "slider",
+   "key": "period",
+   "title": "漂移周期（秒）",
+   "min": 15,
+   "max": 90,
+   "step": 1,
+   "default": 36
+  },
+  {
+   "kind": "switch",
+   "key": "stars",
+   "title": "闪烁星星",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "home",
+   "title": "主屏幕",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "lock",
+   "title": "锁屏",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "opacity",
+   "title": "不透明度（%）",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "default": 65
+  },
+  {
+   "kind": "switch",
+   "key": "animate",
+   "title": "启用动画",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "lowPower",
+   "title": "低电量模式时暂停",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.aurorawallpaperfx';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let scene, stop, active = true, warned = false;\n  const value = (key, fallback, min, max) => {\n    const n = Number(pref(key) ?? fallback);\n    return Number.isFinite(n) ? Math.min(max, Math.max(min,n)) : fallback;\n  };\n  const visible = v => v?.window() && !v.isHidden() && v.alpha() > 0;\n  const same = (a,b) => a === b || !!a?.isEqual_(b);\n  const paths = cls('UIBezierPath');\n  function clear() {\n    const old = scene;\n    scene = null;\n    if (!old) return;\n    old.canvas.removeFromSuperview();\n    old.animating.forEach(layer => layer.removeAllAnimations());\n  }\n  function target() {\n    const light = cls('SBBacklightController')?.sharedInstanceIfExists();\n    if (light && !light.screenIsOn()) return;\n    if (pref('lowPower') !== false && cls('NSProcessInfo').processInfo().isLowPowerModeEnabled()) return;\n    const lock = cls('SBLockScreenManager').sharedInstance();\n    if (!lock.isLockScreenVisible()) {\n      if (lock.isUILocked() || pref('home') === false ||\n          !cls('UIApplication').sharedApplication().isShowingHomescreen()) return;\n      const icons = cls('SBIconController').sharedInstance().iconManager();\n      if (icons.isEditing() || icons.hasOpenFolder()) return;\n      const host = scene && !scene.root && visible(scene.host) ? scene.host : views('SBRootFolderView').find(visible);\n      if (host) return {host, anchor:[]};\n      return;\n    }\n    if (pref('lock') === false) return;\n    const sheet = lock.respondsToSelector_('coverSheetViewController') && lock.coverSheetViewController();\n    if (sheet && (sheet.respondsToSelector_('isMainPageVisible') && !sheet.isMainPageVisible() ||\n        ['isScreenOffMode','isInScreenOffMode','isPasscodeLockVisible','isInlinePasscodeLockVisible']\n        .some(key => sheet.respondsToSelector_(key) && sheet.call(key)))) return;\n    const root = sheet && sheet.respondsToSelector_('viewIfLoaded') ? sheet.viewIfLoaded() :\n      visible(scene?.root) ? scene.root : views('CSCoverSheetView').find(visible);\n    if (!visible(root)) return;\n    const host = root.respondsToSelector_('contentView') ? root.contentView() : root;\n    if (!visible(host)) return;\n    return {root,host,anchor:[]};\n  }\n\n  function shape(parent, path, rgb, alpha, width = 0) {\n    const ink = cls('UIColor').colorWithRed_green_blue_alpha_(...rgb,alpha);\n    const layer = cls('CAShapeLayer').layer();\n    layer.setFrame_(parent.bounds());\n    layer.setPath_(path.CGPath());\n    layer.setFillColor_(width ? null : ink.CGColor());\n    if (width) {\n      layer.setStrokeColor_(ink.CGColor());\n      layer.setLineWidth_(width);\n    }\n    parent.addSublayer_(layer);\n    return layer;\n  }\n  function animate(layer, key, frames, duration, offset = 0) {\n    if (pref('animate') === false) return;\n    const motion = cls('CAKeyframeAnimation').animationWithKeyPath_(key);\n    motion.setValues_(frames);\n    motion.setDuration_(duration);\n    motion.setTimeOffset_(offset * duration);\n    motion.setRepeatCount_(1000000);\n    layer.addAnimation_forKey_(motion,'com.exlon360.aurorawallpaperfx.' + key);\n    scene.animating.add(layer);\n  }\n\n  function draw(parent,w,h) {\n    const palettes = {\n      Boreal:[[0.49,0.29,1],[0.05,0.87,1],[0.19,1,0.59]],\n      Amethyst:[[0.12,0.59,1],[0.71,0.28,1],[1,0.28,0.78]],\n      Dawn:[[0.34,0.31,1],[1,0.19,0.48],[1,0.68,0.18]]\n    };\n    const colors = palettes[pref('palette')] || palettes.Boreal;\n    const height = h*value('height',26,10,45)/100;\n    const period = value('period',36,15,90);\n    if (pref('stars') !== false) {\n      for (let k=0; k<3; k++) {\n        const dots = paths.bezierPath();\n        for (let i=0; i<14; i++) {\n          const x = Math.random()*w, y = Math.random()*h*0.65, d = 0.9+k*0.5;\n          dots.appendPath_(paths.bezierPathWithOvalInRect_([x,y,d,d]));\n        }\n        const stars = shape(parent,dots,[0.84,0.96,1],0.9);\n        animate(stars,'opacity',[0.4,0.45,1,0.54,0.4],6+k,k/3);\n      }\n    }\n\n    colors.forEach((rgb,k) => {\n      const curtain = cls('CALayer').layer();\n      curtain.setFrame_(parent.bounds());\n      parent.addSublayer_(curtain);\n      const point = (t,altitude) => {\n        const phase = t*6.28 + k*1.62;\n        const fold = Math.sin(phase) + 0.27*Math.sin(phase*2.7);\n        const top = height*(0.79+0.18*Math.cos(phase*1.31));\n        return [w*t + altitude*w*0.08, h*(0.29+k*0.13+0.079*fold) - altitude*top];\n      };\n      // Each overlapping veil follows the same luminous lower edge.\n      const trace = (path,altitude,reverse) => {\n        for (let i=0; i<=48; i++) {\n          const t = (reverse ? 48-i : i)/30-0.30;\n          if (i===0 && !reverse) path.moveToPoint_(point(t,altitude));\n          else path.addLineToPoint_(point(t,altitude));\n        }\n      };\n      const edge = paths.bezierPath();\n      trace(edge,0,false);\n      for (let step=14; step>=1; step--) {\n        const reach = (step/14)**1.45;\n        const veil = paths.bezierPath();\n        veil.appendPath_(edge);\n        trace(veil,reach,true);\n        veil.closePath();\n        shape(curtain,veil,rgb,0.02+(1-reach)**2*0.042);\n      }\n      shape(curtain,edge,rgb,0.14,12);\n      shape(curtain,edge,rgb,0.21,4);\n      shape(curtain,edge,rgb.map(c => c*0.6+0.4),0.45,1.15);\n      const threads = paths.bezierPath();\n      for (let i=0; i<65; i++) {\n        const t = i/42-0.26;\n        threads.moveToPoint_(point(t,0));\n        threads.addLineToPoint_(point(t,0.15+0.48*Math.random()));\n      }\n      shape(curtain,threads,rgb,0.16,1.4);\n\n      const seconds = period*(1+k*0.23);\n      const wave = [0,0.38,0.71,0.92,1,0.92,0.71,0.38,0,-0.38,-0.71,-0.92,-1,-0.92,-0.71,-0.38,0];\n      animate(curtain,'position.x',wave.map(v=>w*(0.5+v*0.16)),seconds,k/3);\n      animate(curtain,'position.y',wave.map(v=>h*(0.5+v*0.035)),seconds*0.77,k/3);\n      animate(curtain,'opacity',[0.56,0.78,0.95,1,0.88,0.72,0.56],seconds*0.53,k/3);\n    });\n  }\n\n  function refresh() {\n    if (!active) return;\n    try {\n      const opacity = value('opacity',65,0,100)/100;\n      const t = opacity && target();\n      if (!t) return clear();\n      const {root,host,anchor} = t;\n      const frame = host.bounds();\n      if (!frame.every(Number.isFinite) || Math.min(frame[2],frame[3]) < 160) return clear();\n      const layout = [...frame,...anchor].map(n => Math.round(n*2)).join('/');\n      if (scene && scene.layout === layout && same(scene.canvas.superview(),host)) return;\n      clear();\n      const canvas = cls('UIView').alloc().initWithFrame_(frame);\n      scene = {root,host,layout,canvas,animating:new Set()};\n      canvas.setUserInteractionEnabled_(false);\n      canvas.setAccessibilityElementsHidden_(true);\n      canvas.setClipsToBounds_(true);\n      canvas.setAlpha_(opacity);\n      draw(canvas.layer(),frame[2],frame[3],...anchor);\n      host.insertSubview_atIndex_(canvas,0);\n    } catch (_) {\n      clear();\n      if (!warned) log('极光壁纸无法适配当前主屏幕布局。');\n      warned = true;\n    }\n  }\n  function configure(on) {\n    active = !!on;\n    if (stop) stop();\n    stop = null;\n    clear();\n    if (!active || !value('opacity',65,0,100)) return;\n    refresh();\n    stop = every(1,refresh);\n  }\n  if (typeof onPost === 'function') {\n    try { onPost('com.apple.springboard.lockstate',refresh); } catch (_) {}\n  }\n  onSwitch(configure);\n  onPrefs(() => configure(active));\n  configure(true);\n})();\n\n});\n"
+}

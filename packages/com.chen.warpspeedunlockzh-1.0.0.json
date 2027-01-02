@@ -1,0 +1,46 @@
+{
+ "id": "com.chen.warpspeedunlockzh",
+ "name": "解锁动画 曲速星流 WarpSpeedUnlock 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "解锁后穿过放射状星流，当前主屏幕页的图标随之落位。 同类：与解锁动画、锁屏特效类同类，勿同时启用多个。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "外观动画",
+ "prefs": [
+  {
+   "key": "palette",
+   "title": "星光色",
+   "default": "Ion",
+   "kind": "choice",
+   "options": [
+    "Ion",
+    "Orchid",
+    "Solar"
+   ]
+  },
+  {
+   "key": "duration",
+   "title": "穿越时长（毫秒）",
+   "default": 620,
+   "kind": "slider",
+   "min": 340,
+   "max": 1040,
+   "step": 20
+  },
+  {
+   "key": "density",
+   "title": "星星数量",
+   "default": 48,
+   "kind": "slider",
+   "min": 20,
+   "max": 76,
+   "step": 4
+  },
+  {
+   "key": "icons",
+   "title": "图标入场",
+   "default": true,
+   "kind": "switch"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.warpspeedunlock';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const key='com.exlon360.warpspeedunlock.';\n  const shown=v=>v?.window() && !v.isHidden() && v.alpha()>.01;\n  let active=false,stop,previous,flight;\n  function cancel() {\n    const old=flight;\n    flight=null;\n    if (!old) return;\n    try { old.surface?.removeFromSuperview(); } catch (_) {}\n    for (const layer of old.icons) {\n      for (const path of ['transform.scale','transform.translation.y']) {\n        try { layer.removeAnimationForKey_(key+path); } catch (_) {}\n      }\n    }\n  }\n  function animate(layer,path,values,duration) {\n    const a=cls('CAKeyframeAnimation').animationWithKeyPath_(path);\n    a.setValues_(values);\n    a.setDuration_(duration);\n    layer.addAnimation_forKey_(a,key+path);\n  }\n  function unlocked() {\n    const light=cls('SBBacklightController')?.sharedInstanceIfExists();\n    return (!light || light.screenIsOn()) && !cls('SBLockScreenManager').sharedInstance().isUILocked();\n  }\n  function burst(scene,tries) {\n    if (scene!==flight) return;\n    try {\n      if (!unlocked()) return cancel();\n      const root=views('SBRootFolderView').find(shown);\n      if (!root || !cls('UIApplication').sharedApplication().isShowingHomescreen()) {\n        if (tries>0) return after(.075,()=>burst(scene,tries-1));\n        return cancel();\n      }\n      const mgr=cls('SBIconController').sharedInstance().iconManager();\n      if (mgr.isEditing() || mgr.isIconDragging() || mgr.hasOpenFolder()) return cancel();\n      const [,,w,h]=root.bounds();\n      if (w<200 || h<200) return cancel();\n      const count=Math.max(20,Math.min(76,Number(pref('density'))||48));\n      const duration=Math.min(1040,Math.max(340,Number(pref('duration'))||620))/1000;\n      const palette=({Orchid:[0xdd99ff,0x996aff,0xffecfa],Solar:[0xff8040,0xffeb99,0xfff8da]})[pref('palette')] ||\n        [0x74f7ff,0x668fff,0xdaffff];\n      const canvas=scene.surface=cls('UIView').alloc().initWithFrame_(root.bounds());\n      canvas.setUserInteractionEnabled_(false);\n      canvas.setAccessibilityElementsHidden_(true);\n      canvas.setClipsToBounds_(true);\n      const radius=Math.hypot(w,h)*.72;\n      const point=(angle,r)=>[w*.5+r*Math.cos(angle),h*.48+r*Math.sin(angle)];\n      // Three speed bands share six paths rather than one timer per star.\n      for (let band=0;band<3;band++) {\n        const path=cls('UIBezierPath').bezierPath();\n        for (let i=band;i<count;i+=3) {\n          const angle=(i+Math.random()*.9)*Math.PI*2/count;\n          const outer=radius*(.46+.54*Math.random());\n          path.moveToPoint_(point(angle,outer*(.42+Math.random()*.34)));\n          path.addLineToPoint_(point(angle,outer));\n        }\n        for (const halo of [true,false]) {\n          const v=cls('CAShapeLayer').layer();\n          v.setFrame_(canvas.bounds());\n          v.setPath_(path.CGPath());\n          v.setFillColor_(null);\n          const c=palette[band];\n          v.setStrokeColor_(cls('UIColor').colorWithRed_green_blue_alpha_(\n            (c>>16)/255,((c>>8)&255)/255,(c&255)/255,halo ? .14 : .95).CGColor());\n          v.setLineWidth_(halo?5:1.2+band*.4);\n          v.setOpacity_(0);\n          canvas.layer().addSublayer_(v);\n          animate(v,'transform.scale',[.04,.16,.44,.9,1.5,2.6],duration*(.78+.11*band));\n          animate(v,'opacity',[0,.48,.96,.82,.36,0],duration*(.78+.11*band));\n        }\n      }\n      root.addSubview_(canvas);\n      after(duration+.04,()=>{ if (flight===scene) cancel(); });\n      if (pref('icons')===false) return;\n      const list=root.currentIconListView();\n      if (!list) return;\n      let icons=list.respondsToSelector_('visibleIconViews') && list.visibleIconViews();\n      if (!Array.isArray(icons))\n        icons=icons && icons.respondsToSelector_('allObjects') ? icons.allObjects() : list.subviews();\n      for (const v of icons.slice(0,40)) {\n        try {\n          if (!shown(v) || !v.respondsToSelector_('icon') || !v.icon()?.isApplicationIcon()) continue;\n          const image=v.respondsToSelector_('iconImageView') ? v.iconImageView() :\n            v.respondsToSelector_('_iconImageView') && v._iconImageView();\n          if (!shown(image)) continue;\n          const layer=image.layer();\n          scene.icons.push(layer);\n          animate(layer,'transform.scale',[.55,.76,1.08,.98,1],duration);\n          animate(layer,'transform.translation.y',[25,12,-4,1,0],duration);\n        } catch (_) {}\n      }\n    } catch (_) { cancel(); }\n  }\n  function check() {\n    if (!active) return;\n    try {\n      const was=previous;\n      previous=!!cls('SBLockScreenManager').sharedInstance().isUILocked();\n      if (previous) return cancel();\n      if (was===true && !flight) burst(flight={icons:[]},5);\n    } catch (_) { previous=null;cancel(); }\n  }\n  let listening=false;\n  if (typeof onPost==='function') {\n    try { listening=onPost('com.apple.springboard.lockstate',check)!==false; } catch (_) {}\n  }\n  function configure(on) {\n    active=!!on;\n    stop?.();\n    stop=null;\n    cancel();\n    previous=null;\n    if (active) {\n      check();\n      if (!listening) stop=every(.35,check);\n    }\n  }\n  onSwitch(configure);\n  onPrefs(cancel);\n  configure(true);\n})();\n\n});\n"
+}

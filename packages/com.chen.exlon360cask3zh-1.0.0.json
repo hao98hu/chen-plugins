@@ -1,0 +1,51 @@
+{
+ "id": "com.chen.exlon360cask3zh",
+ "name": "滚动动画 Cask 3（设置） Cask 3 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "列表行滚入画面时播放滑入、淡入或轻弹动画，时长可调。注入设置，关闭该 App 后需重新注入才生效。 与滚动动画（Cask）同类、同 App 勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.Preferences",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "effect",
+   "title": "行入场动画",
+   "options": [
+    "滑入",
+    "淡入",
+    "弹跳"
+   ],
+   "default": "滑入"
+  },
+  {
+   "kind": "slider",
+   "key": "duration",
+   "title": "时长（毫秒）",
+   "min": 100,
+   "max": 550,
+   "step": 25,
+   "default": 250
+  },
+  {
+   "kind": "slider",
+   "key": "strength",
+   "title": "强度（%）",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "default": 65
+  },
+  {
+   "kind": "switch",
+   "key": "collections",
+   "title": "包含合集视图",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "在所选 App 里滚动列表查看效果。「减弱动态效果」会暂停三种样式。"
+  }
+ ],
+ "script": "function __jinsbZhPref(k) { const v = pref(k); const m = {\"effect\": {\"滑入\": \"Slide\", \"淡入\": \"Fade\", \"弹跳\": \"Bounce\"}}; const t = m[k]; return t && Object.prototype.hasOwnProperty.call(t,String(v)) ? t[String(v)] : v; }\n/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const key = 'com.exlon360.cask3.entry';\n  const animator = cls('CAKeyframeAnimation');\n  const view = cls('UIView');\n  let enabled = true;\n  let layers = [], stop = null;\n\n  function permitted() {\n    const settings = cls('AXSettings');\n    if (!settings?.respondsToSelector_('sharedInstance')) return false;\n    const options = settings.sharedInstance();\n    if (!options?.respondsToSelector_('reduceMotionEnabled')) return false;\n    const reduced = options.reduceMotionEnabled();\n    return (reduced === false || reduced === 0) && view.areAnimationsEnabled();\n  }\n  function prune() {\n    if (!layers.length && stop) {\n      stop();\n      stop = null;\n    }\n  }\n  function cancel() {\n    for (const layer of layers) {\n      try { layer.removeAnimationForKey_(key); } catch (_) {}\n    }\n    layers = [];\n    prune();\n  }\n  function collect() {\n    try {\n      if (!enabled || !permitted()) return cancel();\n      layers = layers.filter(layer => !!layer.animationForKey_(key));\n      prune();\n    } catch (_) { cancel(); }\n  }\n  function forget(layer) {\n    const index = layers.findIndex(item => item === layer || item.isEqual_(layer));\n    if (index >= 0) {\n      layers.splice(index, 1);\n      layer.removeAnimationForKey_(key);\n      prune();\n    }\n  }\n  function slider(name, fallback, lo, hi) {\n    const n = Number(__jinsbZhPref(name) ?? fallback);\n    return Number.isFinite(n) ? Math.max(lo, Math.min(n, hi)) : fallback;\n  }\n\n  function enter(list, cell, collection) {\n    if (!cell || !enabled) return;\n    const layer = cell.layer();\n    forget(layer);\n    if ((collection && __jinsbZhPref('collections') === false) || !list.window() ||\n        (!list.isDragging() && !list.isDecelerating()) || cell.isHidden() ||\n        cell.alpha() < 0.1 || !permitted()) return;\n    const amount = slider('strength', 65, 0, 100) / 100;\n    if (!amount) return;\n    const [,,width,height] = cell.bounds();\n    if (!(width > 0 && height > 0)) return;\n    const effect = __jinsbZhPref('effect');\n    const fade = effect === 'Fade', bounce = effect === 'Bounce';\n    const property = fade ? 'opacity' : bounce ? 'transform.translation.y' : 'transform.translation.x';\n    const distance = amount * (fade ? -0.85 : bounce ? Math.min(28,height * 0.45) : Math.min(52,width * 0.20));\n    const animation = animator.animationWithKeyPath_(property);\n    // Additive motion keeps the app's model transform and opacity untouched.\n    animation.setAdditive_(true);\n    animation.setValues_((bounce ? [1,0.32,-0.15,0.035,0] : [1,0.48,0.17,0.03,0]).map(v => v * distance));\n    animation.setDuration_(slider('duration', 250, 100, 550) / 1000);\n    animation.setRemovedOnCompletion_(true);\n    if (layers.length >= 64) layers.shift().removeAnimationForKey_(key);\n    layer.addAnimation_forKey_(animation, key);\n    layers.push(layer);\n    if (!stop) stop = every(0.18, collect);\n  }\n\n  for (const [name, suffix] of [['UITableView',''], ['UICollectionView','IfNeeded']]) {\n    const shown = '_notifyWillDisplayCell' + suffix + ':forIndexPath:';\n    const gone = '_notifyDidEndDisplayingCell' + suffix + ':forIndexPath:';\n    const type = cls(name);\n    if (!type || !animator || !type.instancesRespondToSelector_(shown) ||\n        !type.instancesRespondToSelector_(gone)) continue;\n    hook(name, gone, (_, orig, cell) => {\n      if (layers.length && cell) {\n        try { forget(cell.layer()); } catch (_) { cancel(); }\n      }\n      return orig();\n    });\n    hook(name, shown, (list, orig, cell) => {\n      const result = orig();\n      try { enter(list, cell, !!suffix); } catch (_) { cancel(); }\n      return result;\n    });\n  }\n  onPrefs(cancel);\n  onSwitch(on => { enabled = !!on; if (!enabled) cancel(); });\n})();\n"
+}

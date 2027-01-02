@@ -1,0 +1,77 @@
+{
+ "id": "com.chen.cozycandlelockzh",
+ "name": "锁屏特效 温馨烛火 CozyCandleLock 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "在锁屏下边缘摆上闪烁的像素壁炉或三支蜡烛，可调场景、火光、像素大小与火星。 同类：与锁屏特效类同类（本批温馨烛火、萤火虫、雨滴玻璃等），勿同时启用多个叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "scene",
+   "title": "场景",
+   "options": [
+    "Hearth",
+    "Candles"
+   ],
+   "default": "Hearth"
+  },
+  {
+   "kind": "choice",
+   "key": "palette",
+   "title": "火光颜色",
+   "options": [
+    "Honey",
+    "Rose",
+    "Ice"
+   ],
+   "default": "Honey"
+  },
+  {
+   "kind": "slider",
+   "key": "size",
+   "title": "像素大小（pt）",
+   "min": 2,
+   "max": 6,
+   "step": 1,
+   "default": 4
+  },
+  {
+   "kind": "switch",
+   "key": "embers",
+   "title": "漂浮火星",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "glow",
+   "title": "光晕强度（%）",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "default": 75
+  },
+  {
+   "kind": "slider",
+   "key": "opacity",
+   "title": "不透明度（%）",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "default": 87
+  },
+  {
+   "kind": "switch",
+   "key": "animate",
+   "title": "启用动画",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "lowPower",
+   "title": "低电量模式时暂停",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.cozycandlelock';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let scene, stop, active = true, warned = false;\n  const value = (key, fallback, min, max) => {\n    const n = Number(pref(key) ?? fallback);\n    return Number.isFinite(n) ? Math.min(max, Math.max(min,n)) : fallback;\n  };\n  const visible = v => v?.window() && !v.isHidden() && v.alpha() > 0;\n  const same = (a,b) => a === b || !!a?.isEqual_(b);\n  const paths = cls('UIBezierPath');\n  function clear() {\n    const old = scene;\n    scene = null;\n    if (!old) return;\n    old.canvas.removeFromSuperview();\n    old.animating.forEach(layer => layer.removeAllAnimations());\n  }\n  function target() {\n    const light = cls('SBBacklightController')?.sharedInstanceIfExists();\n    if (light && !light.screenIsOn()) return;\n    if (pref('lowPower') !== false && cls('NSProcessInfo').processInfo().isLowPowerModeEnabled()) return;\n    const lock = cls('SBLockScreenManager').sharedInstance();\n    if (!lock.isLockScreenVisible()) {\n      return;\n    }\n    const sheet = lock.respondsToSelector_('coverSheetViewController') && lock.coverSheetViewController();\n    if (sheet && (sheet.respondsToSelector_('isMainPageVisible') && !sheet.isMainPageVisible() ||\n        ['isScreenOffMode','isInScreenOffMode','isPasscodeLockVisible','isInlinePasscodeLockVisible']\n        .some(key => sheet.respondsToSelector_(key) && sheet.call(key)))) return;\n    const root = sheet && sheet.respondsToSelector_('viewIfLoaded') ? sheet.viewIfLoaded() :\n      visible(scene?.root) ? scene.root : views('CSCoverSheetView').find(visible);\n    if (!visible(root)) return;\n    const host = root.respondsToSelector_('contentView') ? root.contentView() : root;\n    if (!visible(host)) return;\n    return {root,host,anchor:[]};\n  }\n\n  function shape(parent, path, rgb, alpha, width = 0) {\n    const ink = cls('UIColor').colorWithRed_green_blue_alpha_(...rgb,alpha);\n    const layer = cls('CAShapeLayer').layer();\n    layer.setFrame_(parent.bounds());\n    layer.setPath_(path.CGPath());\n    layer.setFillColor_(width ? null : ink.CGColor());\n    if (width) {\n      layer.setStrokeColor_(ink.CGColor());\n      layer.setLineWidth_(width);\n    }\n    parent.addSublayer_(layer);\n    return layer;\n  }\n  function animate(layer, key, frames, duration, offset = 0) {\n    if (pref('animate') === false) return;\n    const motion = cls('CAKeyframeAnimation').animationWithKeyPath_(key);\n    motion.setValues_(frames);\n    motion.setDuration_(duration);\n    motion.setTimeOffset_(offset * duration);\n    motion.setRepeatCount_(1000000);\n    layer.addAnimation_forKey_(motion,'com.exlon360.cozycandlelock.' + key);\n    scene.animating.add(layer);\n  }\n\n  function draw(parent,w,h) {\n    const palettes = {\n      Honey:[[1,0.21,0.035],[1,0.57,0.04],[1,0.91,0.42],[1,0.98,0.86]],\n      Rose:[[1,0.06,0.22],[1,0.33,0.39],[1,0.72,0.54],[1,0.96,0.94]],\n      Ice:[[0.08,0.25,1],[0.04,0.67,1],[0.31,1,1],[0.91,1,1]]\n    };\n    const fire = palettes[pref('palette')] || palettes.Honey;\n    const p = Math.min(Math.round(value('size',4,2,6)),Math.floor(w/40));\n    const floor = h-4*p, center = Math.round(w/2), candles = pref('scene')==='Candles';\n    const aura = cls('CALayer').layer();\n    aura.setFrame_(parent.bounds());\n    parent.addSublayer_(aura);\n    const gain = value('glow',75,0,100)/100;\n    if (gain) {\n      for (let i=0; i<14; i++) {\n        const radius = p*(34-i*1.85);\n        const halo = paths.bezierPathWithOvalInRect_([center-radius*2,floor-radius*1.4,radius*4,radius*2]);\n        shape(aura,halo,fire[i>8?1:0],gain*(0.022+i*0.005));\n      }\n      animate(aura,'opacity',[0.88,1,0.8,0.93,0.91,0.78,0.99,0.88],1.7);\n    }\n\n    // Compress runs of same-color pixels into paths. One layer per ink.\n    function sprite(container,rows,colors,x,y) {\n      const inks = colors.map(() => paths.bezierPath());\n      rows.forEach((row,j) => {\n        for (let i=0; i<row.length;) {\n          let end=i+1;\n          while (row[end]===row[i]) end++;\n          if (row[i]!=='.') inks[Number(row[i])].appendPath_(\n            paths.bezierPathWithRect_([x+i*p,y+j*p,(end-i)*p,p]));\n          i=end;\n        }\n      });\n      inks.forEach((path,i) => shape(container,path,colors[i],1));\n    }\n    const blaze = [\n      '...0.....','...00....','...01....','..0110.0.','..011001.',\n      '.0112110.','001222110','011232210','012332210','.1222210.','..01110..'\n    ];\n    const wax = [\n      '.44444.','4323334','2212321','2212321','2212221',\n      '2212221','2212221','2112211','0111110'\n    ];\n    const waxColors = [[0.33,0.12,0.11],[0.68,0.33,0.22],[1,0.69,0.44],fire[2],fire[3]];\n    const wood = [[0.16,0.055,0.1],[0.46,0.12,0.09],fire[0],fire[1]];\n    if (!candles) {\n      for (let i=-1; i<=1; i++) {\n        sprite(parent,['.222233222221.','12322111223221','11100011111110','.000000000000.'],\n          wood,center+(i*13-7)*p,floor-4*p);\n      }\n    }\n    const lights = candles ? [-11,0,11] : [-14,-7,0,7,14];\n    lights.forEach((dx,i) => {\n      const x = center+dx*p;\n      const base = floor-p*(candles ? (dx===0?4:0) : 2);\n      if (candles) sprite(parent,wax,waxColors,x-3.5*p,base-9*p);\n      const edge = base-(candles?9:0)*p;\n      const rows = candles ? blaze : blaze.slice([3,1,0,2,3][i]);\n      const height = rows.length*p;\n      const flame = cls('CALayer').layer();\n      flame.setFrame_([x-4.5*p,edge-height,p*9,height]);\n      parent.addSublayer_(flame);\n      sprite(flame,i%2 ? rows.map(row=>row.split('').reverse().join('')) : rows,fire,0,0);\n      // Keep the lower edge on the wick as the flame stretches.\n      const heights = [0.94,1.04,0.87,0.98,0.92,1.08,1.14,0.89,1.01,0.94];\n      const duration = 1.23+i*0.07;\n      animate(flame,'transform.scale.y',heights,duration,i*0.14);\n      animate(flame,'position.y',heights.map(v=>edge-v*height/2),duration,i*0.14);\n      animate(flame,'transform.rotation.z',[0,-0.09,0.05,0.08,-0.03,0],0.84+i*0.06,i*0.17);\n      if (pref('embers') === false) return;\n      const mote = shape(parent,paths.bezierPathWithRect_([x,edge-12*p,p,p]),fire[2],0.92);\n      const life = 2.5+0.28*i;\n      animate(mote,'position.y',[h/2,h/2-19*p],life,i/5);\n      animate(mote,'position.x',[w/2,w/2+p*3,w/2-p,w/2+p*5],life,i/5);\n      animate(mote,'opacity',[0,1,0.86,0.5,0],life,i/5);\n    });\n  }\n\n  function refresh() {\n    if (!active) return;\n    try {\n      const opacity = value('opacity',87,0,100)/100;\n      const t = opacity && target();\n      if (!t) return clear();\n      const {root,host,anchor} = t;\n      const frame = host.bounds();\n      if (!frame.every(Number.isFinite) || Math.min(frame[2],frame[3]) < 160) return clear();\n      const layout = [...frame,...anchor].map(n => Math.round(n*2)).join('/');\n      if (scene && scene.layout === layout && same(scene.canvas.superview(),host)) return;\n      clear();\n      const canvas = cls('UIView').alloc().initWithFrame_(frame);\n      scene = {root,host,layout,canvas,animating:new Set()};\n      canvas.setUserInteractionEnabled_(false);\n      canvas.setAccessibilityElementsHidden_(true);\n      canvas.setClipsToBounds_(true);\n      canvas.setAlpha_(opacity);\n      draw(canvas.layer(),frame[2],frame[3],...anchor);\n      host.insertSubview_atIndex_(canvas,0);\n    } catch (_) {\n      clear();\n      if (!warned) log('温馨烛火无法适配当前主屏幕布局。');\n      warned = true;\n    }\n  }\n  function configure(on) {\n    active = !!on;\n    if (stop) stop();\n    stop = null;\n    clear();\n    if (!active || !value('opacity',87,0,100)) return;\n    refresh();\n    stop = every(1,refresh);\n  }\n  if (typeof onPost === 'function') {\n    try { onPost('com.apple.springboard.lockstate',refresh); } catch (_) {}\n  }\n  onSwitch(configure);\n  onPrefs(() => configure(active));\n  configure(true);\n})();\n\n});\n"
+}

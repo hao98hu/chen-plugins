@@ -1,0 +1,56 @@
+{
+ "id": "com.chen.breathingwallpaperzh",
+ "name": "主屏特效 呼吸壁纸 BreathingWallpaper 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "让主屏幕壁纸随呼吸般的起伏循环柔和色彩晕染，可调光色、周期、晕染强度与缩放。 同类：与主屏特效/动态壁纸类同类（本批极光壁纸、呼吸壁纸、星场跃迁等），勿同时启用多个叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "key": "palette",
+   "title": "光色循环",
+   "default": "Tide",
+   "kind": "choice",
+   "options": [
+    "Tide",
+    "Ember",
+    "Orchid",
+    "Canopy"
+   ]
+  },
+  {
+   "key": "period",
+   "title": "完整周期（秒）",
+   "default": 24,
+   "kind": "slider",
+   "min": 8,
+   "max": 90,
+   "step": 2
+  },
+  {
+   "key": "tint",
+   "title": "色彩晕染（%）",
+   "default": 13,
+   "kind": "slider",
+   "min": 0,
+   "max": 45,
+   "step": 1
+  },
+  {
+   "key": "zoom",
+   "title": "缩放（%）",
+   "default": 4,
+   "kind": "slider",
+   "min": 0,
+   "max": 10,
+   "step": 1
+  },
+  {
+   "key": "lowPower",
+   "title": "低电量模式时暂停",
+   "default": true,
+   "kind": "switch"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.breathingwallpaper';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let enabled = false, timer;\n  const same = (a,b) => a === b || !!(a && b && a.isEqual_(b));\n  const read = (o,s) => o?.respondsToSelector_(s) ? o.call(s) : null;\n  const number = (key, base, min, max) => {\n    const n = Number(pref(key) ?? base);\n    return Number.isFinite(n) ? Math.max(min, Math.min(max,n)) : base;\n  };\n  function awake() {\n    const light = read(cls('SBBacklightController'),'sharedInstanceIfExists');\n    return (!light || light.screenIsOn()) && !cls('SBLockScreenManager').sharedInstance().isUILocked();\n  }\n  function home() {\n    if (!awake() || !cls('UIApplication').sharedApplication().isShowingHomescreen() ||\n        cls('SBControlCenterCoordinator')?.sharedInstanceIfExists()?.isVisible()) return false;\n    if (pref('lowPower') !== false && read(read(cls('NSProcessInfo'),'processInfo'),'isLowPowerModeEnabled')) return false;\n    const manager = cls('SBIconController').sharedInstance().iconManager();\n    return !manager.isEditing() && !manager.isIconDragging() && !manager.hasOpenFolder();\n  }\n  // Accept only a Home poster, even when both posters share one window.\n  function wall() {\n    const is = (v,n) => v && cls(n) && v.isKindOfClass_(cls(n));\n    for (const view of views('PBUIPosterSceneLayerHostView')) {\n      if (!view.window() || view.isHidden() || view.alpha()<0.01) continue;\n      let parent = view;\n      for (let i=0; parent && i<16; i++,parent=parent.superview()) {\n        const owner = read(parent,'nextResponder');\n        if (is(owner,'PBUIPosterLockViewController')) break;\n        if (is(owner,'PBUIPosterHomeViewController')) return view;\n      }\n    }\n    return null;\n  }\n  let current;\n  const key = 'com.exlon360.breathingwallpaper.scale';\n  function clear() {\n    if (!current) return;\n    const {poster,washes} = current;\n    current = null;\n    poster.layer().removeAnimationForKey_(key);\n    washes.forEach(v=>v.removeFromSuperview());\n  }\n  function cycle(layer,path,values,duration,id) {\n    const anim = cls('CAKeyframeAnimation').animationWithKeyPath_(path);\n    anim.setValues_(values);\n    anim.setCalculationMode_('cubic');\n    anim.setDuration_(duration);\n    anim.setRepeatCount_(1e7);\n    layer.addAnimation_forKey_(anim,id);\n  }\n  function sync() {\n    if (!home()) return clear();\n    const tint = number('tint',13,0,45)/100;\n    const zoom = number('zoom',4,0,10)/100;\n    if (!zoom && !tint) return clear();\n    const poster = wall();\n    if (!poster) return clear();\n    const bounds = poster.bounds();\n    if (current && same(current.poster,poster) && bounds.every((x,i)=>x===current.bounds[i]) &&\n        current.washes.every(v=>same(v.superview(),poster))) return;\n    clear();\n    if (bounds[2]<100 || bounds[3]<100) return;\n    const duration = number('period',24,8,90);\n    const washes = [];\n    current = {poster,washes,bounds};\n    if (zoom) cycle(poster.layer(),'transform.scale',[1,1+zoom/2,1+zoom,1+zoom/2,1],duration,key);\n    if (!tint) return;\n    const palettes = {\n      Tide:[213,170,260], Ember:[350,27,48], Orchid:[274,316,344], Canopy:[155,95,56]\n    };\n    const hues = palettes[pref('palette')] || palettes.Tide;\n    // Three offset cosine envelopes sum to a constant glow at each keyframe.\n    hues.forEach((hue,i)=>{\n      const sheet = cls('UIView').alloc().initWithFrame_(bounds);\n      sheet.setUserInteractionEnabled_(false);\n      sheet.setAccessibilityElementsHidden_(true);\n      sheet.setBackgroundColor_(cls('UIColor').colorWithHue_saturation_brightness_alpha_(hue/360,.8,1,1));\n      sheet.setAlpha_(0);\n      washes.push(sheet);\n      poster.addSubview_(sheet);\n      const stops = Array.from({length:13},(_,j)=>\n        tint*(1+Math.cos(2*Math.PI*(j/12-i/3)))/3);\n      cycle(sheet.layer(),'opacity',stops,duration,'exlon.breathing.wash');\n    });\n  }\n  function refresh() {\n    if (!enabled) return;\n    try { sync(); }\n    catch (_) {\n      configure(false);\n      log('呼吸壁纸已暂停：所需的视图或选择器不可用。');\n    }\n  }\n  function configure(on) {\n    if (timer) timer();\n    timer = null;\n    clear();\n    enabled = !!on;\n    if (enabled) {\n      timer = every(0.75,refresh);\n      refresh();\n    }\n  }\n  onSwitch(configure);\n  onPrefs(()=>configure(enabled));\n  configure(true);\n})();\n\n});\n"
+}

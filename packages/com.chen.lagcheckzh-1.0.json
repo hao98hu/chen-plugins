@@ -1,0 +1,39 @@
+{
+ "id": "com.chen.lagcheckzh",
+ "name": "卡顿排查 LagCheck 汉化版",
+ "version": "1.0",
+ "author": "Eilan / miyou（汉化：Chen）",
+ "description": "查哪个插件让手机变卡：每 0.1 秒测一次主线程迟到，按汇总间隔在 jinsb 日志打一行汇总（卡顿次数/合计/最大），大卡顿立刻记录；同时统计启用插件数与每个插件挂的 hook 数。开启后正常用手机，卡时对照日志时间，再配合日志分析页看嫌疑排行。建议开着「Stay without jinsb」用。 ⚠️注意：排查工具本身有性能开销（每 0.1 秒测一次主线程），排查完请关掉，不要常开。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "系统工具",
+ "prefs": [
+  {
+   "key": "reportEvery",
+   "title": "汇总间隔 (秒)",
+   "kind": "slider",
+   "default": 60,
+   "min": 15,
+   "max": 300,
+   "step": 15
+  },
+  {
+   "key": "stallMs",
+   "title": "大卡顿立刻记录 (ms)",
+   "kind": "slider",
+   "default": 300,
+   "min": 100,
+   "max": 1000,
+   "step": 50
+  },
+  {
+   "key": "census",
+   "title": "汇总带插件/hook 统计",
+   "kind": "switch",
+   "default": 1
+  },
+  {
+   "kind": "note",
+   "title": "用法：开启后正常用，卡了就去日志页看「[卡顿排查]」那几行；把 jinsb_log.txt 发给 miyou 或用日志分析页，能排出嫌疑插件。更新后记得重开 jinsb 点注入。"
+  }
+ ],
+ "script": "// 卡顿排查 - 测 SpringBoard 主线程卡顿，并统计每个插件挂了多少 hook。\n// 原理：每 0.1 秒的定时器如果迟到，说明主线程被堵住了，迟到多少就是卡了多久。\n// 每分钟在 jinsb 日志里打一行汇总；大卡顿立刻打。配合日志分析页看排行。\n// 建议开着「Stay without jinsb」用，这样测的是 SpringBoard 本身。\nlet stopTick = null;\nlet expected = 0, windowStart = 0;\nlet stalls = 0, stallMsTotal = 0, stallMax = 0, pauses = 0, lastBigLog = 0;\n\nfunction census() {\n  // 内部接口，拿不到就跳过，不影响卡顿统计\n  try {\n    const j = globalThis.__jinsb;\n    if (!j || !j.list) return \"\";\n    const active = JSON.parse(j.list()).filter(t => t.active).map(t => t.id);\n    let hookPart = \"\";\n    if (j.tools && j.tools.hooks) {\n      const counts = {};\n      for (const rec of j.tools.hooks.values()) {\n        for (const l of (rec.layers || []).concat(rec.fixed || [])) {\n          if (l.tweak && l.tweak.active) counts[l.tweak.id] = (counts[l.tweak.id] || 0) + 1;\n        }\n      }\n      const top = Object.keys(counts).sort((a, b) => counts[b] - counts[a]).slice(0, 5);\n      if (top.length) hookPart = \" | hook最多: \" + top.map(id => id + \"(\" + counts[id] + \")\").join(\", \");\n    }\n    return \" | 启用插件\" + active.length + \"个\" + hookPart;\n  } catch (e) { return \"\"; }\n}\n\nfunction report(now) {\n  const secs = Math.round((now - windowStart) / 1000);\n  log(\"[卡顿排查] 近\" + secs + \"s 卡顿\" + stalls + \"次 合计\" + Math.round(stallMsTotal) + \"ms 最大\" + Math.round(stallMax) + \"ms\" +\n      (pauses ? \" (休眠跳过\" + pauses + \"次)\" : \"\") + (pref(\"census\") ? census() : \"\"));\n  stalls = 0; stallMsTotal = 0; stallMax = 0; pauses = 0; windowStart = now;\n}\n\nfunction tick() {\n  const now = Date.now();\n  expected += 100;\n  const drift = now - expected;\n  if (drift > 3000) { pauses++; expected = now; }        // 锁屏/休眠，定时器暂停，不算卡顿\n  else if (drift > 40) {\n    stalls++; stallMsTotal += drift; if (drift > stallMax) stallMax = drift;\n    const big = Math.max(100, Number(pref(\"stallMs\")) || 300);\n    if (drift >= big && now - lastBigLog > 5000) { lastBigLog = now; log(\"[卡顿排查] 大卡顿 \" + Math.round(drift) + \"ms\"); }\n    expected = now;                                        // 重新对齐，避免连环误报\n  } else if (drift < -50) expected = now;\n  const every = Math.max(15, Number(pref(\"reportEvery\")) || 60) * 1000;\n  if (now - windowStart >= every) report(now);\n}\n\nfunction start() {\n  if (stopTick) return;\n  expected = Date.now(); windowStart = expected;\n  stalls = 0; stallMsTotal = 0; stallMax = 0; pauses = 0;\n  stopTick = every(0.1, tick);\n  log(\"[卡顿排查] 已启动，每\" + (Number(pref(\"reportEvery\")) || 60) + \"s 汇总一次\" + census());\n}\nfunction stop() { if (stopTick) { stopTick(); stopTick = null; } }\n\nstart();\nonSwitch(on => { if (on) start(); else stop(); });\n"
+}

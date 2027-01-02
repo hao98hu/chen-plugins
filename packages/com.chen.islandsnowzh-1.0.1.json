@@ -1,0 +1,93 @@
+{
+ "id": "com.chen.islandsnowzh",
+ "name": "灵动岛飘雪 IslandSnow 汉化版",
+ "version": "1.0.1",
+ "author": "小欣（汉化：Chen）",
+ "description": "灵动岛里面飘雪（雪花球）：中型雪花密密填满岛内下落带摇摆旋转，底部积雪微光，不挡触摸。岛宽/高/上下/左右可调对齐，可开黑色岛底当假岛。注销后重新注入。 ⚠️注意：默认按 14 Pro 岛对齐（124×37，距顶 11），其他机型需在设置里调宽/高/距顶/左右。 同类：与桌面飘雪类不同，这是岛内飘雪；与灵动岛图片/光晕类叠加可能遮挡。 基于原版 1.0.1 汉化，功能不变（未装机验证）。",
+ "section": "状态栏与灵动岛",
+ "prefs": [
+  {
+   "key": "density",
+   "title": "雪花密度",
+   "kind": "slider",
+   "default": 24,
+   "min": 4,
+   "max": 60,
+   "step": 1
+  },
+  {
+   "key": "size",
+   "title": "雪花大小 (%)",
+   "kind": "slider",
+   "default": 100,
+   "min": 40,
+   "max": 220,
+   "step": 5
+  },
+  {
+   "key": "speed",
+   "title": "飘落速度 (%)",
+   "kind": "slider",
+   "default": 100,
+   "min": 30,
+   "max": 250,
+   "step": 5
+  },
+  {
+   "key": "opacity",
+   "title": "不透明度 (%)",
+   "kind": "slider",
+   "default": 95,
+   "min": 10,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "key": "pillW",
+   "title": "岛宽度 (pt)",
+   "kind": "slider",
+   "default": 124,
+   "min": 80,
+   "max": 220,
+   "step": 1
+  },
+  {
+   "key": "pillH",
+   "title": "岛高度 (pt)",
+   "kind": "slider",
+   "default": 37,
+   "min": 24,
+   "max": 60,
+   "step": 1
+  },
+  {
+   "key": "top",
+   "title": "距顶部 (pt)",
+   "kind": "slider",
+   "default": 11,
+   "min": 0,
+   "max": 40,
+   "step": 1
+  },
+  {
+   "key": "xoff",
+   "title": "左右偏移 (pt)",
+   "kind": "slider",
+   "default": 0,
+   "min": -60,
+   "max": 60,
+   "step": 1
+  },
+  {
+   "key": "bg",
+   "title": "黑色岛底（假岛）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "默认按 14 Pro 岛对齐（124×37，距顶 11）。雪飘出岛外或没盖满就调宽/高/距顶/左右。岛闲置消失时开黑色岛底。"
+  }
+ ],
+ "script": "// IslandSnow 灵动岛飘雪 v1.0.1 for jinsb (iOS 27) — snow falling inside the\n// Dynamic Island pill. A touch-pass-through window holds one clipped\n// rounded-rect container aligned to the island (default 124x37pt, top inset\n// 11pt, centered); medium snowflake glyphs fall within its bounds via Core\n// Animation. Alignment is tunable (width/height/top/x) because software\n// islands vary. Optional dark pill background (default off) makes a fake\n// island when the real one is idle-hidden. All private classes/selectors\n// are runtime-resolved and guarded; failure logs, never crashes.\n\nconst TAG = 'IslandSnow';\nconst WIN_ID = 'com.xin.islandsnow.window';\nlet on = true;\nlet ui = null; // { window, flakes:[], w, h, sig }\n\nconst make = name => { const c = cls(name); return c ? c.alloc() : null; };\nconst has = (obj, sel) => { try { return !!obj && !!obj.call('respondsToSelector:', sel); } catch (e) { return false; } };\nconst send = (obj, sel, ...args) => { try { return has(obj, sel) ? obj.call(sel, ...args) : null; } catch (e) { return null; } };\nconst clamp = (v, lo, hi) => Math.min(Math.max(v, lo), hi);\nconst num = (k, f, lo, hi) => clamp(Number(pref(k) ?? f) || f, lo, hi);\nconst flag = (k, f) => { const x = pref(k); return x == null ? f : !!x; };\n\nfunction scene() {\n  const app = send(cls('UIApplication'), 'sharedApplication');\n  const mgr = send(app, 'windowSceneManager');\n  return send(mgr, 'embeddedDisplayWindowScene');\n}\nfunction prefsSig() {\n  return [num('density', 24, 4, 60), num('size', 100, 40, 220),\n          num('speed', 100, 30, 250), num('opacity', 95, 10, 100),\n          num('pillW', 124, 80, 220), num('pillH', 37, 24, 60),\n          num('top', 11, 0, 40), num('xoff', 0, -60, 60),\n          flag('bg', false) ? 1 : 0].join('/');\n}\n\nfunction teardown() {\n  if (!ui) return;\n  try { ui.window.setHidden_(true); } catch (e) {}\n  try { for (const f of ui.flakes) f.removeFromSuperview(); } catch (e) {}\n  ui = null;\n}\nfunction sweepOld() {\n  for (const name of ['SBFTouchPassThroughWindow', 'UIWindow']) {\n    try {\n      for (const w of views(name)) {\n        try {\n          if (String(send(w, 'accessibilityIdentifier') || '') === WIN_ID) w.setHidden_(true);\n        } catch (e) {}\n      }\n    } catch (e) {}\n  }\n}\n\nconst GLYPHS = ['❄', '❅', '❆', '❄', '❅'];\nfunction flakeView(fontSize) {\n  const box = Math.ceil(fontSize * 1.5);\n  const v = make('UILabel');\n  if (v) {\n    try {\n      v.initWithFrame_([0, 0, box, box]);\n      v.setText_(GLYPHS[Math.floor(Math.random() * GLYPHS.length)]);\n      const font = send(cls('UIFont'), 'systemFontOfSize:', fontSize);\n      if (font) v.setFont_(font);\n      v.setTextColor_(cls('UIColor').whiteColor());\n      send(v, 'setTextAlignment:', 1);\n      v.setBackgroundColor_(cls('UIColor').clearColor());\n      v.setUserInteractionEnabled_(false);\n      send(v, 'setClipsToBounds:', false);\n      return v;\n    } catch (e) { /* fall through */ }\n  }\n  const d = make('UIView');\n  if (!d) return null;\n  const size = Math.max(2, fontSize / 3);\n  d.initWithFrame_([0, 0, size, size]);\n  d.setBackgroundColor_(cls('UIColor').whiteColor());\n  d.setUserInteractionEnabled_(false);\n  const layer = send(d, 'layer');\n  if (layer) { send(layer, 'setCornerRadius:', size / 2); send(layer, 'setMasksToBounds:', true); }\n  return d;\n}\n\n// Fall inside the pill: from just above its top edge to just below bottom.\nfunction animateFlake(v, pillW, pillH) {\n  const layer = send(v, 'layer');\n  const Anim = cls('CABasicAnimation');\n  const Value = cls('NSValue');\n  if (!layer || !Anim || !Value) return false;\n  const speed = num('speed', 100, 30, 250) / 100;\n  const x = 6 + Math.random() * Math.max(4, pillW - 12);\n  const dur = (2.2 + Math.random() * 2.6) / speed;\n  const fall = Anim.animationWithKeyPath_('position');\n  if (!fall) return false;\n  fall.setFromValue_(Value.valueWithCGPoint_([x, -14]));\n  fall.setToValue_(Value.valueWithCGPoint_([x + (Math.random() * 16 - 8), pillH + 14]));\n  fall.setDuration_(dur);\n  fall.setRepeatCount_(1e30);\n  fall.setTimeOffset_(Math.random() * dur);\n  send(fall, 'setRemovedOnCompletion:', false);\n  layer.addAnimation_forKey_(fall, 'islandsnow.fall');\n  const sway = Anim.animationWithKeyPath_('transform.translation.x');\n  if (sway) {\n    sway.setFromValue_(-(2 + Math.random() * 4));\n    sway.setToValue_(2 + Math.random() * 4);\n    sway.setDuration_(0.9 + Math.random() * 1.2);\n    sway.setAutoreverses_(true);\n    sway.setRepeatCount_(1e30);\n    sway.setTimeOffset_(Math.random() * 2);\n    send(sway, 'setRemovedOnCompletion:', false);\n    layer.addAnimation_forKey_(sway, 'islandsnow.sway');\n  }\n  const spin = Anim.animationWithKeyPath_('transform.rotation.z');\n  if (spin) {\n    const dir = Math.random() < 0.5 ? -1 : 1;\n    spin.setFromValue_(0);\n    spin.setToValue_(dir * Math.PI * 2);\n    spin.setDuration_(5 + Math.random() * 6);\n    spin.setRepeatCount_(1e30);\n    spin.setTimeOffset_(Math.random() * 5);\n    send(spin, 'setRemovedOnCompletion:', false);\n    layer.addAnimation_forKey_(spin, 'islandsnow.spin');\n  }\n  return true;\n}\n\nfunction build() {\n  const sc = scene();\n  if (!sc) { after(1.5, () => { if (on && !ui) build(); }); return; }\n  const bounds = send(send(sc, 'screen'), 'bounds');\n  if (!bounds || bounds.length < 4) { log(TAG + ': no screen bounds'); return; }\n  const W = bounds[2], H = bounds[3];\n\n  sweepOld();\n  let win = make('SBFTouchPassThroughWindow');\n  if (win && has(win, 'initWithWindowScene:role:debugName:')) {\n    win = win.call('initWithWindowScene:role:debugName:', sc, null, 'IslandSnow');\n  } else {\n    win = make('UIWindow');\n    if (win && has(win, 'initWithWindowScene:')) win = win.call('initWithWindowScene:', sc);\n    else if (win) win.initWithFrame_([0, 0, W, H]);\n  }\n  if (!win) { log(TAG + ': window creation failed'); return; }\n  win.setFrame_([0, 0, W, H]);\n  send(win, 'setWindowLevel:', 3000);\n  send(win, 'setBackgroundColor:', cls('UIColor').clearColor());\n  send(win, 'setUserInteractionEnabled:', false);\n  send(win, 'setAccessibilityIdentifier:', WIN_ID);\n  try { whenGone(win, 'setHidden:', 1); } catch (e) {}\n\n  const pillW = num('pillW', 124, 80, 220);\n  const pillH = num('pillH', 37, 24, 60);\n  const top = num('top', 11, 0, 40);\n  const xoff = num('xoff', 0, -60, 60);\n  const pillX = (W - pillW) / 2 + xoff;\n\n  const pill = make('UIView');\n  if (!pill) { log(TAG + ': pill creation failed'); return; }\n  pill.initWithFrame_([pillX, top, pillW, pillH]);\n  pill.setUserInteractionEnabled_(false);\n  if (flag('bg', false)) {\n    const black = send(cls('UIColor'), 'blackColor');\n    if (black) pill.setBackgroundColor_(black);\n  } else {\n    pill.setBackgroundColor_(cls('UIColor').clearColor());\n  }\n  const player = send(pill, 'layer');\n  if (player) {\n    send(player, 'setCornerRadius:', pillH / 2);\n    send(player, 'setMasksToBounds:', true);\n  }\n  send(pill, 'setClipsToBounds:', true);\n  win.addSubview_(pill);\n\n  // snow accumulation glow along the pill bottom\n  const glow = make('UIView');\n  if (glow) {\n    glow.initWithFrame_([4, pillH - 10, pillW - 8, 12]);\n    glow.setUserInteractionEnabled_(false);\n    const wc = send(cls('UIColor'), 'colorWithWhite:alpha:', 1, 0.35);\n    if (wc) glow.setBackgroundColor_(wc);\n    const gl = send(glow, 'layer');\n    if (gl) { send(gl, 'setCornerRadius:', 6); send(gl, 'setMasksToBounds:', true); }\n    pill.addSubview_(glow);\n  }\n  const density = Math.round(num('density', 24, 4, 60));\n  const sizePct = num('size', 100, 40, 220) / 100;\n  const opacity = num('opacity', 95, 10, 100) / 100;\n  const flakes = [];\n  for (let i = 0; i < density; i++) {\n    const fontSize = (11 + Math.random() * 10) * sizePct; // 11-21pt medium, snow-globe dense\n    const v = flakeView(fontSize);\n    if (!v) continue;\n    v.setAlpha_(opacity * (0.7 + Math.random() * 0.3));\n    pill.addSubview_(v);\n    if (animateFlake(v, pillW, pillH)) flakes.push(v);\n    else v.removeFromSuperview();\n  }\n  ui = { window: win, flakes, w: W, h: H, sig: prefsSig() };\n  win.setHidden_(!on);\n  log(TAG + ': started, ' + flakes.length + ' flakes, pill ' + pillW + 'x' + pillH +\n      ' at x=' + pillX.toFixed(1) + ' top=' + top + ' screen ' + W + 'x' + H);\n}\n\nfunction refresh() {\n  if (!on) { if (ui) ui.window.setHidden_(true); return; }\n  if (!ui) { build(); return; }\n  const sc = scene();\n  const bounds = sc && send(send(sc, 'screen'), 'bounds');\n  if (bounds && (Math.abs(bounds[2] - ui.w) > 1 || Math.abs(bounds[3] - ui.h) > 1)) {\n    teardown(); build(); return;\n  }\n  if (ui.sig !== prefsSig()) { teardown(); build(); return; }\n}\n\nonSwitch(enabled => { on = !!enabled; if (!on) teardown(); else refresh(); });\nonPrefs(() => refresh());\nevery(2, refresh);\nbuild();\nlog(TAG + ': loaded on ' + device.model + ' iOS ' + device.system);\n"
+}

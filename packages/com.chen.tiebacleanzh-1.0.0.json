@@ -1,0 +1,52 @@
+{
+  "id": "com.chen.tiebacleanzh",
+  "name": "贴吧去广告 TiebaClean 汉化版",
+  "version": "1.0.0",
+  "author": "dearlikeme · plove 汉化整合（Chen整理）",
+  "description": "百度贴吧去广告：开屏、热启动与首页插屏、第三方广告 SDK、首页与吧页信息流、帖子评论、视频看图、我的页与搜索资源位，分项开关。 ⚠️注意：注入类（贴吧 com.baidu.tieba），贴吧关闭后需重新注入；保存设置后彻底划掉贴吧重开，已加载页面需重进。 同类：贴吧去广告类，勿与其他贴吧去广告插件同时启用。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "应用增强 · 其他应用",
+  "app": "com.baidu.tieba",
+  "prefs": [
+    {
+      "key": "splash",
+      "title": "开屏、热启动与首页插屏",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "sdk",
+      "title": "第三方广告 SDK（Bear 聚合层）",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "feed",
+      "title": "首页与吧页信息流",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "post",
+      "title": "帖子页与评论区",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "media",
+      "title": "视频与看图广告",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "mine",
+      "title": "我的页与搜索资源位",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "保存设置后彻底划掉贴吧并重开。列表过滤发生在模型赋值时，已经加载好的页面需要重进。"
+    }
+  ],
+  "script": "// TiebaClean 1.0.0 — Baidu Tieba ad removal for jinsb.\n// Hook points and the ad model list follow huami1314/TiebaNative (MIT, 2026-12-06).\n// The original is a Logos tweak; this file uses jinsb's always/filter/hook runtime.\n\nconst ALWAYS = {\n  // Cold start, warm start, the free-ad timer and its redirect helpers.\n  splash: [\n    [\"TBClientAppDelegate\", \"shouldShowLaunchAd\", 0],\n    [\"TBCHotSplashManager\", \"conditionJudgmentForHotSplashAd\", 0],\n    [\"TBCLaunchADViewController\", \"isSplashAdSyncCacheOpen\", 0],\n    [\"TBCInterstitialADManager\", \"isRequestInterstitialAD\", 0],\n    [\"TBCInterstitialADManager\", \"isInterstitialADReady\", 0],\n    [\"TBCAdFreeFloatingManager\", \"showAdFreeFloatingViewWithInitSeconds:\", 0],\n    [\"TBCAdFreeFloatingManager\", \"showAdFreeFloatingViewOnPage:\", 0],\n    [\"TBCAdFreeFloatingContainerView\", \"show\", 0],\n    [\"+TBCAdSwaySetting\", \"isCloseSwayAd\", 1],\n    [\"+TBCStoreKitAdPreloadManager\", \"canPreload\", 0],\n    [\"+TBCADRedirector\", \"presentProductOnViewController:withAdItem:\", 0],\n  ],\n\n  // Bear is Tieba's aggregation layer over third-party ad SDKs.\n  sdk: [\n    [\"TBCBearADConfigManager\", \"shouldGlobalCloseBearAd\", 1],\n    [\"TBCCommercialAdInitSDKModule\", \"shouldRegisterAdSDK\", 0],\n    [\"TBCBaseBearADManager\", \"shouldInsertBearAd\", 0],\n    [\"TBCBaseBearADManager\", \"canLoadBearAd\", 0],\n    [\"TBCCommercialAdManager\", \"isMetAdDisplayPrecondition\", 0],\n  ],\n\n  // Home recommendation, forum feed, activity channel and their side banners.\n  feed: [\n    [\"TBCHomePageIDL\", \"setIndexAdList:\", 0],\n    [\"TBCHomePageDataSource\", \"handleAndInsertAds:orientation:increaseNum:\", 0],\n    [\"TBCAdFreeAwardManager\", \"isMetCommonRequirements\", 0],\n    [\"TBCEasterEggAdDisplayStrategyManager\", \"isNeedShowDialog:\", 0],\n    [\"TBCEasterEggAdBannerManager\", \"show\", 0],\n    [\"TBCFrsDataListItem\", \"appList\", 0],\n    [\"TBCFrsDataListItem\", \"yxAdvItem\", 0],\n    [\"TBCFrsBarInfo\", \"appList\", 0],\n    [\"TBCFrsBarInfo\", \"bannerItem\", 0],\n    [\"TBCFrsTabThreadListItem\", \"adList\", 0],\n    [\"TBCPluginFrsFeedAd\", \"createForumBannerView:\", 0],\n    [\"+TBCHybridFrsLighthouseBannerManager\", \"shouldShowBanner:\", 0],\n    [\"+TBCActivityFloatingADManager\", \"isSupportedFloatingADIn:\", 0],\n  ],\n\n  // Post page, floor ads, ADX bidding, first-floor banner and comment game cards.\n  post: [\n    [\"+TBCBaseArrangeADManager\", \"shouldDisplayFeedAD\", 0],\n    [\"+TBCFeedArrangeADManager\", \"shouldDisplayFeedAD\", 0],\n    [\"TBCPBViewModel\", \"allowAdBidRequest\", 0],\n    [\"TBCPBViewModel\", \"needWaitAdbidRequestCheck\", 0],\n    [\"TBCHybridPBSubViewModel\", \"allowAdBidRequest\", 0],\n    [\"TBCHybridPBSubViewModel\", \"needWaitAdbidRequestCheck\", 0],\n    [\"TBCPBListItem\", \"appList\", 0],\n    [\"TBCPBListItem\", \"pbBannerAD\", 0],\n    [\"TBCPBListItem\", \"pbBannerAdInfoList\", 0],\n    [\"TBCPBListItem\", \"recommendAdList\", 0],\n    [\"TBCPBListItem\", \"commentGameAdList\", 0],\n    [\"TBCPBListItem\", \"gameAdDetailItem\", 0],\n    [\"TBCPBListItem\", \"recommendLive\", 0],\n    [\"TBCPBListItem\", \"recomAlaInfo\", 0],\n    [\"TBCPBADXItem\", \"appList\", 0],\n    [\"TBCPBADXItem\", \"pbBannerAD\", 0],\n    [\"TBCPBADXItem\", \"recomAlaInfo\", 0],\n    [\"TBCPBFirstFloorBannerComponent\", \"shouldShowAd\", 0],\n    [\"TBCPBFirstFloorBannerComponent\", \"shouldShowRecommendAdRecreationView\", 0],\n    [\"TBCPBFirstFloorBannerComponent\", \"shouldShowRecommendADXLiveView\", 0],\n    [\"TBCPBFirstFloorBannerComponent\", \"isExistGameAdDetailInfoItem\", 0],\n    [\"TBCPBFirstFloorBannerComponent\", \"isExistAlaLiveInfonItem\", 0],\n  ],\n\n  // Vertical video flow, post-roll and insert ads, MCN badge, photo browser ads.\n  media: [\n    [\"TBCBackInsertADVController\", \"requestADVWithDict:\", 0],\n    [\"TBCMCNADVController\", \"hasConfigMCN:\", 0],\n    [\"TBCVVideoPlaybackAdModel\", \"shouldRequestAd\", 0],\n    [\"TBCVVideoPlaybackAdModel\", \"videoPlaybackContext:playVideoIndex:allDataArray:\", 0],\n    [\"TBCVVideoPlaybackBearADManager\", \"shouldHandleBearAd\", 0],\n    [\"TBCPhotoBrowser\", \"forbidRequestingAd\", 1],\n    [\"TBCPhotoBrowser\", \"shouldDisplayFunAD\", 0],\n    [\"TBCPhotoBrowser\", \"addAdvertisementPhoto\", 0],\n    [\"TBCPhotoBrowser\", \"addNewAdvertisementPhoto\", 0],\n    [\"TBCPhotoBrowser\", \"addFunAdPhotos\", 0],\n  ],\n\n  // Profile page banners, wallet cards and the rotating search hint.\n  mine: [\n    [\"+TBCMyTabParsedDataManager\", \"parsedBanner:profileItem:\", 0],\n    [\"+TBCMyTabParsedDataManager\", \"parsedCommerce:profileItem:\", 0],\n    [\"+TBCMyTabParsedDataManager\", \"parsedNamoaixud:profileItem:\", 0],\n    [\"TBCMyTabAmusementInfoItem\", \"bannerArray\", 0],\n    [\"+TBCSearchView\", \"conversionSearchItemWithResourceItem:\", 0],\n  ],\n};\n\n// TiebaNativeHelper -isAdItem: also recognises ad wrappers mixed into a feed.\n// The wrappers use the default NSObject description, so description starts with the class name.\nconst AD_CLASSES = [\n  \"TBCPromotionItem\",\n  \"TBCCommercialAdItem\",\n  \"TBCAdFreePlaceHolderItem\",\n  \"TBCVipAdCardItem\",\n  \"TBCPromotionGameDetailItem\",\n  \"TBCPBRecomLiveAdItem\",\n  \"TBCBearADItem\",\n  \"TBCEmptyAdItem\",\n];\n\nconst adWrapper = \"(\" + AD_CLASSES.map((name) => `SELF.description BEGINSWITH \"<${name}:\"`).join(\" OR \") + \")\";\n// Guard the class before reading adInfoItem/businessMix: asking another item for a missing key throws in NSPredicate.\n// TBCFrsDataItem is the model those two fields live on; anything else is decided by its wrapper class alone.\nconst adPost = `(SELF.description BEGINSWITH \"<TBCFrsDataItem:\" AND (SELF.adInfoItem.adCommon != nil OR SELF.businessMix.mixType > 0))`;\nconst keepAdFree = `NOT (${adWrapper} OR ${adPost})`;\n\n// In-place filtering is needed because these setters receive arrays on parsing threads.\nconst FILTERS = [\n  [\"feed\", \"TBCHomePageIDL\", \"setThreadList:\", 0, keepAdFree],\n  [\"feed\", \"TBCFrsPageDataItem\", \"setFeedList:\", 0, keepAdFree],\n  [\"feed\", \"TBCActivityPageItem\", \"setThreadList:\", 0, keepAdFree],\n  [\"post\", \"TBCPBListItem\", \"setItems:\", 0, keepAdFree],\n];\n\nconst fixedTurns = {};\nfor (const group in ALWAYS) {\n  fixedTurns[group] = ALWAYS[group].map(([name, selector, value]) => always(name, selector, value));\n}\n\nconst filterTurns = {};\nfor (const [group, name, selector, argument, condition] of FILTERS) {\n  if (!filterTurns[group]) filterTurns[group] = [];\n  filterTurns[group].push(filter(name, selector, argument, condition));\n}\n\nfunction apply() {\n  for (const group in fixedTurns) {\n    for (const turn of fixedTurns[group]) turn(!!pref(group));\n  }\n  // filter() returns a valid turn() even when the target class is absent; turn() is then a no-op.\n  for (const group in filterTurns) {\n    for (const turn of filterTurns[group]) turn(!!pref(group));\n  }\n}\n\napply();\nonPrefs(apply);\n\n// Last-resort cold-start fallback. normally shouldShowLaunchAd prevents construction.\n// Mark the flow as finished, then finish the controller on the next run loop so the ad window never appears.\nhook(\"TBCCommercialAdSplashViewController\", \"beganSplashAd\", (self, orig) => {\n  if (!pref(\"splash\")) {\n    orig();\n    return;\n  }\n  try {\n    const manager = cls(\"TBCLaunchADFlowManager\");\n    if (manager) manager.sharedInstance().setFlowEndReason_(1);\n  } catch (e) {\n    log(\"TiebaClean: cannot finish launch flow:\", e);\n  }\n  after(0.05, () => {\n    try {\n      self.splashAdProcessFinishedWithAnimation_(false);\n    } catch (e) {\n      log(\"TiebaClean: cannot close launch controller:\", e);\n    }\n  });\n});\n\n// These return double; jinsb's always() supports integer/object returns only, so use a hook.\nhook(\"TBCPBCommentListPresenter\", \"promotiomAdCellHeight:indexPath:tableView:\", (self, orig, item, indexPath, tableView) => {\n  return pref(\"post\") ? 0 : orig(item, indexPath, tableView);\n});\nhook(\"TBCPBCommentListPresenter\", \"bearAdCellHeight:indexPath:tableView:\", (self, orig, item, indexPath, tableView) => {\n  return pref(\"post\") ? 0 : orig(item, indexPath, tableView);\n});\nhook(\"+TBCCommentAreaGameAdCell\", \"cellHeight:\", (self, orig, item) => {\n  return pref(\"post\") ? 0 : orig(item);\n});\n"
+}

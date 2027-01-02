@@ -1,0 +1,62 @@
+{
+ "id": "com.chen.comichalftoneuizh",
+ "name": "备忘录外观 漫画半调网点 ComicHalftoneUI 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "给导航栏与卡片式列表格印上渐细的半调网点和粗墨线，漫画印刷风。注入备忘录，关闭该 App 后需重新注入才生效。 同类：与备忘录外观类同类，勿与同类界面美化同时启用叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilenotes",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "ink",
+   "title": "墨色",
+   "options": [
+    "Newsprint",
+    "Ultramarine",
+    "Carmine"
+   ],
+   "default": "Newsprint"
+  },
+  {
+   "kind": "slider",
+   "key": "spacing",
+   "title": "网点间距（pt）",
+   "min": 5,
+   "max": 12,
+   "step": 1,
+   "default": 7
+  },
+  {
+   "kind": "slider",
+   "key": "strength",
+   "title": "网点不透明度（%）",
+   "min": 5,
+   "max": 35,
+   "step": 1,
+   "default": 17
+  },
+  {
+   "kind": "slider",
+   "key": "weight",
+   "title": "墨线宽度（pt）",
+   "min": 1,
+   "max": 4,
+   "step": 0.5,
+   "default": 2
+  },
+  {
+   "kind": "switch",
+   "key": "bars",
+   "title": "导航栏",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "cards",
+   "title": "卡片",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const palette = {Newsprint:[.11,.1,.16], Ultramarine:[.09,.24,.79], Carmine:[.78,.04,.19]};\n  const hosts = ['UINavigationBar','UICollectionViewCell','UITableViewCell'];\n  const overlays = [];\n  const same = (a,b)=>a===b || !!a?.isEqual_(b);\n  const num = (k,d,min,max)=>Math.min(max,Math.max(min,Number(pref(k))||d));\n  let enabled = true;\n  function discard(r) {\n    overlays.splice(overlays.indexOf(r),1);\n    r.overlay.removeFromSuperview();\n  }\n  function paint(v, bar) {\n    const old = overlays.find(r=>same(v,r.v));\n    const [x,y,w,h] = v.bounds();\n    const valid = enabled && v.window() && pref(bar?'bars':'cards')!==false &&\n      [x,y,w,h].every(Number.isFinite) && w>=96 && h>=(bar?32:58) && h<650 && w<1800;\n    const dark = v.traitCollection().userInterfaceStyle()===2;\n    const signature = [w,h,dark,bar].join('/');\n    if (old) {\n      if (valid && signature===old.signature && same(old.overlay.superview(),v)) return;\n      discard(old);\n    }\n    if (!valid) return;\n    const paletteName = pref('ink');\n    const base = palette[paletteName] || palette.Newsprint;\n    const rgb = dark ? base.map(n=>.68+n*.32) : base;\n    const color = cls('UIColor').colorWithRed_green_blue_alpha_(...rgb,1);\n    const frame = bar?[x,y,w,h]:[x+3,y+2,w-6,h-4];\n    const overlay = cls('UIView').alloc().initWithFrame_(frame);\n    overlay.setUserInteractionEnabled_(false);\n    overlay.setClipsToBounds_(true);\n    const pen = num('weight',2,1,4);\n    const [,,width,height] = frame;\n    const layer = overlay.layer();\n    const bezier = cls('UIBezierPath');\n    if (!bar) {\n      layer.setCornerRadius_(Math.min(height/3,13));\n      layer.setBorderWidth_(pen);\n      layer.setBorderColor_(color.CGColor());\n    } else {\n      const rule = cls('UIView').alloc().initWithFrame_([0,height-pen,width,pen]);\n      rule.setBackgroundColor_(color);\n      overlay.addSubview_(rule);\n    }\n    // One vector layer for both offset screens. Taper toward the center\n    // so the strongest dots fall outside the normal text column.\n    const dots = bezier.bezierPath();\n    const gap = num('spacing',7,5,12);\n    const reach = Math.min(88,width*.23);\n    for (let row=0;row*gap<height;row++) {\n      for (let col=0;col*gap<reach;col++) {\n        const u = (col+.5*(row%2)+.25)*gap;\n        const d = Math.max(.3,gap*.65*(1-u/reach));\n        for (const cx of [u,width-u]) {\n          dots.appendPath_(bezier.bezierPathWithOvalInRect_([cx-d/2,row*gap-d/2,d,d]));\n        }\n      }\n    }\n    const screen = cls('CAShapeLayer').layer();\n    screen.setPath_(dots.CGPath());\n    screen.setFillColor_(color.CGColor());\n    screen.setOpacity_(num('strength',17,5,35)/100);\n    layer.addSublayer_(screen);\n    overlays.push({v,overlay,signature});\n    v.addSubview_(overlay);\n  }\n  function style(v,name) { try { paint(v,name===hosts[0]); } catch (_) {} }\n  function refresh(on) {\n    enabled = !!on;\n    overlays.slice().forEach(discard);\n    if (enabled) for (const name of hosts) if (cls(name))\n      for (const v of views(name)) style(v,name);\n  }\n  for (const name of hosts) if (cls(name)) for (const sel of ['layoutSubviews','didMoveToWindow'])\n    hook(name,sel,(v,orig)=>{ const value=orig(); style(v,name); return value; });\n  onSwitch(refresh);\n  onPrefs(()=>refresh(enabled));\n  refresh(true);\n})();\n"
+}

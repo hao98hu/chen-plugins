@@ -1,0 +1,47 @@
+{
+ "id": "com.chen.keysparkszh",
+ "name": "键盘特效 按键火花 KeySparks 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "点按本地键盘时亮起霓虹火花或扩散涟漪。注入备忘录（可在 Apps 页改注入到其他 App），关闭该 App 后需重新注入才生效。 与键盘特效同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilenotes",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "effect",
+   "title": "效果",
+   "options": [
+    "火花",
+    "涟漪"
+   ],
+   "default": "火花"
+  },
+  {
+   "kind": "choice",
+   "key": "color",
+   "title": "霓虹颜色",
+   "options": [
+    "冰蓝",
+    "兰紫",
+    "青柠",
+    "珊瑚"
+   ],
+   "default": "冰蓝"
+  },
+  {
+   "kind": "slider",
+   "key": "size",
+   "title": "半径（pt）",
+   "min": 14,
+   "max": 38,
+   "step": 2,
+   "default": 24
+  },
+  {
+   "kind": "note",
+   "title": "目标 App 承载 iOS 键盘时生效。远程键盘与安全输入框除外。"
+  }
+ ],
+ "script": "function __jinsbZhPref(k) { const v = pref(k); const m = {\"effect\": {\"火花\": \"Sparks\", \"涟漪\": \"Ripple\"}, \"color\": {\"冰蓝\": \"Ice\", \"兰紫\": \"Orchid\", \"青柠\": \"Lime\", \"珊瑚\": \"Coral\"}}; const t = m[k]; return t && Object.prototype.hasOwnProperty.call(t,String(v)) ? t[String(v)] : v; }\n/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const live = new Set();\n  const colors = {Ice:[.05,.91,1], Orchid:[.96,.27,1], Lime:[.62,1,.11], Coral:[1,.29,.34]};\n  let enabled = true;\n\n  function ready(plane) {\n    if (!plane || !plane.window() || cls('UIApplication').sharedApplication().applicationState() !== 0) return false;\n    const field = cls('UIResponder')._globalFirstResponder();\n    if (!field || !field.isFirstResponder() || !field.window() ||\n        !field.respondsToSelector_('isSecureTextEntry')) return false;\n    const secure = field.isSecureTextEntry();\n    if (secure !== false && secure !== 0) return false;\n    if (field.respondsToSelector_('textContentType') &&\n        /password|onetimecode|creditcard/i.test(field.textContentType() || '')) return false;\n    for (let v = plane; v; v = v.superview()) {\n      if (v.isHidden() || v.alpha() < .1) return false;\n    }\n    return true;\n  }\n\n  function clear(v) {\n    if (live.delete(v)) v.removeFromSuperview();\n  }\n  function draw(plane, [x, y]) {\n    const [left, top, width, height] = plane.bounds();\n    if (!(x >= left && y >= top && x < left+width && y < top+height)) return;\n    const View = cls('UIView'), choice = colors[__jinsbZhPref('color')];\n    const color = cls('UIColor').colorWithRed_green_blue_alpha_(\n      ...(Array.isArray(choice) ? choice : colors.Ice), 1);\n    const radius = Number.isFinite(__jinsbZhPref('size')) ? Math.max(14, Math.min(38,__jinsbZhPref('size'))) : 24;\n    const ripple = __jinsbZhPref('effect') === 'Ripple';\n    const canvas = View.alloc().initWithFrame_([x-radius,y-radius,radius*2,radius*2]);\n    canvas.setUserInteractionEnabled_(false);\n    const glow = canvas.layer();\n    glow.setShadowColor_(color.CGColor());\n    glow.setShadowOffset_([0,0]);\n    glow.setShadowOpacity_(1);\n    glow.setShadowRadius_(3);\n    const rays = [];\n    const phase = Math.random() * Math.PI;\n    if (ripple) {\n      const ring = View.alloc().initWithFrame_(canvas.bounds());\n      ring.layer().setCornerRadius_(radius);\n      ring.layer().setBorderColor_(color.CGColor());\n      ring.layer().setBorderWidth_(1.6);\n      ring.setTransform_([.13,0,0,.13,0,0]);\n      canvas.addSubview_(ring);\n      rays.push([ring,[1,0,0,1,0,0]]);\n    } else {\n      for (let i = 0; i < 6; i++) {\n        const angle = phase + i*Math.PI/3 + .22*Math.random();\n        const c = Math.cos(angle), s = Math.sin(angle), length = radius*(.57 + Math.random()*.43);\n        const spark = View.alloc().initWithFrame_([radius-3,radius-1,6,2]);\n        spark.setBackgroundColor_(color);\n        spark.layer().setCornerRadius_(1);\n        spark.setTransform_([c,s,-s,c,3*c,3*s]);\n        canvas.addSubview_(spark);\n        rays.push([spark,[c*.4,s*.4,-s,c,length*c,length*s]]);\n      }\n    }\n    if (live.size >= 4) clear(live.values().next().value);\n    live.add(canvas);\n    plane.addSubview_(canvas);\n    after(.32, () => clear(canvas));\n    View.beginAnimations_context_('KeySparks', null);\n    try {\n      View.setAnimationCurve_(2);\n      View.setAnimationDuration_(.27);\n      for (const [v, transform] of rays) v.setTransform_(transform);\n      canvas.setAlpha_(0);\n    } finally { View.commitAnimations(); }\n  }\n\n  // Use only transient touch locations inside the visible key plane.\n  // No key identity, input string, event trace or text delegate is needed.\n  if (cls('UIKeyboardLayout')) hook('UIKeyboardLayout','touchesBegan:withEvent:', (layout, orig, touches) => {\n    const result = orig();\n    if (!enabled || !layout.respondsToSelector_('currentKeyplaneView')) return result;\n    try {\n      const plane = layout.currentKeyplaneView();\n      if (ready(plane)) {\n        const batch = Array.isArray(touches) ? touches : touches.allObjects();\n        for (const touch of batch.slice(0,4)) draw(plane, touch.locationInView_(plane));\n      }\n    } catch (_) { live.forEach(clear); }\n    return result;\n  });\n  onPrefs(() => live.forEach(clear));\n  onSwitch(on => { enabled = on; live.forEach(clear); });\n})();\n"
+}

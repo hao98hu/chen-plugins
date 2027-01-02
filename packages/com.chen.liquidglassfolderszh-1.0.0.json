@@ -1,0 +1,52 @@
+{
+ "id": "com.chen.liquidglassfolderszh",
+ "name": "文件夹外观 液态玻璃 LiquidGlassFolders 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "给关闭的主屏幕文件夹加上双道移动焦散光与半透明抛光边缘，液态玻璃质感。 同类：与文件夹外观类同类（本批泡泡薄膜、液态玻璃文件夹），二选一，勿同时启用。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "glass",
+   "title": "玻璃色调",
+   "default": "Ice",
+   "options": [
+    "Ice",
+    "Champagne",
+    "Iris"
+   ]
+  },
+  {
+   "kind": "slider",
+   "key": "shine",
+   "title": "光泽度（%）",
+   "default": 80,
+   "min": 10,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "kind": "slider",
+   "key": "period",
+   "title": "扫光周期（秒）",
+   "default": 6,
+   "min": 2,
+   "max": 15,
+   "step": 0.5
+  },
+  {
+   "kind": "switch",
+   "key": "moving",
+   "title": "移动高光",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "dock",
+   "title": "包含程序坞",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.liquidglassfolders';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const read = fn => { try { return fn(); } catch (_) { return null; } };\n  const same = (a,b) => a === b || !!read(() => a && b && a.isEqual_(b));\n  const level = (key, fallback, min, max) => {\n    const value = Number(pref(key) ?? fallback);\n    return Number.isFinite(value) ? Math.max(min,Math.min(max,value)) : fallback;\n  };\n  let root, stop, active = true, records = [];\n  const color = (r,g,b,a) => cls('UIColor').colorWithRed_green_blue_alpha_(r,g,b,a);\n  function canvas(bounds) {\n    const view = cls('UIView').alloc().initWithFrame_(bounds);\n    view.setUserInteractionEnabled_(false);\n    view.setAccessibilityElementsHidden_(true);\n    return view;\n  }\n\n  function draw(item,index) {\n    const {image,bounds} = item, [,,w,h] = bounds;\n    const view = item.view = canvas(bounds);\n    const paths = cls('UIBezierPath');\n    const tint = ({Champagne:[1,.78,.47],Iris:[.83,.61,1]})[pref('glass')] || [.48,.93,1];\n    view.setAlpha_(level('shine',80,10,100)/100);\n    view.setClipsToBounds_(true);\n    view.layer().setCornerRadius_(w*.224);\n    read(() => view.layer().setCornerCurve_('continuous'));\n    const period = level('period',6,2,15);\n    function animate(layer,key,values,phase) {\n      const animation = cls('CAKeyframeAnimation').animationWithKeyPath_(key);\n      animation.setValues_(values);\n      animation.setDuration_(period);\n      animation.setRepeatCount_(1e7);\n      animation.setTimeOffset_((phase + index*.17)%1 * period);\n      layer.addAnimation_forKey_(animation,'com.exlon360.liquidglassfolders.'+key);\n    }\n    // Opposing reflected and refracted edges with a thin dark contact line.\n    function rim(inset,width,ink) {\n      const ring = cls('CAShapeLayer').layer();\n      const path = paths.bezierPathWithRoundedRect_cornerRadius_(\n        [inset,inset,w-2*inset,h-2*inset],w*.224-inset);\n      ring.setFrame_(view.bounds());\n      ring.setPath_(path.CGPath());\n      ring.setFillColor_(null);\n      ring.setStrokeColor_(ink.CGColor());\n      ring.setLineWidth_(width);\n      view.layer().addSublayer_(ring);\n      return ring;\n    }\n    rim(2.2,2.2,color(.03,.05,.16,.22));\n    rim(1.6,1.5,color(...tint,.32));\n    rim(.62,.82,color(1,1,1,.82));\n    for (const phase of [0,.5]) {\n      const strip = rim(phase ? 2.6 : 1.1,phase ? 1.2 : 1.75,phase ? color(...tint,.96) : color(1,1,1,.97));\n      strip.setLineCap_('round');\n      strip.setStrokeStart_(phase+.04);\n      strip.setStrokeEnd_(phase+.24);\n      if (pref('moving') !== false) {\n        // Grow from the seam, travel the curve and contract before wrapping.\n        animate(strip,'strokeStart',[0,0,.26,.56,.8,1],phase);\n        animate(strip,'strokeEnd',[0,.2,.55,.84,1,1],phase);\n      }\n    }\n    const gloss = canvas([-w*.13,-h*.48,w*1.27,h*.83]);\n    gloss.layer().setCornerRadius_(h*.415);\n    gloss.setBackgroundColor_(color(1,1,1,.14));\n    gloss.setTransform_([.985,-.174,.174,.985,0,0]);\n    view.addSubview_(gloss);\n    if (pref('moving') !== false) animate(gloss.layer(),'opacity',[.65,1,.45,.8,.65],0);\n    image.addSubview_(view);\n  }\n\n  function visible() {\n    if (!cls('UIApplication').sharedApplication().isShowingHomescreen() ||\n        cls('SBLockScreenManager').sharedInstance().isUILocked() ||\n        read(() => cls('SBControlCenterCoordinator').sharedInstanceIfExists().isVisible())) return [];\n    const manager = cls('SBIconController').sharedInstance().iconManager();\n    if (manager.isEditing() || manager.isIconDragging() || manager.hasOpenFolder()) return [];\n    if (!root?.window() || root.isHidden())\n      root = views('SBRootFolderView').find(v => v.window() && !v.isHidden());\n    if (!root || root.window().isHidden()) return [];\n    const lists = [root.currentIconListView()];\n    if (pref('dock') !== false) {\n      const dock = read(() => root.dockListView()) || read(() => root.dockView().dockListView());\n      if (dock && !same(dock,lists[0])) lists.push(dock);\n    }\n    const items = [];\n    for (const list of lists) {\n      if (!list?.window() || list.isHidden()) continue;\n      let icons = read(() => list.visibleIconViews());\n      if (!Array.isArray(icons)) icons = read(() => icons.allObjects()) || list.subviews();\n      for (const tile of icons) {\n        if (!read(() => tile.isKindOfClass_(cls('SBIconView')) && tile.window() &&\n            !tile.isHidden() && tile.icon().isFolderIcon())) continue;\n        const image = read(() => tile._iconImageView()) || read(() => tile.iconImageView());\n        if (!image || image.isHidden() || !image.window()) continue;\n        const bounds = image.bounds(), [,,w,h] = bounds;\n        if (bounds.every(Number.isFinite) && w >= 24 && w <= 150 && Math.abs(w-h) <= 4)\n          items.push({image,bounds});\n      }\n    }\n    return items;\n  }\n  function remove(item) {\n    read(() => item.view.removeFromSuperview());\n  }\n  function refresh() {\n    const old = records, next = [];\n    const items = read(visible) || [];\n    for (const [index,item] of items.entries()) {\n      const matches = record => record && same(record.image,item.image);\n      const at = matches(old[index]) ? index : old.findIndex(matches);\n      const previous = old[at];\n      if (previous) {\n        old[at] = null;\n        if (previous.bounds.every((n,i) => n === item.bounds[i]) &&\n            read(() => same(previous.view.superview(),item.image))) {\n          next.push(previous);\n          continue;\n        }\n        remove(previous);\n      }\n      if (read(() => { draw(item,index); return true; })) next.push(item);\n      else remove(item);\n    }\n    for (const item of old) if (item) remove(item);\n    records = next;\n  }\n  function configure(on) {\n    active = !!on;\n    if (stop) stop();\n    stop = root = null;\n    records.forEach(remove);\n    records = [];\n\n    if (!active) return;\n    refresh();\n    stop = every(0.5,refresh);\n  }\n  onSwitch(configure);\n  onPrefs(() => configure(active));\n  configure(true);\n})();\n\n});\n"
+}

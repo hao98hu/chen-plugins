@@ -1,0 +1,63 @@
+{
+ "id": "com.chen.matrixrainzh",
+ "name": "桌面粒子特效 代码雨 MatrixRain 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "发光代码列在主屏幕图标后方壁纸上缓缓漂落。 与桌面粒子特效同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "kind": "slider",
+   "key": "speed",
+   "title": "速度（点/秒）",
+   "min": 20,
+   "max": 180,
+   "step": 5,
+   "default": 65
+  },
+  {
+   "kind": "choice",
+   "key": "color",
+   "title": "代码流颜色",
+   "options": [
+    "翡翠",
+    "冰蓝",
+    "紫",
+    "琥珀",
+    "白"
+   ],
+   "default": "翡翠"
+  },
+  {
+   "kind": "slider",
+   "key": "opacity",
+   "title": "不透明度（%）",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "default": 35
+  },
+  {
+   "kind": "choice",
+   "key": "density",
+   "title": "间距",
+   "options": [
+    "稀疏",
+    "适中",
+    "密集"
+   ],
+   "default": "适中"
+  },
+  {
+   "kind": "switch",
+   "key": "lowPower",
+   "title": "低电量模式暂停",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "开启 Stay without jinsb。离开主屏幕代码流暂停。不透明度设为零可移除效果。"
+  }
+ ],
+ "script": "function __jinsbZhPref(k) { const v = pref(k); const m = {\"color\": {\"翡翠\": \"Emerald\", \"冰蓝\": \"Ice\", \"紫\": \"Violet\", \"琥珀\": \"Amber\", \"白\": \"White\"}, \"density\": {\"稀疏\": \"Sparse\", \"适中\": \"Regular\", \"密集\": \"Dense\"}}; const t = m[k]; return t && Object.prototype.hasOwnProperty.call(t,String(v)) ? t[String(v)] : v; }\n/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.matrixrain';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次激活时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const colors = {\n    Emerald: [0.18, 1, 0.57], Ice: [0.16, 0.86, 1],\n    Violet: [0.74, 0.54, 1], Amber: [1, 0.72, 0.25], White: [1, 1, 1]\n  };\n  const alphabet = '0123456789ABCDEF<>:+=/アイウエオカキクケコサシスセソツテト';\n  const animationKey = 'com.exlon360.matrixrain.fall';\n  let scene = null, stop = null, active = true;\n\n  function readNumber(key, fallback, min, max) {\n    const n = Number(__jinsbZhPref(key) ?? fallback);\n    return Number.isFinite(n) ? Math.min(max, Math.max(min, n)) : fallback;\n  }\n  function visible() {\n    if (!cls('UIApplication').sharedApplication().isShowingHomescreen() ||\n        cls('SBLockScreenManager').sharedInstance().isUILocked()) return false;\n    const manager = cls('SBIconController').sharedInstance().iconManager();\n    if (manager.isEditing() || manager.hasOpenFolder() || manager.isIconDragging()) return false;\n    const cc = cls('SBControlCenterCoordinator');\n    if (cc?.respondsToSelector_('sharedInstanceIfExists') && cc.sharedInstanceIfExists()?.isVisible()) return false;\n    return __jinsbZhPref('lowPower') === false || !cls('NSProcessInfo').processInfo().isLowPowerModeEnabled();\n  }\n  function clear() {\n    const old = scene;\n    scene = null;\n    if (!old) return;\n    old.canvas.removeFromSuperview();\n    for (const layer of old.layers) layer.removeAnimationForKey_(animationKey);\n  }\n\n  function subview(parent, type, frame) {\n    const child = cls(type).alloc().initWithFrame_(frame);\n    child.setUserInteractionEnabled_(false);\n    if (parent) parent.addSubview_(child);\n    return child;\n  }\n\n  function build(root, bounds, opacity) {\n    const [,,width,height] = bounds;\n    const canvas = subview(null, 'UIView', bounds);\n    canvas.setClipsToBounds_(true);\n    canvas.setAccessibilityElementsHidden_(true);\n    canvas.setAlpha_(opacity);\n    // This container owns the animation layers, never the icons or wallpaper.\n    scene = {canvas, root, bounds, layers: []};\n    const rgb = colors[__jinsbZhPref('color')] || colors.Emerald;\n    const speed = readNumber('speed', 65, 20, 180);\n    const gap = {Sparse: 46, Regular: 31, Dense: 21}[__jinsbZhPref('density')] || 31;\n    const count = Math.min(42, Math.max(2, Math.round(width / gap)));\n    const font = cls('UIFont').monospacedSystemFontOfSize_weight_(13, 0.23);\n    const tint = (gain, lift) => cls('UIColor').colorWithRed_green_blue_alpha_(\n      ...rgb.map(c => c + (1 - c) * lift), gain);\n    const tones = [tint(0.21, 0), tint(0.53, 0), tint(1, 0.58)];\n    for (let i = 0; i < count; i++) {\n      const sections = [3 + Math.floor(Math.random() * 6), 3 + Math.floor(Math.random() * 5), 1];\n      const length = sections.reduce((a, b) => a + b) * 17;\n      const x = Math.round((i + 0.5) * width / count) - 10;\n      const stream = subview(canvas, 'UIView', [x, -length, 20, length]);\n      let y = 0;\n      sections.forEach((lines, j) => {\n        const label = subview(stream, 'UILabel', [0, y, 20, lines * 17]);\n        label.setFont_(font);\n        label.setTextColor_(tones[j]);\n        label.setTextAlignment_(1);\n        label.setNumberOfLines_(lines);\n        label.setText_(Array.from({length: lines}, () =>\n          alphabet[Math.floor(Math.random() * alphabet.length)]).join('\\n'));\n        y += lines * 17;\n      });\n      // Core Animation advances each stream independently of the JS timer.\n      const fall = cls('CABasicAnimation').animationWithKeyPath_('transform.translation.y');\n      const travel = height + length + Math.random() * height * 0.18;\n      const seconds = travel / (speed * (0.72 + Math.random() * 0.56));\n      fall.setFromValue_(0);\n      fall.setToValue_(travel);\n      fall.setDuration_(seconds);\n      fall.setTimeOffset_(seconds * Math.random());\n      fall.setRepeatCount_(1e7);\n      const layer = stream.layer();\n      layer.addAnimation_forKey_(fall, animationKey);\n      scene.layers.push(layer);\n    }\n    root.insertSubview_atIndex_(canvas, 0);\n  }\n\n  function refresh() {\n    if (!active) return;\n    try {\n      const opacity = readNumber('opacity', 35, 0, 100) / 100;\n      if (!opacity || !visible()) return clear();\n      const usable = root => root?.window() && !root.isHidden() && root.alpha() > 0;\n      const root = usable(scene?.root) ? scene.root : views('SBRootFolderView').find(usable);\n      if (!root) return clear();\n      const bounds = root.bounds();\n      if (scene && scene.canvas.superview()?.isEqual_(root) &&\n          bounds.every((v, i) => v === scene.bounds[i])) return;\n      clear();\n      if (bounds[2] > 0 && bounds[3] > 0) build(root, bounds, opacity);\n    } catch (_) {\n      clear();\n      if (stop) stop();\n      stop = null;\n      log('MatrixRain 无法使用当前主屏幕布局.');\n    }\n  }\n  function configure(on) {\n    active = !!on;\n    if (stop) stop();\n    stop = null;\n    clear();\n    if (active && readNumber('opacity', 35, 0, 100) > 0) {\n      stop = every(0.8, refresh);\n      refresh();\n    }\n  }\n  onPrefs(() => configure(active));\n  onSwitch(configure);\n  configure(true);\n})();\n\n});\n"
+}

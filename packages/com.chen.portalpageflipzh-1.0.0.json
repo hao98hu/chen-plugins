@@ -1,0 +1,47 @@
+{
+ "id": "com.chen.portalpageflipzh",
+ "name": "主屏特效 传送门翻页光环 PortalPageFlip 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "在主屏幕页面接缝处打开旋转的光之光环与放射火花，翻页如穿过传送门。 同类：与主屏特效/动态壁纸类同类（本批极光壁纸、呼吸壁纸、星场跃迁等），勿同时启用多个叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "tone",
+   "title": "传送门光色",
+   "options": [
+    "Solar",
+    "Glacier",
+    "Orchid",
+    "Lime"
+   ],
+   "default": "Solar"
+  },
+  {
+   "kind": "slider",
+   "key": "radius",
+   "title": "光环直径（占屏宽 %）",
+   "default": 84,
+   "min": 45,
+   "max": 110,
+   "step": 1
+  },
+  {
+   "kind": "slider",
+   "key": "intensity",
+   "title": "光线强度（%）",
+   "default": 80,
+   "min": 10,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "kind": "switch",
+   "key": "sparks",
+   "title": "外圈火花轨迹",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.portalpageflip';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let active=true, portal, timer, busy=false;\n  function number(key,d,min,max) {\n    const n=Number(pref(key) ?? d);\n    return Number.isFinite(n) ? Math.max(min,Math.min(max,n)) : d;\n  }\n  function clear() {\n    const old=portal;\n    portal=null;\n    if (timer) timer();\n    timer=null;\n    old?.ring.removeFromSuperview();\n  }\n  function moving(root,scroll) {\n    if (!active || !root.window() || root.isHidden() ||\n        !(scroll.isDragging() || scroll.isDecelerating())) return false;\n    const manager=cls('SBIconController').sharedInstance().iconManager();\n    return !manager.isEditing() && !manager.hasOpenFolder() && !manager.isIconDragging();\n  }\n  function build(root,scroll,w,h) {\n    const colors={Glacier:[.1,.85,1],Orchid:[.9,.36,1],Lime:[.65,1,.23]};\n    const tone=colors[pref('tone')] || [1,.46,.05];\n    const r=Math.min(w,h)*number('radius',84,45,110)/200;\n    const side=r*2.8, o=side/2;\n    const ring=cls('UIView').alloc().initWithFrame_([0,0,side,side]);\n    ring.setUserInteractionEnabled_(false);\n    const P=cls('UIBezierPath');\n    function line(path,width,alpha,white=0) {\n      const color=cls('UIColor').colorWithRed_green_blue_alpha_(\n        ...tone.map(v=>v+(1-v)*white),alpha);\n      const ink=cls('CAShapeLayer').layer();\n      ink.setFrame_(ring.bounds());\n      ink.setPath_(path.CGPath());\n      ink.setStrokeColor_(color.CGColor());\n      ink.setLineWidth_(width);\n      ink.setFillColor_(null);\n      ring.layer().addSublayer_(ink);\n    }\n    const circle=P.bezierPathWithOvalInRect_([o-r,o-r,2*r,2*r]);\n    line(circle,24,.08);\n    line(circle,11,.21);\n    line(circle,4,.92);\n    line(circle,1.5,1,.85);\n    const point=(a,d)=>[o+Math.cos(a)*r*d,o+Math.sin(a)*r*d];\n    const ticks=P.bezierPath();\n    for (let i=0; i<96; i++) {\n      const a=Math.PI*i/48;\n      ticks.moveToPoint_(point(a,.955));\n      ticks.addLineToPoint_(point(a,i%8===0 ? .82 : .92));\n      if (i%8===0) {\n        ticks.addLineToPoint_(point(a+.04,.872));\n        ticks.addLineToPoint_(point(a,.909));\n        ticks.addLineToPoint_(point(a-.04,.872));\n        ticks.addLineToPoint_(point(a,.82));\n      }\n    }\n    line(ticks,1.2,.93,.42);\n    if (pref('sparks')!==false) {\n      const sparks=P.bezierPath();\n      for (let i=0; i<108; i++) {\n        const a=(i+Math.random())*Math.PI/54;\n        const d=1.03+.18*Math.random(), length=.025+.15*Math.random();\n        sparks.moveToPoint_(point(a,d));\n        sparks.addLineToPoint_(point(a+length,d+length*.62));\n      }\n      line(sparks,3.8,.23);\n      line(sparks,.9,.91,.35);\n    }\n    portal={ring,root,w,h,gain:number('intensity',80,10,100)/100};\n    root.addSubview_(ring);\n    // A cancelled scroll may never deliver its final delegate message.\n    timer=every(.2,()=>{\n      try { if (moving(root,scroll)) return; } catch (_) {}\n      clear();\n    });\n  }\n  function paint(root,scroll) {\n    if (!moving(root,scroll)) return clear();\n    const [left,,stride]=scroll.bounds();\n    const [,,w,h]=root.bounds();\n    if (!(w>0 && h>0 && stride>0)) return clear();\n    // Convert actual page centers to account for inset pages, RTL and Today View.\n    let before=-Infinity, after=Infinity;\n    for (const page of root.iconListViews()) {\n      if (!page?.window() || page.isHidden()) continue;\n      const [x,y,width,height]=page.bounds();\n      const center=page.convertPoint_toView_([x+width/2,y+height/2],scroll)[0]-left-stride/2;\n      if (center<=0) before=Math.max(before,center);\n      else after=Math.min(after,center);\n    }\n    const span=after-before;\n    if (!(span>.5*stride && span<1.5*stride && before<-.5 && after>.5)) return clear();\n    const progress=-before/span, strength=Math.sin(progress*Math.PI);\n    if (!portal || !portal.root.isEqual_(root) || w!==portal.w || h!==portal.h) {\n      clear();\n      build(root,scroll,w,h);\n    }\n    const angle=progress*Math.PI*1.65, scale=.21+.79*strength;\n    const c=Math.cos(angle)*scale, s=Math.sin(angle)*scale;\n    portal.ring.setCenter_([w*(1-progress),h*.445]);\n    portal.ring.setTransform_([c,s,-s,c,0,0]);\n    portal.ring.setAlpha_(strength*portal.gain);\n  }\n  function listen(selector,fn) {\n    hook('SBRootFolderView',selector,(root,orig,scroll,decelerate)=>{\n      const result=orig();\n      if (!active || busy) return result;\n      busy=true;\n      try {\n        if (scroll && scroll.isEqual_(root.scrollView())) fn(root,scroll,decelerate);\n      } catch (_) { clear(); }\n      finally { busy=false; }\n      return result;\n    });\n  }\n  listen('scrollViewDidScroll:',paint);\n  listen('scrollViewDidEndDragging:willDecelerate:',(_,__,coasting)=>{if (!coasting) clear();});\n  listen('scrollViewDidEndDecelerating:',clear);\n  onPrefs(clear);\n  onSwitch(on=>{active=!!on;clear();});\n})();\n\n});\n"
+}

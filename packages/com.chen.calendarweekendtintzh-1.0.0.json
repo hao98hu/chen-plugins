@@ -1,0 +1,49 @@
+{
+  "id": "com.chen.calendarweekendtintzh",
+  "name": "日历增强 周末列染色 CalendarWeekendTint 汉化版",
+  "version": "1.0.0",
+  "author": "Exlon360 · 007over汉化（Chen整理）",
+  "description": "给日历月视图周末列加淡淡底色，周末定义与不透明度可调 标记：注入型，注入「日历」App（com.apple.mobilecal），关闭该 App 后需重新注入才生效。 同类：与同类「日历增强」插件相邻收录，功能重叠时二选一，勿同时启用叠加。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "应用增强 · 其他应用",
+  "app": "com.apple.mobilecal",
+  "prefs": [
+    {
+      "kind": "choice",
+      "key": "days",
+      "title": "周末定义",
+      "options": [
+        "Saturday and Sunday",
+        "Friday and Saturday",
+        "Sunday only",
+        "Saturday only"
+      ],
+      "default": "Saturday and Sunday"
+    },
+    {
+      "kind": "choice",
+      "key": "color",
+      "title": "高亮色",
+      "options": [
+        "Sky",
+        "Orchid",
+        "Honey"
+      ],
+      "default": "Sky"
+    },
+    {
+      "kind": "slider",
+      "key": "alpha",
+      "title": "染色不透明度 (%)",
+      "min": 4,
+      "max": 28,
+      "step": 2,
+      "default": 12
+    },
+    {
+      "kind": "note",
+      "title": "只染色受支持的月行；日期与日历事件不变。"
+    }
+  ],
+  "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const classes=['CompactMonthWeekView','MonthWeekView','LargeMonthWeekView'].filter(n=>!!cls(n));\n  const day=86400000;\n  const read=(v,k,...args)=>v?.respondsToSelector_?.(k) ? v.call(k,...args) : null;\n  const same=(a,b)=>a===b || !!(a && b && a.isEqual_(b));\n  const records=[];\n  let active=true, painting=false;\n  // Date-only arithmetic uses UTC to avoid daylight-saving gaps.\n  function date(value,cal) {\n    if (!value || typeof value!=='object') return null;\n    const civil=value instanceof Date || value.respondsToSelector_?.('timeIntervalSince1970')\n      ? cal.components_fromDate_(4|8|16,value) : value;\n    const y=read(civil,'year'),m=read(civil,'month'),d=read(civil,'day');\n    if (![y,m,d].every(Number.isInteger) || y<100 || y>9999 || m<1 || m>12 || d<1 || d>31) return null;\n    const stamp=Date.UTC(y,m-1,d);\n    return new Date(stamp).getUTCMonth()===m-1 ? stamp : null;\n  }\n  function cells(row,w,h,cal) {\n    const rtl=read(row,'effectiveUserInterfaceLayoutDirection')===1;\n    const col=i=>rtl?6-i:i;\n    for (const method of ['calendarDateForPoint:','dateForPoint:']) {\n      if (!row.respondsToSelector_(method)) continue;\n      const result=[];\n      let start;\n      for (let i=0;i<7;i++) {\n        const t=date(row.call(method,[(col(i)+0.5)*w/7,Math.min(18,h/2)]),cal);\n        if (t===null) continue;\n        if (start!==undefined && start!==t-i*day) { result.length=0; break; }\n        start=t-i*day;\n        result.push([col(i),t]);\n      }\n      if (result.length) return result;\n    }\n    const anchor = ['startCalendarDate','startDate','calendarDate','firstDate']\n      .map(k=>date(read(row,k),cal)).find(v=>v!==null);\n    if (anchor===undefined) return [];\n    const first=[read(row,'firstWeekday'),read(read(cls('CUIKPreferences'),'sharedPreferences'),'weekStart'),\n      read(cal,'firstWeekday')].find(v=>Number.isInteger(v) && v>=1 && v<=7);\n    if (!first) return [];\n    const stamp=new Date(anchor), start=anchor-((stamp.getUTCDay()+8-first)%7)*day;\n    const result=[];\n    for (let i=0;i<7;i++) {\n      const t=start+i*day;\n      if (new Date(t).getUTCMonth()===stamp.getUTCMonth()) result.push([col(i),t]);\n    }\n    return result;\n  }\n  function add(parent,rect,color,radius) {\n    const v=cls('UIView').alloc().initWithFrame_(rect);\n    v.setUserInteractionEnabled_(false);\n    if (color) v.setBackgroundColor_(color);\n    if (radius) v.layer().setCornerRadius_(radius);\n    parent.addSubview_(v);\n    return v;\n  }\n  function drop(entry) {\n    const i=records.indexOf(entry);\n    if (i===-1) return;\n    records.splice(i,1);\n    entry.layer.removeFromSuperview();\n  }\n  function paint(row) {\n    if (painting || !active) return;\n    painting=true;\n    const old=records.find(item=>same(row,item.row));\n    let layer;\n    try {\n      if (!row.window() || row.isHidden()) return drop(old);\n      const [,,w,h]=row.bounds();\n      if (w<245 || h<34) return drop(old);\n      const cal=read(row,'calendar') || cls('NSCalendar').currentCalendar();\n      if (!['gregorian','iso8601'].includes(read(cal,'calendarIdentifier'))) return drop(old);\n      const points=cells(row,w,h,cal);\n      const data=points.length ? collect(row,cal,points) : [];\n      if (!data.length) return drop(old);\n      const hash=JSON.stringify([w,h,data]);\n      if (old?.hash===hash && old.layer.superview()) return;\n      drop(old);\n      if (records.length>=48) drop(records[0]);\n      layer=add(row,[0,0,w,h]);\n      draw(layer,w/7,h,data);\n      records.push({row,layer,hash});\n    } catch (_) { layer?.removeFromSuperview(); drop(old); }\n    finally { painting=false; }\n  }\n  function collect(row,cal,points) {\n    const choice=pref('days');\n    const days=choice==='Friday and Saturday' ? [5,6] : choice==='Sunday only' ? [0] :\n      choice==='Saturday only' ? [6] : [6,0];\n    return points.filter(([,stamp])=>days.includes(new Date(stamp).getUTCDay()));\n  }\n  function draw(layer,width,height,data) {\n    const choice=pref('color');\n    const rgb=choice==='Orchid'?[0.73,0.35,0.96]:choice==='Honey'?[1,0.62,0.05]:[0.1,0.61,0.99];\n    const alpha=Math.max(4,Math.min(28,Number(pref('alpha'))||12))/100;\n    const tint=cls('UIColor').colorWithRed_green_blue_alpha_(...rgb,alpha);\n    for (const [col] of data) add(layer,[col*width+1,1,width-2,height-2],tint,7);\n  }\n  function refresh() {\n    for (const entry of [...records]) drop(entry);\n    if (active) for (const name of classes) views(name).forEach(paint);\n  }\n  for (const name of classes) {\n    for (const selector of ['layoutSubviews','didMoveToWindow']) {\n      hook(name,selector,(row,orig)=>{\n        const result=orig();\n        paint(row);\n        return result;\n      });\n    }\n  }\n  onPrefs(refresh);\n  onSwitch(on=>{ active=!!on; refresh(); });\n  refresh();\n})();\n",
+  "license": "MIT"
+}

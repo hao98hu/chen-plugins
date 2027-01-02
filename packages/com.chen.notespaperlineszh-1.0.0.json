@@ -1,0 +1,49 @@
+{
+  "id": "com.chen.notespaperlineszh",
+  "name": "备忘录增强 横线纸纹 NotesPaperLines 汉化版",
+  "version": "1.0.0",
+  "author": "Exlon360 · 007over汉化（Chen整理）",
+  "description": "给备忘录叠加可调横线纸纹与可选红色页边线 标记：注入型，注入「备忘录」App（com.apple.mobilenotes），关闭该 App 后需重新注入才生效。 同类：与同类「备忘录增强」插件相邻收录，功能重叠时二选一，勿同时启用叠加。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "应用增强 · 其他应用",
+  "app": "com.apple.mobilenotes",
+  "prefs": [
+    {
+      "kind": "slider",
+      "key": "spacing",
+      "title": "横线间距 (pt)",
+      "min": 16,
+      "max": 44,
+      "step": 1,
+      "default": 26
+    },
+    {
+      "kind": "slider",
+      "key": "strength",
+      "title": "墨线不透明度 (%)",
+      "min": 4,
+      "max": 45,
+      "step": 1,
+      "default": 18
+    },
+    {
+      "kind": "switch",
+      "key": "margin",
+      "title": "红色页边线",
+      "default": true
+    },
+    {
+      "kind": "choice",
+      "key": "color",
+      "title": "强调色",
+      "options": [
+        "Lagoon",
+        "Honey",
+        "Iris",
+        "Rose"
+      ],
+      "default": "Iris"
+    }
+  ],
+  "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  if (cls('NSBundle').mainBundle().bundleIdentifier() !== 'com.apple.mobilenotes') return;\n  const app = cls('UIApplication').sharedApplication();\n  const colors = cls('UIColor'), font = cls('UIFont');\n  let mounted, stop, active = false;\n  function get(object, selector, ...args) {\n    try {\n      if (object?.respondsToSelector_(selector)) return object.call(selector, ...args);\n    } catch (_) {}\n    return null;\n  }\n  const same = (a, b) => a === b || !!(a && b && a.isEqual_(b));\n  const off = value => value === false || value === 0;\n  function eligible(editor) {\n    const win = editor.window();\n    if (!win?.isKeyWindow() || win.isHidden() || !off(get(editor, 'isSecureTextEntry')) ||\n        get(editor, 'markedTextRange') || !editor.isEditable()) return;\n    for (let v = editor; v; v = v.superview()) {\n      if (v.isHidden() || v.alpha() < .05 || get(v, 'isLocked')) return;\n    }\n    // Fail closed before looking at text, even if a protected note is currently unlocked.\n    const storage = get(editor, 'textStorage');\n    const delegates = [editor, get(editor, 'delegate'), get(storage, 'delegate')];\n    for (let next = get(editor, 'nextResponder'); next && delegates.length < 11; next = get(next, 'nextResponder')) {\n      delegates.push(next);\n    }\n    let note;\n    for (const obj of delegates) {\n      const candidate = get(obj, 'note') || obj;\n      if (get(obj, 'isLocked') || get(candidate, 'isLocked')) return;\n      const value = get(candidate, 'isPasswordProtected');\n      if (value == null) continue;\n      if (!off(value)) return;\n      note = candidate;\n    }\n    if (!note) return;\n    const [x,y,w,h] = editor.bounds();\n    const [sx,sy] = editor.convertRect_toView_([x,y,w,h], win);\n    const [top,left,bottom,right] = win.safeAreaInsets(), [,,ww,wh] = win.bounds();\n    const inset = get(editor, 'adjustedContentInset') || [0,0,0,0];\n    const first = Math.max(0, top - sy, inset[0]);\n    let last = Math.min(h - inset[2], wh - bottom - sy);\n    const keyboard = get(get(win, 'keyboardLayoutGuide'), 'layoutFrame');\n    if (keyboard && keyboard[3] > bottom + 40 && keyboard[2] >= w * .7 &&\n        keyboard[0] < sx + w && keyboard[0] + keyboard[2] > sx) {\n      last = Math.min(last, keyboard[1] - sy);\n    }\n    if (!(w >= 240 && last - first > 95 && sx < ww - right && sx + w > left)) return;\n    return {editor, note, storage, x, y: y + first, w, h: last - first};\n  }\n  function context() {\n    if (!active || app.applicationState() !== 0) return;\n    for (const editor of views('UITextView')) {\n      const result = eligible(editor);\n      if (result) return result;\n    }\n  }\n  function color(alpha = 1) {\n    const palette = {Lagoon: [.02,.76,.72], Honey: [1,.68,.18], Iris: [.61,.49,1], Rose: [.96,.32,.52]};\n    return colors.colorWithRed_green_blue_alpha_(...(palette[pref('color')] || palette.Iris),alpha);\n  }\n  function child(parent, kind, frame, bg, radius = 0) {\n    const view = cls(kind).alloc().initWithFrame_(frame);\n    if (bg) view.setBackgroundColor_(bg);\n    if (radius) {\n      view.layer().setCornerRadius_(radius);\n      view.setClipsToBounds_(true);\n    }\n    view.setUserInteractionEnabled_(kind === 'UIButton');\n    parent.addSubview_(view);\n    return view;\n  }\n  function clear() {\n    if (mounted) mounted.layer.removeFromSuperview();\n    mounted = null;\n  }\n  function layer(c) {\n    if (!mounted) {\n      const view = child(c.editor, 'UIView', [c.x,c.y,c.w,c.h]);\n      view.setClipsToBounds_(true);\n      mounted = {layer:view, editor:c.editor, note:c.note};\n    }\n    mounted.layer.setFrame_([c.x,c.y,c.w,c.h]);\n    return mounted;\n  }\n\n  function render(c) {\n    const spacing = Math.max(16,Math.min(44,Number(pref('spacing')) || 26));\n    const alpha = Math.max(.04,Math.min(.45,(Number(pref('strength'))||18)/100));\n    const m = layer(c);\n    const margin = pref('margin') !== false;\n    const y = -((c.y%spacing+spacing)%spacing);\n    // Anchor the sheet to content coordinates so rules travel with a scrolling note.\n    m.layer.setFrame_([c.x,c.y+y,c.w,c.h+spacing*2]);\n    const key = [c.w,c.h,spacing,alpha,margin].join('/');\n    if (m.key === key) return;\n    m.key = key;\n    for (const old of m.layer.subviews()) old.removeFromSuperview();\n    for (let dy=0;dy<c.h+2*spacing;dy+=spacing) {\n      child(m.layer,'UIView',[5,dy,c.w-10,.65],color(alpha));\n    }\n    if (margin) child(m.layer,'UIView',[12,0,1,c.h+spacing*2],\n      colors.colorWithRed_green_blue_alpha_(.96,.26,.31,alpha*1.4));\n  }\n  function refresh() {\n    try {\n      const c = context();\n      if (!c) return clear();\n      if (mounted && (!same(c.editor,mounted.editor) || !same(c.note,mounted.note) ||\n          !same(mounted.layer.superview(),c.editor))) clear();\n      render(c);\n    } catch (_) { clear(); }\n  }\n  function configure(on) {\n    stop?.();\n    stop = null;\n    clear();\n    active = !!on;\n    if (active) {\n      refresh();\n      stop = every(.28,refresh);\n    }\n  }\n  onPrefs(() => { if (active) configure(true); });\n  onSwitch(configure);\n  configure(true);\n})();\n",
+  "license": "MIT"
+}

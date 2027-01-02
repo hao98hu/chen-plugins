@@ -1,0 +1,51 @@
+{
+ "id": "com.chen.safarineonreaderzh",
+ "name": "Safari 外观 霓虹阅读 SafariNeonReader 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "用赛博朋克、暖棕褐或绿色终端配色阅读 Safari 网页，字体与行高可调。注入Safari，关闭该 App 后需重新注入才生效。 同类：与 Safari 增强同类，勿与同类阅读主题同时启用叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilesafari",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "theme",
+   "title": "配色主题",
+   "options": [
+    "Cyberpunk",
+    "Sepia",
+    "Terminal"
+   ],
+   "default": "Cyberpunk"
+  },
+  {
+   "kind": "choice",
+   "key": "font",
+   "title": "字体",
+   "options": [
+    "Match palette",
+    "System",
+    "Book",
+    "Mono",
+    "Rounded"
+   ],
+   "default": "Match palette"
+  },
+  {
+   "kind": "slider",
+   "key": "line",
+   "title": "行高（%）",
+   "min": 130,
+   "max": 220,
+   "step": 5,
+   "default": 165
+  },
+  {
+   "kind": "switch",
+   "key": "glow",
+   "title": "深色标题发光",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const modes={\n    Cyberpunk:['dark','#101024','#e9edff','#5cf7fa','#ff86ee','#28274a'],\n    Sepia:['light','#f4e6c6','#422c23','#844018','#6e4563','#e9d3ae'],\n    Terminal:['dark','#07180f','#b9ffbb','#76ee99','#f7d774','#113b24']\n  };\n  const fonts={\n    'System':'-apple-system, system-ui, sans-serif',\n    'Book':'Iowan Old Style, Georgia, serif',\n    'Mono':'ui-monospace, Menlo, monospace',\n    'Rounded':'ui-rounded, -apple-system, sans-serif'\n  };\n  const query='style[data-exlon360-neon-reader=\"v1\"]';\n  const remove=\"document.querySelector('\"+query+\"')?.remove()\";\n  const tracked=[];\n  const same=(a,b)=>a===b || !!a?.isEqual_(b);\n  const can=(v,s)=>!!v?.respondsToSelector_(s);\n  let enabled=true, stop, apply;\n  function script() {\n    const mode=Object.hasOwnProperty.call(modes,pref('theme'))?pref('theme'):'Cyberpunk';\n    const [scheme,bg,fg,accent,pop,surface]=modes[mode];\n    const family=Object.hasOwnProperty.call(fonts,pref('font'))?fonts[pref('font')]:\n      mode==='Sepia'?fonts.Book:mode==='Terminal'?fonts.Mono:fonts.System;\n    const line=Math.max(1.3,Math.min(2.2,(Number(pref('line'))||165)/100));\n    const css=[\n      'html{color-scheme:'+scheme+'!important}',\n      'html,body,article,main,section,header,footer,aside,nav,div:has(>p),table,td,th{background-color:'+bg+'!important;color:'+fg+'!important}',\n      'body,p,li,dt,dd,h1,h2,h3,h4,h5,h6,blockquote,figcaption{font-family:'+family+'!important;color:'+fg+'!important}',\n      'p,li,dd,blockquote{line-height:'+line+'!important}',\n      'pre,code,kbd,blockquote{background-color:'+surface+'!important;color:'+fg+'!important}',\n      'blockquote{border-inline-start:3px solid '+pop+'!important;padding-inline-start:1em!important}',\n      'a:link,a:link *{color:'+accent+'!important;text-decoration-color:'+accent+'!important}',\n      'a:visited,a:visited *{color:'+pop+'!important}',\n      'h1,h2,h3{color:'+accent+'!important;letter-spacing:.012em!important}',\n      '::selection{background:'+pop+'!important;color:'+bg+'!important}'\n    ];\n    if (pref('glow')!==false && mode!=='Sepia')\n      css.push('h1,h2,h3{text-shadow:0 0 .6em '+accent+'65!important}');\n    // Only constants from the palette and bounded numeric settings enter the page.\n    return \"(()=>{let s=document.querySelector('\"+query+\"');\"+\n      \"if(!s){s=document.createElement('style');s.setAttribute('data-exlon360-neon-reader','v1');\"+\n      \"(document.head||document.documentElement).appendChild(s)}\"+\n      \"const css=\"+JSON.stringify(css.join('\\n'))+\";if(s.textContent!==css)s.textContent=css})()\";\n  }\n  function evaluate(web,code) {\n    const world=cls('WKContentWorld');\n    if (can(world,'defaultClientWorld') && can(web,'evaluateJavaScript:inFrame:inContentWorld:completionHandler:'))\n      web.evaluateJavaScript_inFrame_inContentWorld_completionHandler_(code,null,world.defaultClientWorld(),null);\n    else if (can(web,'evaluateJavaScript:completionHandler:'))\n      web.evaluateJavaScript_completionHandler_(code,null);\n  }\n  function drop(r) {\n    tracked.splice(tracked.indexOf(r),1);\n    try {\n      if (['http','https'].includes(r.web.URL()?.scheme())) evaluate(r.web,remove);\n    } catch (_) {}\n  }\n  function sync(web,force) {\n    let r=tracked.find(x=>same(x.web,web));\n    if (!enabled || !web.window() || web.isHidden() || web.alpha()<.1 ||\n        !['http','https'].includes(web.URL()?.scheme())) {\n      if (r) drop(r);\n      return;\n    }\n    if (web.isLoading()) {\n      if (r) r.pending=true;\n      return;\n    }\n    // A reload may preserve the same back/forward item. Recheck periodically\n    // for same-item navigation and pages that replace their <head>.\n    const entry=can(web,'backForwardList')?web.backForwardList()?.currentItem():null;\n    if (r && !force && !r.pending && same(r.entry,entry) && Date.now()-r.updated<7000) return;\n    evaluate(web,apply);\n    if (!r) { r={web};tracked.push(r); }\n    Object.assign(r,{entry,pending:false,updated:Date.now()});\n  }\n  function scan(force=false) {\n    if (!enabled) return;\n    for (const r of tracked.slice()) if (!r.web.window()) drop(r);\n    for (const web of views('WKWebView')) try { sync(web,force); } catch (_) {}\n  }\n  function update(on) {\n    enabled=!!on;\n    if (stop) stop();\n    stop=null;\n    if (!enabled) return tracked.slice().forEach(drop);\n    apply=script();\n    scan(true);\n    stop=every(.85,()=>scan());\n  }\n  if (cls('WKWebView')) hook('WKWebView','didMoveToWindow',(web,orig)=>{\n    const value=orig();\n    try { sync(web,true); } catch (_) {}\n    return value;\n  });\n  onSwitch(update);\n  onPrefs(()=>update(enabled));\n  update(true);\n})();\n"
+}

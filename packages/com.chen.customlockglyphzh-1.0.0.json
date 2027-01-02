@@ -1,0 +1,61 @@
+{
+ "id": "com.chen.customlockglyphzh",
+ "name": "锁屏特效 自定义像素锁图标 CustomLockGlyph 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "把锁屏闭合挂锁换成动画像素图案，可选骷髅、爱心、三角组合、闪电或终端提示符。 同类：与锁屏锁图标类同类（合集锁屏锁图标 LockIcon 等），二选一，勿同时启用。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "key": "glyph",
+   "title": "图标图案",
+   "default": "Heart",
+   "kind": "choice",
+   "options": [
+    "Heart",
+    "Skull",
+    "Triforce",
+    "Lightning",
+    "Terminal"
+   ]
+  },
+  {
+   "key": "tone",
+   "title": "图标颜色",
+   "default": "Frost",
+   "kind": "choice",
+   "options": [
+    "Frost",
+    "Lemon",
+    "Coral",
+    "Mint",
+    "Orchid"
+   ]
+  },
+  {
+   "key": "size",
+   "title": "图标大小（pt）",
+   "default": 23,
+   "kind": "slider",
+   "min": 15,
+   "max": 32,
+   "step": 1
+  },
+  {
+   "key": "pulse",
+   "title": "柔和脉冲",
+   "default": true,
+   "kind": "switch"
+  },
+  {
+   "key": "period",
+   "title": "周期（秒）",
+   "default": 3,
+   "kind": "slider",
+   "min": 1,
+   "max": 8,
+   "step": 0.5
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.customlockglyph';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const live = [], read = fn => { try { return fn(); } catch (_) { return null; } };\n  const same = (a,b) => a === b || !!(a && b && read(()=>a.isEqual_(b)));\n  const rgb = (hex,a=1) => cls('UIColor').colorWithRed_green_blue_alpha_(\n    (hex>>16&255)/255,(hex>>8&255)/255,(hex&255)/255,a);\n  const number = (key,base,min,max) => {\n    const n = Number(pref(key) ?? base);\n    return Number.isFinite(n) ? Math.min(max,Math.max(min,n)) : base;\n  };\n  function panel(rect,type='UIView') {\n    const v = cls(type).alloc().initWithFrame_(rect);\n    v.setUserInteractionEnabled_(false);\n    v.setAccessibilityElementsHidden_(true);\n    return v;\n  }\n  let enabled = true, drawing = false;\n  function detach(record) {\n    if (!record) return;\n    live.splice(live.indexOf(record),1);\n    read(()=>record.surface.removeFromSuperview());\n    if (record.hidden) read(()=>{\n      if (record.hidden.isHidden() && same(record.hidden.superview(),record.parent))\n        record.hidden.setHidden_(false);\n    });\n  }\n  function apply(view) {\n    if (!enabled || drawing) return;\n    drawing = true;\n    const old = live.find(x=>same(x.view,view));\n    let scene;\n    try {\n      const next = read(()=>view.window() && layout(view,old));\n      if (next && old && next.key === old.key && same(next.host,old.surface.superview()) &&\n          same(next.anchor,old.anchor) && same(next.hide,old.hide)) {\n        // SpringBoard may reset its label or glyph during a layout pass.\n        if (next.hide && !next.hide.isHidden()) {\n          old.hidden = next.hide;\n          old.parent = next.hide.superview();\n          next.hide.setHidden_(true);\n        }\n        return;\n      }\n      detach(old);\n      if (!next) return;\n      const surface = render(next);\n      scene = {view,surface,key:next.key,anchor:next.anchor,hide:next.hide};\n      live.push(scene);\n      next.host.insertSubview_aboveSubview_(surface,next.anchor);\n      if (next.hide && !next.hide.isHidden()) {\n        scene.hidden = next.hide;\n        scene.parent = next.hide.superview();\n        next.hide.setHidden_(true);\n      }\n    } catch (_) { if (scene) detach(scene); }\n    finally { drawing = false; }\n  }\n  function reload() {\n    drawing = true;\n    while (live.length) detach(live[live.length-1]);\n    drawing = false;\n    if (enabled && cls(type)) read(()=>views(type).forEach(apply));\n  }\n  function bind(selectors) {\n    if (!cls(type)) return;\n    for (const method of selectors) read(()=>hook(type,method,(v,orig)=>{\n      const result = orig();\n      apply(v);\n      return result;\n    }));\n    onSwitch(on=>{ enabled = !!on; reload(); });\n    onPrefs(reload);\n    reload();\n  }\n  const type = 'SBUIProudLockIconView';\n  const glyphs = {\n    Skull:[\n      '....#####....',\n      '..#########..',\n      '.###########.',\n      '.###########.',\n      '.##...#...##.',\n      '.##...#...##.',\n      '.##...#...##.',\n      '.#####.#####.',\n      '..###...###..',\n      '...#######...',\n      '...#.#.#.#...',\n      '...#.#.#.#...',\n      '.............'\n    ],\n    Heart:[\n      '.............',\n      '..###...###..',\n      '.#####.#####.',\n      '###.#########',\n      '##.##########',\n      '#############',\n      '.###########.',\n      '..#########..',\n      '...#######...',\n      '....#####....',\n      '.....###.....',\n      '......#......',\n      '.............'\n    ],\n    Triforce:[\n      '......#......',\n      '......#......',\n      '.....#.#.....',\n      '.....#.#.....',\n      '....#####....',\n      '.............',\n      '...#.....#...',\n      '...#.....#...',\n      '..#.#...#.#..',\n      '..#.#...#.#..',\n      '.#...#.#...#.',\n      '.#####.#####.',\n      '.............'\n    ],\n    Lightning:[\n      '.......###...',\n      '......###....',\n      '.....###.....',\n      '....####.....',\n      '...####......',\n      '..##########.',\n      '.##########..',\n      '......####...',\n      '.....####....',\n      '.....###.....',\n      '....###......',\n      '....##.......',\n      '...#.........'\n    ],\n    Terminal:[\n      '.............',\n      '.............',\n      '.##..........',\n      '..##.........',\n      '...##........',\n      '....##.......',\n      '.....##......',\n      '....##.......',\n      '...##........',\n      '..##.........',\n      '.##....#####.',\n      '.......#####.',\n      '.............'\n    ]\n  };\n  function layout(view,old) {\n    const lock = cls('SBLockScreenManager').sharedInstance();\n    if (!lock.isLockScreenVisible() || !lock.isUILocked() || lock.isUIUnlocking()) return null;\n    const sheet = lock.coverSheetViewController();\n    if (!sheet.isMainPageVisible() || sheet.isPasscodeLockVisible() || sheet.isInlinePasscodeLockVisible() ||\n        !view.isDescendantOfView_(sheet.viewIfLoaded())) return null;\n    const pad = view.valueForKey_('lockView');\n    if (!pad?.window() || !pad.isKindOfClass_(cls('BSUICAPackageView')) ||\n        !pad.isDescendantOfView_(view) || pad.alpha()<.98 ||\n        (pad.isHidden() && !same(old?.hidden,pad))) return null;\n    // Some revisions expose the enclosing icon container as the active view.\n    const active = read(()=>view._activeViewsForState_(view.state()));\n    if (Array.isArray(active) && !active.some(v=>same(v,pad) || pad.isDescendantOfView_(v))) return null;\n    const [x,y,w,h] = pad.frame();\n    if (![x,y,w,h].every(Number.isFinite) || Math.min(w,h)<10 || Math.max(w,h)>140) return null;\n    const d = Math.min(number('size',23,15,32),Math.max(w,h)*1.35);\n    const rect = [x+(w-d)/2,y+(h-d)/2,d,d];\n    return {host:pad.superview(),anchor:pad,hide:pad,rect,key:rect.join(',')};\n  }\n  function render({rect}) {\n    const surface = panel(rect), unit = rect[2]/13;\n    const rows = glyphs[pref('glyph')] || glyphs.Heart;\n    const ink = rgb(({Lemon:0xffe275,Coral:0xff718e,Mint:0x6affce,Orchid:0xd3a1ff})[pref('tone')] || 0xf3fbff);\n    const paths = cls('UIBezierPath'), path = paths.bezierPath();\n    rows.forEach((row,y)=>{\n      const runs = /#+/g;\n      let run;\n      while ((run = runs.exec(row)))\n        path.appendPath_(paths.bezierPathWithRect_([run.index*unit,y*unit,run[0].length*unit,unit]));\n    });\n    const art = cls('CAShapeLayer').layer();\n    art.setFrame_(surface.bounds());\n    art.setPath_(path.CGPath());\n    art.setFillColor_(ink.CGColor());\n    art.setShadowColor_(ink.CGColor());\n    art.setShadowOpacity_(.44);\n    art.setShadowRadius_(2.5);\n    art.setShadowOffset_([0,0]);\n    surface.layer().addSublayer_(art);\n    if (pref('pulse') !== false) {\n      const pulse = cls('CAKeyframeAnimation').animationWithKeyPath_('transform.scale');\n      pulse.setValues_([1,1.045,1.095,1.05,1,1.035,1,1,1]);\n      pulse.setDuration_(number('period',3,1,8));\n      pulse.setRepeatCount_(1e7);\n      art.addAnimation_forKey_(pulse,'com.exlon360.customlockglyph.pulse');\n    }\n    return surface;\n  }\n  bind(['layoutSubviews','didMoveToWindow','setState:','setState:animated:']);\n  if (typeof onPost === 'function') read(()=>onPost('com.apple.springboard.lockstate',reload));\n})();\n\n});\n"
+}

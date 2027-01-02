@@ -1,0 +1,43 @@
+{
+ "id": "com.chen.matrixkeyszh",
+ "name": "键盘特效 代码雨 MatrixKeys 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "可见键盘后方绿色代码雨动画，落速、光晕与不透明度可调。注入备忘录（可在 Apps 页改注入到其他 App），关闭该 App 后需重新注入才生效。 与键盘特效同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilenotes",
+ "prefs": [
+  {
+   "kind": "slider",
+   "key": "speed",
+   "title": "速度（点/秒）",
+   "min": 20,
+   "max": 180,
+   "default": 66,
+   "step": 2
+  },
+  {
+   "kind": "slider",
+   "key": "glow",
+   "title": "字符光晕（%）",
+   "min": 0,
+   "max": 100,
+   "default": 50,
+   "step": 5
+  },
+  {
+   "kind": "slider",
+   "key": "opacity",
+   "title": "不透明度（%）",
+   "min": 0,
+   "max": 100,
+   "default": 50,
+   "step": 5
+  },
+  {
+   "kind": "note",
+   "title": "需要开启 Stay without jinsb，且键盘由本 App 承载。安全输入框与远程键盘会跳过。"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  if (typeof newClass !== 'function' || !cls('UIKBKeyplaneView')) return;\n  const app = cls('UIApplication').sharedApplication();\n  const responders = cls('UIResponder');\n  let live, stop, active = true;\n  const matches = (a,b) => a === b || !!(a && b && a.isEqual_(b));\n  const level = (key, fallback, min, max) => {\n    const value = Number(pref(key) ?? fallback);\n    return Number.isFinite(value) ? Math.max(min,Math.min(value,max)) : fallback;\n  };\n  function allowed() {\n    if (app.applicationState() !== 0 || !responders.respondsToSelector_('_globalFirstResponder')) return false;\n    const input = responders._globalFirstResponder();\n    if (!input || !input.isFirstResponder() || !input.respondsToSelector_('isSecureTextEntry')) return false;\n    const secure = input.isSecureTextEntry();\n    if (secure !== false && secure !== 0) return false;\n    return !input.respondsToSelector_('textContentType') ||\n      !/password|onetimecode|creditcard/i.test(input.textContentType() || '');\n  }\n  function clear() {\n    const old = live;\n    live = null;\n    if (!old) return;\n    old.canvas.removeFromSuperview();\n    old.layers.forEach(layer=>layer.removeAnimationForKey_(animationKey));\n  }\n\n  const animationKey = 'com.exlon360.matrixkeys.fall', normal = 50;\n  const symbols = '01ABCDEFX<>+アイウエオカキクケコサシスセソツ';\n  function draw(host,scene) {\n    const {view,canvas,frame:[,,width,height],layers} = scene;\n    const speed = level('speed',66,20,180);\n    const glow = level('glow',50,0,100)/100;\n    const count = Math.min(36,Math.floor(width/21));\n    const font = cls('UIFont').monospacedSystemFontOfSize_weight_(12,0.1);\n    const green = (light,alpha)=>cls('UIColor').colorWithRed_green_blue_alpha_(light,1,0.45+0.5*light,alpha);\n    const tint = green(0.05,1);\n    for (let i=0; i<count; i++) {\n      const lines = 4 + Math.floor(Math.random()*5);\n      const x = width*(i+0.5)/count - 9;\n      const trail = cls('UIView').alloc().initWithFrame_([x,-lines*16,18,lines*16]);\n      canvas.addSubview_(trail);\n      for (let j=0; j<3; j++) {\n        const start = [0,lines-3,lines-1][j];\n        const n = [lines-3,2,1][j];\n        const text = cls('UILabel').alloc().initWithFrame_([0,start*16,18,n*16]);\n        text.setNumberOfLines_(n);\n        text.setTextAlignment_(1);\n        text.setFont_(font);\n        text.setTextColor_(green([0.05,0.23,0.85][j],[0.3,0.65,1][j]));\n        text.setText_(Array.from({length:n},()=>symbols[Math.floor(Math.random()*symbols.length)]).join('\\n'));\n        trail.addSubview_(text);\n        if (j===2 && glow>0) {\n          const light = text.layer();\n          light.setShadowColor_(tint.CGColor());\n          light.setShadowOpacity_(glow);\n          light.setShadowOffset_([0,0]);\n          light.setShadowRadius_(2+4*glow);\n        }\n      }\n      const travel = height + lines*16;\n      const duration = travel/(speed*(0.8+0.4*Math.random()));\n      const fall = cls('CABasicAnimation').animationWithKeyPath_('transform.translation.y');\n      fall.setFromValue_(0);\n      fall.setToValue_(travel);\n      fall.setDuration_(duration);\n      fall.setTimeOffset_(Math.random()*duration);\n      fall.setRepeatCount_(1000000);\n      trail.layer().addAnimation_forKey_(fall,animationKey);\n      layers.push(trail.layer());\n    }\n    host.insertSubview_belowSubview_(canvas,view);\n  }\n\n  function usable(v) {\n    if (!v?.window() || !v.superview()) return false;\n    for (let p=v; p; p=p.superview()) if (p.isHidden() || p.alpha() < 0.02) return false;\n    return true;\n  }\n  function refresh(candidate) {\n    if (!active) return;\n    try {\n      if (!allowed() || level('opacity',normal,0,100) === 0) return clear();\n      const view = usable(candidate) ? candidate : usable(live?.view) ? live.view :\n        views('UIKBKeyplaneView').find(usable);\n      if (!view) return clear();\n      const host = view.superview();\n      const frame = view.convertRect_toView_(view.bounds(),host);\n      if (frame[2] < 120 || frame[3] < 65 || !frame.every(Number.isFinite)) return clear();\n      const plane = view.keyplane();\n      if (live && matches(live.view,view) && matches(live.canvas.superview(),host) &&\n          matches(live.plane,plane) && frame.every((n,i)=>n===live.frame[i])) return;\n      clear();\n      const canvas = cls('UIView').alloc().initWithFrame_(frame);\n      canvas.setAccessibilityElementsHidden_(true);\n      canvas.setUserInteractionEnabled_(false);\n      canvas.setClipsToBounds_(true);\n      canvas.setAlpha_(level('opacity',normal,0,100)/100);\n      live = {view,plane,frame,canvas,layers:[]};\n      draw(host,live);\n    } catch (_) { clear(); }\n  }\n  function configure(on) {\n    active = !!on;\n    if (stop) stop();\n    stop = null;\n    clear();\n    if (!active || level('opacity',normal,0,100) === 0) return;\n    refresh();\n    stop = every(0.5,()=>refresh());\n  }\n  for (const selector of ['didMoveToWindow','setKeyplane:']) {\n    hook('UIKBKeyplaneView',selector,(view,orig)=>{\n      const result = orig();\n      refresh(view);\n      return result;\n    });\n  }\n  onSwitch(configure);\n  onPrefs(()=>configure(active));\n  configure(true);\n})();\n"
+}

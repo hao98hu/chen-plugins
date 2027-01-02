@@ -1,0 +1,53 @@
+{
+ "id": "com.chen.lasergridkeyboardzh",
+ "name": "键盘特效 激光网格 LaserGridKeyboard 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "键盘上流动发光轨道，点按按键时发出双重冲击波（注入「备忘录」）。 同类：与键盘特效代码雨、按键火花等同类，勿同时启用多个键盘特效。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilenotes",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "style",
+   "title": "网格配色",
+   "options": [
+    "Ion",
+    "Punch",
+    "Solar"
+   ],
+   "default": "Ion"
+  },
+  {
+   "kind": "slider",
+   "key": "opacity",
+   "title": "网格不透明度（%）",
+   "min": 10,
+   "max": 75,
+   "default": 40,
+   "step": 5
+  },
+  {
+   "kind": "slider",
+   "key": "period",
+   "title": "流动周期（秒）",
+   "min": 2,
+   "max": 10,
+   "default": 4,
+   "step": 1
+  },
+  {
+   "kind": "switch",
+   "key": "motion",
+   "title": "网格动画",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "wave",
+   "title": "点按冲击波",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const planeClass = 'UIKBKeyplaneView';\n  if (!cls(planeClass)) return;\n  const palettes = {\n    Ion:[[.05,.89,1],[.78,.22,1]],\n    Punch:[[1,.16,.52],[.21,1,.8]],\n    Solar:[[1,.78,.18],[1,.19,.04]]\n  };\n  const same = (a,b) => a===b || !!a?.isEqual_(b);\n  const hue = (rgb,alpha) => cls('UIColor').colorWithRed_green_blue_alpha_(...rgb,alpha).CGColor();\n  const waves = new Set();\n  let active=true, scene, stop;\n  function eligible() {\n    if (cls('UIApplication').sharedApplication().applicationState()!==0) return false;\n    const R=cls('UIResponder');\n    const v=R.respondsToSelector_('_globalFirstResponder') && R._globalFirstResponder();\n    return v && v.window() && v.isFirstResponder() && v.respondsToSelector_('isSecureTextEntry') &&\n      [false,0].includes(v.isSecureTextEntry()) && (!v.respondsToSelector_('textContentType') ||\n      !/password|onetimecode|creditcard/i.test(v.textContentType()||''));\n  }\n  function visible(v) {\n    if (!v?.window()) return false;\n    for (;v;v=v.superview()) if (v.isHidden() || v.alpha()<.1) return false;\n    return true;\n  }\n  function remove(layer) {\n    if (waves.delete(layer)) layer.removeFromSuperlayer();\n  }\n  function reset() {\n    waves.forEach(remove);\n    scene?.canvas.removeFromSuperview();\n    scene=null;\n  }\n  function stroke(path,color,width) {\n    const line=cls('CAShapeLayer').layer();\n    line.setFrame_(scene.canvas.bounds());\n    line.setPath_(path.CGPath());\n    line.setFillColor_(null);\n    line.setStrokeColor_(color);\n    line.setLineWidth_(width);\n    scene.canvas.layer().addSublayer_(line);\n    return line;\n  }\n  function animate(layer,key,values,seconds,phase) {\n    const a=cls('CAKeyframeAnimation').animationWithKeyPath_(key);\n    a.setValues_(values);\n    a.setDuration_(seconds);\n    if (phase!=null) {\n      a.setTimeOffset_(phase*seconds);\n      a.setRepeatCount_(1000000);\n    }\n    layer.addAnimation_forKey_(a,'LaserGrid.'+key);\n  }\n  function draw(w,h) {\n    const [a,b]=scene.colors, path=cls('UIBezierPath');\n    const alpha=Math.min(.75,Math.max(.1,(Number(pref('opacity'))||40)/100));\n    const period=Math.min(10,Math.max(2,Number(pref('period'))||4));\n    const rays=path.bezierPath();\n    for(let i=-16;i<=16;i++) {\n      rays.moveToPoint_([w*(.5+i/32),0]);\n      rays.addLineToPoint_([w*(.5+i/10),h]);\n    }\n    stroke(rays,hue(a,alpha*.28),4);\n    stroke(rays,hue(a,alpha),.9);\n    const rail=path.bezierPath();\n    rail.moveToPoint_([0,0]);rail.addLineToPoint_([w,0]);\n    for(let i=0;i<9;i++) {\n      const phase=(i+.25)/9;\n      const line=stroke(rail,hue(b,alpha),1.2);\n      line.setPosition_([w/2,h*(.5+phase**1.65)]);\n      if(pref('motion')!==false) {\n        animate(line,'position.y',Array.from({length:20},(_,j)=>h*(.5+(j/19)**1.65)),period,phase);\n        animate(line,'opacity',[0,.9,1,1,1,1,0],period,phase);\n      }\n    }\n  }\n  function sync(plane) {\n    if (!active) return;\n    try {\n      if (!eligible()) return reset();\n      const host=visible(plane)?plane:visible(scene?.host)?scene.host:views(planeClass).find(visible);\n      if (!host) return reset();\n      const bounds=host.bounds(), [,,w,h]=bounds;\n      if (!bounds.every(Number.isFinite) || w<120 || h<60) return reset();\n      if (scene && same(host,scene.canvas.superview()) && scene.key===bounds.join()) return;\n      reset();\n      const canvas=cls('UIView').alloc().initWithFrame_(bounds);\n      scene={host,canvas,key:bounds.join(),colors:palettes[pref('style')]||palettes.Ion};\n      canvas.setUserInteractionEnabled_(false);\n      canvas.setAccessibilityElementsHidden_(true);\n      canvas.setClipsToBounds_(true);\n      draw(w,h);\n      host.addSubview_(canvas);\n    } catch (_) { reset(); }\n  }\n  function ripple([x,y]) {\n    const [,,w,h]=scene.canvas.bounds();\n    if (!(x>=0 && y>=0 && x<w && y<h)) return;\n    for(let i=0;i<2;i++) {\n      if (waves.size>=8) remove(waves.values().next().value);\n      const radius=i?20:32;\n      const ring=stroke(cls('UIBezierPath').bezierPathWithOvalInRect_([x-radius,y-radius,2*radius,2*radius]),\n        hue(scene.colors[i],1),i?1:2);\n      waves.add(ring);\n      ring.setAnchorPoint_([x/w,y/h]);ring.setPosition_([x,y]);ring.setOpacity_(0);\n      animate(ring,'transform.scale',[.04,.67,.9,1],.36);\n      animate(ring,'opacity',[1,.83,.44,0],.36);\n      after(.38,()=>remove(ring));\n    }\n  }\n  if (cls('UIKeyboardLayout')) hook('UIKeyboardLayout','touchesBegan:withEvent:',(layout,orig,touches)=>{\n    const result=orig();\n    if (!active || pref('wave')===false) return result;\n    try {\n      if (layout.respondsToSelector_('currentKeyplaneView')) {\n        const plane=layout.currentKeyplaneView();\n        sync(plane);\n        if (scene && same(scene.host,plane)) {\n          const batch=Array.isArray(touches)?touches:touches.allObjects();\n          for (const t of batch.slice(0,4)) ripple(t.locationInView_(scene.canvas));\n        }\n      }\n    } catch (_) { reset(); }\n    return result;\n  });\n  function update(on) {\n    active=!!on;\n    if (stop) stop();\n    stop=null;reset();\n    if (active) { sync();stop=every(.45,()=>sync()); }\n  }\n  onSwitch(update);\n  onPrefs(()=>update(active));\n  update(true);\n})();\n"
+}

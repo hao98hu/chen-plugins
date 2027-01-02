@@ -1,0 +1,54 @@
+{
+ "id": "com.chen.weatheratmospherefxzh",
+ "name": "天气外观 暴雪闪电氛围 WeatherAtmosphereFX 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "在天气界面与边缘预报卡片上叠加暴雪或缓慢分叉的闪电，带发光仪表边框。注入天气，关闭该 App 后需重新注入才生效。 ⚠️注意：闪电模式包含光脉冲；对光敏感请选择「HUD only」（仅 HUD）。 同类：与天气外观类同类，勿与同类天气特效同时启用叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.weather",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "scene",
+   "title": "氛围场景",
+   "options": [
+    "Blizzard",
+    "Lightning",
+    "Storm and snow",
+    "HUD only"
+   ],
+   "default": "Blizzard"
+  },
+  {
+   "kind": "slider",
+   "key": "strength",
+   "title": "氛围强度（%）",
+   "min": 10,
+   "max": 100,
+   "step": 5,
+   "default": 60
+  },
+  {
+   "kind": "switch",
+   "key": "cards",
+   "title": "给预报卡片加框",
+   "default": true
+  },
+  {
+   "kind": "choice",
+   "key": "accent",
+   "title": "HUD 颜色",
+   "options": [
+    "Ice",
+    "Amber",
+    "Mint"
+   ],
+   "default": "Ice"
+  },
+  {
+   "kind": "note",
+   "title": "闪电模式包含光脉冲；不想看到动画请选择「HUD only」（仅 HUD）。"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  if (cls('NSBundle').mainBundle().bundleIdentifier() !== 'com.apple.weather') return;\n  const app = cls('UIApplication').sharedApplication();\n  const same = (a,b) => a === b || !!(a && b && a.isEqual_(b));\n  const tint = (r,g,b,a=1) => cls('UIColor').colorWithRed_green_blue_alpha_(r,g,b,a);\n  const amount = (key,value,min,max) => {\n    const x = Number(pref(key) ?? value);\n    return Number.isFinite(x) ? Math.min(max,Math.max(min,x)) : value;\n  };\n  function sheet(box,type='UIView') {\n    const view = cls(type).alloc().initWithFrame_(box);\n    view.setUserInteractionEnabled_(false);\n    view.setAccessibilityElementsHidden_(true);\n    return view;\n  }\n  function visible(view) {\n    const win = view.window();\n    if (!win || !win.isKeyWindow() || win.windowLevel() !== 0) return false;\n    for (let p=view;p;p=p.superview()) if (p.isHidden() || p.alpha()<0.03) return false;\n    const [x,y,w,h] = view.convertRect_toView_(view.bounds(),win);\n    const [,,width,height] = win.bounds();\n    return x+w>0 && y+h>0 && x<width && y<height;\n  }\n  let enabled = true, stop;\n  const attached = [];\n  function marker(v) {\n    return (String(v.call('class'))+' '+String(v.accessibilityIdentifier() || '')).toLowerCase().replace(/[^a-z]/g,'');\n  }\n  function reduced() {\n    const ax=cls('AXSettings');\n    const settings=ax?.respondsToSelector_('sharedInstance') && ax.sharedInstance();\n    if (settings && settings.respondsToSelector_('reduceMotionEnabled')) return !!settings.reduceMotionEnabled();\n    const ua=cls('UIAccessibility');\n    return !!(ua?.respondsToSelector_('isReduceMotionEnabled') && ua.isReduceMotionEnabled());\n  }\n  function candidates() {\n    const win=views('UIWindow').find(v=>v.isKeyWindow() && !v.isHidden() && v.windowLevel()===0);\n    if (!win) return [];\n    const box=win.bounds(), result=[];\n    const scene=pref('scene') || 'Blizzard';\n    if (!reduced() && scene!=='HUD only')\n      result.push({host:win,box,scene,key:box.join(',')+scene});\n    if (pref('cards')!==false) {\n      const queue=[win];\n      for (let i=0;i<queue.length && i<240;i++) {\n        const v=queue[i];\n        if (v.isHidden() || v.alpha()<.05 || attached.some(item=>same(v,item.panel))) continue;\n        const rect=v.bounds(), [,,w,h]=rect;\n        if (w<100 || h<62) continue;\n        const id=marker(v);\n        if (/alert|warning|emergency|webview|mapview|keyboard/.test(id)) continue;\n        if (w<box[2] && h<box[3]*.65 && visible(v) &&\n            (/weathercard|weatherwidget|forecastcard|weathermodule|weathercomponent|forecastmodule|forecasttile|summarycard|forecastview/.test(id) ||\n            (v.layer().cornerRadius()>=12 && /module|tile|card|platter|collectionviewcell/.test(id)))) {\n          result.push({host:v,box:rect,key:rect.join(',')});\n          if (result.length>=20) break;\n        } else if (queue.length<240) queue.push(...v.subviews().slice(0,240-queue.length));\n      }\n    }\n    return result;\n  }\n  function ink(panel,path,color,width,fill=false) {\n    const line=cls('CAShapeLayer').layer();\n    line.setFrame_(panel.bounds());\n    line.setPath_(path.CGPath());\n    line.setFillColor_(fill ? color.CGColor() : null);\n    line.setStrokeColor_(fill ? null : color.CGColor());\n    line.setLineWidth_(width);\n    line.setLineCap_('round');\n    line.setLineJoin_('round');\n    panel.layer().addSublayer_(line);\n    return line;\n  }\n  function animate(layer,key,values,duration,offset=0,times) {\n    const animation=cls('CAKeyframeAnimation').animationWithKeyPath_(key);\n    animation.setValues_(values);\n    if (times) animation.setKeyTimes_(times);\n    animation.setDuration_(duration);\n    animation.setTimeOffset_(offset);\n    animation.setRepeatCount_(1000000);\n    layer.addAnimation_forKey_(animation,'exlon.atmosphere.'+key);\n  }\n  function frame(panel,w,h) {\n    const rgb={Ice:[.54,.96,1],Amber:[1,.74,.32],Mint:[.29,1,.79]}[pref('accent')] || [.54,.96,1];\n    panel.layer().setCornerRadius_(15);\n    panel.layer().setBorderColor_(tint(...rgb,.46).CGColor());\n    panel.layer().setBorderWidth_(.8);\n    const corners=cls('UIBezierPath').bezierPath();\n    for (const x of [1,-1]) for (const y of [1,-1]) {\n      const point=(a,b)=>[(x<0?w:0)+x*a,(y<0?h:0)+y*b];\n      corners.moveToPoint_(point(20,4));\n      corners.addLineToPoint_(point(12,4));\n      corners.addLineToPoint_(point(4,12));\n      corners.addLineToPoint_(point(4,20));\n    }\n    for (let i=0;i<7;i++) {\n      const x=w/2+(i-3)*5;\n      corners.moveToPoint_([x,h-3]);\n      corners.addLineToPoint_([x,h-(i===3?9:6)]);\n    }\n    ink(panel,corners,tint(...rgb,.85),1.6);\n  }\n  function snow(panel,w,h,gain) {\n    const paths=cls('UIBezierPath');\n    for (let group=0;group<4;group++) {\n      const path=paths.bezierPath(), size=1.4+group*1.08;\n      // A duplicated tile makes the motion seamless across the full height.\n      for (let j=0;j<120-group*19;j++) {\n        const x=Math.random()*(w+120)-60,y=Math.random()*h;\n        for (const dy of [0,-h]) path.appendPath_(paths.bezierPathWithOvalInRect_([x,y+dy,size,size]));\n      }\n      const layer=ink(panel,path,tint(.94,.98,1,gain*(.48+.15*group)),0,true);\n      const period=8-group*1.6;\n      animate(layer,'transform.translation.y',[0,h],period,period*group/4);\n      animate(layer,'transform.translation.x',[-28,4,32,6,-28],period*1.5,group);\n    }\n  }\n  function bolts(panel,w,h,gain) {\n    for (let j=0;j<2;j++) {\n      const path=cls('UIBezierPath').bezierPath();\n      let x=w*(j ? .73 : .31),y=0;\n      path.moveToPoint_([x,y]);\n      for (let i=0;i<13;i++) {\n        x=Math.max(22,Math.min(w-22,x+(Math.random()-.5)*62));\n        y+=h*(.025+Math.random()*.024);\n        path.addLineToPoint_([x,y]);\n        if (i===4 || i===8) {\n          path.addLineToPoint_([x-24,y+17]);\n          path.addLineToPoint_([x-16,y+18]);\n          path.addLineToPoint_([x-39,y+44]);\n          path.moveToPoint_([x,y]);\n        }\n      }\n      const bolt=ink(panel,path,tint(.88,.93,1),2.2);\n      bolt.setShadowColor_(tint(.42,.62,1).CGColor());\n      bolt.setShadowRadius_(9);\n      bolt.setShadowOffset_([0,0]);\n      bolt.setShadowOpacity_(1);\n      bolt.setOpacity_(0);\n      animate(bolt,'opacity',[0,0,gain,gain*.43,0,0],14,7*j,[0,.21,.225,.244,.29,1]);\n    }\n  }\n  function render({box,scene}) {\n    const panel=sheet(box), [,,w,h]=box;\n    if (!scene) frame(panel,w,h);\n    else {\n      panel.setClipsToBounds_(true);\n      const gain=amount('strength',60,10,100)/100;\n      if (scene!=='Lightning') snow(panel,w,h,gain);\n      if (scene!=='Blizzard') bolts(panel,w,h,gain);\n    }\n    return panel;\n  }\n  function clear(item) {\n    item.panel.removeFromSuperview();\n    attached.splice(attached.indexOf(item),1);\n  }\n  function refresh() {\n    if (!enabled) return;\n    const keep = new Set();\n    try {\n      if (app.applicationState() !== 0) return;\n      for (const spec of candidates()) {\n        const {host,key,image} = spec;\n        const old = attached.find(o => same(host,o.host));\n        if (old && old.key === key && same(image,old.image) && same(host,old.panel.superview())) {\n          keep.add(old);\n          continue;\n        }\n        if (old) clear(old);\n        try {\n          const panel = render(spec);\n          if (!panel) continue;\n          if (spec.below) host.insertSubview_belowSubview_(panel,spec.below);\n          else host.addSubview_(panel);\n          const item = {host,key,image,panel};\n          attached.push(item);\n          keep.add(item);\n        } catch (_) {} // Unsupported renderer. Leave the underlying view intact.\n      }\n    } catch (_) {} finally {\n      for (const item of attached.slice()) if (!keep.has(item)) clear(item);\n    }\n  }\n  function configure(on) {\n    enabled = !!on;\n    if (stop) stop();\n    stop = null;\n    for (const item of attached.slice()) clear(item);\n    if (!enabled) return;\n    refresh();\n    stop = every(0.85,refresh);\n  }\n  onPrefs(()=>configure(enabled));\n  onSwitch(configure);\n  configure(true);\n})();\n"
+}

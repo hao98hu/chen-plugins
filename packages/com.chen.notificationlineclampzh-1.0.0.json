@@ -1,0 +1,33 @@
+{
+  "id": "com.chen.notificationlineclampzh",
+  "name": "通知 预览行数限制 NotificationLineClamp 汉化版",
+  "version": "1.0.0",
+  "author": "Exlon360 · 007over汉化（Chen整理）",
+  "description": "限制短通知卡片与横幅可见的预览行数 同类：与同类「通知」插件相邻收录，功能重叠时二选一，勿同时启用叠加。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "锁屏与通知",
+  "prefs": [
+    {
+      "kind": "slider",
+      "key": "lines",
+      "title": "最大可见行数",
+      "default": 1,
+      "min": 1,
+      "max": 4,
+      "step": 1
+    },
+    {
+      "kind": "switch",
+      "key": "banner",
+      "title": "来通知横幅",
+      "default": true
+    },
+    {
+      "kind": "switch",
+      "key": "list",
+      "title": "通知列表",
+      "default": true
+    }
+  ],
+  "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.notificationlineclamp';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次激活时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const type='NCNotificationShortLookView', records=new Map();\n  const safe=fn=>{ try { return fn(); } catch (_) { return null; } };\n  const same=(a,b)=>a===b || !!(a && b && a.isEqual_(b));\n  let enabled=true;\n  function clear(view) {\n    const record=records.get(view);\n    records.delete(view);\n    if (!record) return;\n    for (const item of record) safe(()=>{\n      if (same(item.layer.mask(),item.mask)) item.layer.setMask_(null);\n    });\n  }\n  function cap(view) {\n    if (!enabled || !view.window() || view.isNotificationContentViewHidden()) return clear(view);\n    const banner=view.call('_isBanner');\n    if (pref(banner?'banner':'list')===false) return clear(view);\n    const host=view.notificationContentView();\n    const lines=Math.max(1,Math.min(4,Math.round(Number(pref('lines')??1))));\n    const previous=records.get(view)||[], next=[];\n    for (const sel of ['_secondaryLabel','_secondaryTextView']) {\n      const label=safe(()=>host.call(sel));\n      if (!label || !label.window() || label.isHidden()) continue;\n      const layer=label.layer(), current=layer.mask();\n      const old=previous.find(r=>same(r.layer,layer) && same(r.mask,current));\n      if (current && !old) continue;\n      const [x,y,w,h]=label.bounds();\n      const inset=sel==='_secondaryTextView' ? label.textContainerInset()[0] : 0;\n      const line=label.font().lineHeight();\n      const height=Math.ceil(inset+line*lines);\n      if (!(line>=6 && height>=6 && height<h-1 && w>5)) continue;\n      next.push({layer,old,frame:[x,y,w,height]});\n    }\n    if (next.length===previous.length && next.every(r=>r.old?.key===r.frame.join(','))) return;\n    clear(view);\n    if (!next.length) return;\n    // Intersect the current rendering with an opaque rectangle. Never increase\n    // the system line count, unhide text, or change a notification's content.\n    const applied=[];\n    records.set(view,applied);\n    for (const {layer,frame} of next) {\n      if (layer.mask()) continue;\n      const mask=cls('CALayer').layer();\n      mask.setFrame_(frame);\n      mask.setBackgroundColor_(cls('UIColor').blackColor().CGColor());\n      applied.push({layer,mask,key:frame.join(',')});\n      layer.setMask_(mask);\n    }\n  }\n  function apply(v) { try { cap(v); } catch (_) { clear(v); } }\n  function refresh() {\n    for (const v of records.keys()) clear(v);\n    if (enabled) for (const v of views(type)) apply(v);\n  }\n  for (const sel of ['layoutSubviews','didMoveToWindow','setNotificationContentViewHidden:'])\n    hook(type,sel,(v,orig)=>{ const result=orig(); if (enabled) apply(v); return result; });\n  onSwitch(on=>{enabled=!!on; refresh();});\n  onPrefs(refresh);\n  refresh();\n})();\n\n});\n",
+  "license": "MIT"
+}

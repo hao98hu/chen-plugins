@@ -1,0 +1,49 @@
+{
+ "id": "com.chen.touchheatmaphomezh",
+ "name": "触摸热力图 TouchHeatmapHome 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "主屏幕上实时显示重复触摸的密度热力图，逐渐消退。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "趣味娱乐",
+ "prefs": [
+  {
+   "kind": "slider",
+   "key": "pitch",
+   "title": "格子大小（pt）",
+   "min": 24,
+   "max": 72,
+   "step": 4,
+   "default": 40
+  },
+  {
+   "kind": "slider",
+   "key": "life",
+   "title": "半衰期（秒）",
+   "min": 2,
+   "max": 30,
+   "step": 1,
+   "default": 8
+  },
+  {
+   "kind": "choice",
+   "key": "palette",
+   "title": "热力色阶",
+   "options": [
+    "Ember",
+    "Arctic",
+    "Bloom"
+   ],
+   "default": "Ember"
+  },
+  {
+   "kind": "slider",
+   "key": "strength",
+   "title": "峰值不透明度（%）",
+   "min": 15,
+   "max": 100,
+   "step": 5,
+   "default": 75
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.touchheatmaphome';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const level=(key,d,lo,hi)=>{\n    const n=Number(pref(key) ?? d);\n    return Number.isFinite(n)? Math.max(lo,Math.min(hi,n)) : d;\n  };\n  const color=(hex,a=1)=>cls('UIColor').colorWithRed_green_blue_alpha_(\n    (hex>>16)/255,((hex>>8)&255)/255,(hex&255)/255,a);\n  function home() {\n    const icons=cls('SBIconController').sharedInstance().iconManager();\n    return cls('UIApplication').sharedApplication().isShowingHomescreen() &&\n      !cls('SBLockScreenManager').sharedInstance().isUILocked() &&\n      !cls('SBControlCenterCoordinator')?.sharedInstanceIfExists()?.isVisible() &&\n      !icons.isEditing() && !icons.isIconDragging() && !icons.hasOpenFolder();\n  }\n  function prepare(s) {\n    s.pitch=level('pitch',40,24,72);\n    s.halfLife=1000*level('life',8,2,30);\n    s.alpha=level('strength',75,15,100)/100;\n    const colors={Ember:[0x1bbaff,0x27ffc7,0xffca16,0xff392d],Arctic:[0x707aff,0x18e9fa,0x9bffea,0xffffff],\n      Bloom:[0x754aff,0xf62eab,0xff8768,0xffefbc]};\n    s.tones=colors[pref('palette')] || colors.Ember;\n  }\n  function discard(s,key) {\n    s.cells.get(key).patch.removeFromSuperview();\n    s.cells.delete(key);\n  }\n  function paint(s,bin) {\n    const value=bin.weight;\n    const grade=value>=3.25?3:value>=2.25?2:value>=1.25?1:0;\n    if (grade!==bin.grade) {\n      bin.grade=grade;\n      bin.rings.forEach((v,i)=>v.setBackgroundColor_(color(s.tones[grade],[.13,.26,.58,.93][i])));\n    }\n    bin.patch.setAlpha_(s.alpha*Math.min(1,value*.45));\n  }\n  function fade(s,bin,now) {\n    bin.weight*=Math.pow(.5,Math.max(0,now-bin.time)/s.halfLife);\n    bin.time=now;\n  }\n  function decay(s) {\n    const now=Date.now();\n    for (const [key,bin] of s.cells) {\n      fade(s,bin,now);\n      if (bin.weight<.06) discard(s,key);\n      else paint(s,bin);\n    }\n  }\n  function mark(s,[x,y]) {\n    const [left,top,w,h]=s.bounds;\n    x-=left;y-=top;\n    if (!(x>=0 && x<w && y>=0 && y<h)) return;\n    // Only the index of the coarse cell survives the callback.\n    const d=s.pitch, col=Math.floor(x/d), row=Math.floor(y/d), key=col+':'+row;\n    let bin=s.cells.get(key);\n    if (!bin) {\n      if (s.cells.size>=48) discard(s,s.cells.keys().next().value);\n      const cx=Math.min(w-4,d*(col+.5)), cy=Math.min(h-4,d*(row+.5));\n      const patch=cls('UIView').alloc().initWithFrame_([cx-d,cy-d,d*2,d*2]);\n      patch.setUserInteractionEnabled_(false);\n      const rings=[1,.74,.48,.215].map(scale=>{\n        const r=d*scale;\n        const v=cls('UIView').alloc().initWithFrame_([d-r,d-r,r*2,r*2]);\n        v.layer().setCornerRadius_(r);\n        patch.addSubview_(v);\n        return v;\n      });\n      bin={weight:0,time:Date.now(),patch,rings};\n      s.canvas.addSubview_(patch);\n    }\n    fade(s,bin,Date.now());\n    bin.weight=Math.min(5,bin.weight+1);\n    s.cells.delete(key);\n    s.cells.set(key,bin);\n    paint(s,bin);\n  }\n  if (typeof newClass!=='function') return;\n  let active=true, scene=null, cancel;\n  function receive(self,orig,g,touch) {\n    try {\n      const root=scene?.root;\n      if (active && root?.window() && home() && g.view()?.isEqual_(root)) {\n        for (let v=touch.view();v;v=v.superview()) {\n          if (v.respondsToSelector_('isSecureTextEntry') && v.isSecureTextEntry()) break;\n          if (v.isEqual_(root)) {\n            mark(scene,touch.locationInView_(root));\n            return false;\n          }\n        }\n      }\n    } catch (_) {}\n    return false;\n  }\n  const observer=newClass('ExlonHeatObserver','NSObject',{\n    'gestureRecognizer:shouldReceiveTouch:':['B@:@@',receive],\n    'track:':['v@:@',()=>{}]\n  }).alloc().init();\n  function clear() {\n    const old=scene;\n    scene=null;\n    if (!old) return;\n    old.gesture.setDelegate_(null);\n    old.root.removeGestureRecognizer_(old.gesture);\n    old.canvas.removeFromSuperview();\n  }\n  function refresh() {\n    try {\n      if (!active || !home()) return clear();\n      const visible=v=>v?.window() && !v.isHidden() && v.alpha()>.01;\n      const root=visible(scene?.root)?scene.root:views('SBRootFolderView').find(visible);\n      if (!root) return clear();\n      const bounds=root.bounds(), [,,w,h]=bounds;\n      if (scene && scene.canvas.superview()?.isEqual_(root) && bounds.every((n,i)=>n===scene.bounds[i])) {\n        decay(scene);\n        return;\n      }\n      clear();\n      if (!(w>0 && h>0 && w<=2000 && h<=2000)) return;\n      const canvas=cls('UIView').alloc().initWithFrame_(bounds);\n      canvas.setUserInteractionEnabled_(false);\n      canvas.setClipsToBounds_(true);\n      const gesture=cls('UITapGestureRecognizer').alloc().initWithTarget_action_(observer,'track:');\n      gesture.setDelegate_(observer);\n      gesture.setCancelsTouchesInView_(false);\n      gesture.setDelaysTouchesBegan_(false);\n      gesture.setDelaysTouchesEnded_(false);\n      scene={root,canvas,bounds,gesture,cells:new Map()};\n      prepare(scene,w,h);\n      root.addSubview_(canvas);\n      root.addGestureRecognizer_(gesture);\n    } catch (_) { clear(); }\n  }\n  function configure(on) {\n    active=!!on;\n    if (cancel) cancel();\n    cancel=null;\n    clear();\n    if (active) {cancel=every(.5,refresh);refresh();}\n  }\n  onSwitch(configure);\n  onPrefs(()=>configure(active));\n  configure(true);\n})();\n\n});\n"
+}

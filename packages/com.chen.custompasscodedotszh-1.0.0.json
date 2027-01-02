@@ -1,0 +1,45 @@
+{
+ "id": "com.chen.custompasscodedotszh",
+ "name": "密码页圆点 自定义形状 CustomPasscodeDots 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "把锁屏密码的 6 个指示圆点换成自定义轮廓（爱心/骷髅/星星/符文/像素），描边色与粗细可调。 同类：与密码页表情 PasscodeEmoji、密码点动画 PinAnim 同类，勿同时启用。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "glyph",
+   "title": "指示点形状",
+   "default": "Heart",
+   "options": [
+    "Heart",
+    "Skull",
+    "Star",
+    "Rune",
+    "Pixel"
+   ]
+  },
+  {
+   "kind": "choice",
+   "key": "tone",
+   "title": "描边色",
+   "default": "Snow",
+   "options": [
+    "Snow",
+    "Blush",
+    "Mint",
+    "Sky"
+   ]
+  },
+  {
+   "kind": "slider",
+   "key": "stroke",
+   "title": "描边宽度（pt）",
+   "default": 1,
+   "min": 0.5,
+   "max": 2,
+   "step": 0.25
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.custompasscodedots';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  if (typeof newClass !== 'function') return;\n  const type='SBSimplePasscodeEntryFieldButton', live=new Map();\n  const colors={Snow:0xffffff,Blush:0xffafce,Mint:0x92ffcf,Sky:0x90ddff};\n  // Shapes are defined on a 16-unit grid. All six get the same static mask.\n  const shapes={\n    Heart:[[8,15],[1,8],[0,5],[1,2],[4,1],[6,1],[8,3],[10,1],[12,1],[15,2],[16,5],[15,8]],\n    Skull:[[1,10],[0,6],[1,3],[4,1],[8,0],[12,1],[15,3],[16,6],[15,10],[12,11],[12,15],[4,15],[4,11]],\n    Star:[[8,0],[10,5],[16,6],[11.5,10],[13,16],[8,13],[3,16],[4.5,10],[0,6],[6,5]],\n    Rune:[[8,0],[15,7],[10,12],[10,16],[6,16],[6,12],[1,7]],\n    Pixel:[[0,2],[2,2],[2,0],[14,0],[14,2],[16,2],[16,14],[14,14],[14,16],[2,16],[2,14],[0,14]]\n  };\n  let active=true;\n  function clear(id) {\n    const rec=live.get(id);\n    if (!rec) return;\n    live.delete(id);\n    try { rec.rim.removeFromSuperlayer(); } catch (_) {}\n    try {\n      if (rec.layer.mask()?.isEqual_(rec.mask)) {\n        rec.layer.setMask_(null);\n        rec.layer.setCornerRadius_(rec.radius);\n        rec.layer.setBorderWidth_(rec.width);\n      }\n    } catch (_) {}\n  }\n  function render(button) {\n    let id;\n    try {\n      id=button.hash();\n      const group=button.superview();\n      if (!active || !button.window() || !group ||\n          group.subviews().filter(v=>v.isKindOfClass_(cls(type))).length!==6) return clear(id);\n      const ring=button.valueForKey_('ringView');\n      if (!ring?.superview()?.isEqual_(button)) return clear(id);\n      const [x,y,w,h]=ring.bounds();\n      if (!(w>=5 && w<=42 && h>=5 && h<=42 && Math.abs(w-h)<2)) return clear(id);\n      const key=[x,y,w,h].join(',');\n      const layer=ring.layer(), prev=live.get(id);\n      if (prev?.key===key && layer.mask()?.isEqual_(prev.mask) && prev.rim.superlayer()) return;\n      clear(id);\n      if (layer.mask()) return;\n      const stroke=Math.min(2,Math.max(.5,Number(pref('stroke'))||1));\n      const glyph=pref('glyph') || 'Heart';\n      const path=cls('UIBezierPath').bezierPath();\n      function loop(points) {\n        points.forEach(([u,v],i)=>{\n          const p=[stroke/2+(w-stroke)*u/16,stroke/2+(h-stroke)*v/16];\n          if (i) path.addLineToPoint_(p); else path.moveToPoint_(p);\n        });\n        path.closePath();\n      }\n      loop(shapes[glyph] || shapes.Heart);\n      if (glyph==='Skull') {\n        loop([[3,5],[6,5],[6,8],[3,8]]);\n        loop([[10,5],[13,5],[13,8],[10,8]]);\n      } else if (glyph==='Rune') loop([[8,4],[11,7],[8,10],[5,7]]);\n      const n=colors[pref('tone')] || colors.Snow;\n      const tint=cls('UIColor').colorWithRed_green_blue_alpha_((n>>16)/255,(n>>8&255)/255,(n&255)/255,1).CGColor();\n      const mask=cls('CAShapeLayer').layer(), rim=cls('CAShapeLayer').layer();\n      for (const shape of [mask,rim]) {\n        shape.setFrame_([x,y,w,h]);\n        shape.setPath_(path.CGPath());\n        shape.setFillRule_('even-odd');\n        shape.setLineJoin_('round');\n        shape.setFillColor_(shape===rim ? null : tint);\n        shape.setStrokeColor_(tint);\n        shape.setLineWidth_(stroke);\n      }\n      live.set(id,{key,layer,mask,rim,radius:layer.cornerRadius(),width:layer.borderWidth()});\n      // Preserve native fill and timing without observing any key or fill event.\n      layer.setMask_(mask);\n      layer.setCornerRadius_(0);\n      layer.setBorderWidth_(0);\n      layer.addSublayer_(rim);\n    } catch (_) { clear(id); }\n  }\n  function reload() {\n    for (const id of live.keys()) clear(id);\n    if (active && cls(type)) for (const button of views(type)) render(button);\n  }\n  if (cls(type)) for (const method of ['layoutSubviews','didMoveToWindow']) hook(type,method,(v,orig)=>{\n    const result=orig();\n    if (active) render(v);\n    return result;\n  });\n  onPrefs(reload);\n  onSwitch(on=>{active=!!on;reload();});\n  reload();\n})();\n\n});\n"
+}

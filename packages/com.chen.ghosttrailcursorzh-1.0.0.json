@@ -1,0 +1,42 @@
+{
+ "id": "com.chen.ghosttrailcursorzh",
+ "name": "光标拖尾 GhostTrailCursor 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "打字或拖动时在插入光标后留下短暂消退的光痕（注入「备忘录」）。 同类：与滑动光标 GlideCursor 不同：本件只加拖尾特效。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilenotes",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "color",
+   "title": "光色",
+   "options": [
+    "Azure",
+    "Candy",
+    "Mint",
+    "Amber"
+   ],
+   "default": "Azure"
+  },
+  {
+   "kind": "slider",
+   "key": "length",
+   "title": "淡入淡出（毫秒）",
+   "min": 100,
+   "max": 480,
+   "default": 240,
+   "step": 20
+  },
+  {
+   "kind": "slider",
+   "key": "width",
+   "title": "拖尾宽度（pt）",
+   "min": 1,
+   "max": 6,
+   "default": 3,
+   "step": 1
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const colors={Azure:[.09,.77,1],Candy:[1,.18,.61],Mint:[.05,.97,.62],Amber:[1,.62,.03]};\n  let enabled=true, previous, cancel, scan;\n  const ghosts=new Set();\n  const same=(a,b)=>a===b || !!a?.isEqual_(b);\n  function clear(v) { if (ghosts.delete(v)) v.removeFromSuperview(); }\n  function reset() {\n    previous=null;\n    ghosts.forEach(clear);\n    if (cancel) cancel();\n    cancel=null;\n  }\n  function trail(v,x,y,h,alpha) {\n    if (ghosts.size>=15) clear(ghosts.values().next().value);\n    const w=Math.min(6,Math.max(1,Number(pref('width'))||3));\n    const time=Math.min(.48,Math.max(.1,(Number(pref('length'))||240)/1000));\n    const rgb=colors[pref('color')]||colors.Azure;\n    const color=cls('UIColor').colorWithRed_green_blue_alpha_(...rgb,1);\n    const ghost=cls('UIView').alloc().initWithFrame_([x-w/2,y,w,h]);\n    ghost.setUserInteractionEnabled_(false);\n    ghost.setBackgroundColor_(color);\n    const layer=ghost.layer();\n    layer.setCornerRadius_(w/2);\n    layer.setShadowColor_(color.CGColor());\n    layer.setShadowRadius_(4);\n    layer.setShadowOffset_([0,0]);\n    layer.setShadowOpacity_(.91);\n    layer.setOpacity_(0);\n    const animation=cls('CAKeyframeAnimation').animationWithKeyPath_('opacity');\n    animation.setValues_([alpha,alpha*.35,0]);\n    animation.setDuration_(time);\n    ghosts.add(ghost);\n    v.addSubview_(ghost);\n    layer.addAnimation_forKey_(animation,'GhostTrail.fade');\n    after(time+.02,()=>clear(ghost));\n  }\n  function sample() {\n    try {\n      if (!enabled || cls('UIApplication').sharedApplication().applicationState()!==0) return reset();\n      const R=cls('UIResponder');\n      const v=R.respondsToSelector_('_globalFirstResponder') && R._globalFirstResponder();\n      if (!v || !v.respondsToSelector_('window') || !v.window() || !v.isFirstResponder() ||\n        !v.respondsToSelector_('isSecureTextEntry') || ![0,false].includes(v.isSecureTextEntry()) ||\n        (v.respondsToSelector_('textContentType') && /password|one.?time|credit.?card/i.test(v.textContentType()||'')) ||\n        !v.respondsToSelector_('selectedTextRange') || !v.respondsToSelector_('caretRectForPosition:')) return reset();\n      const selection=v.selectedTextRange();\n      if (!selection?.isEmpty()) return reset();\n      const [x,y,w,h]=v.caretRectForPosition_(selection.start());\n      const [l,t,bw,bh]=v.bounds();\n      if (![x,y,w,h,l,t,bw,bh].every(Number.isFinite) || x<l || y<t || x+w>l+bw || y+h>t+bh ||\n          h<5 || h>140 || w>10 || v.isHidden() || v.alpha()<.1) return reset();\n      const old=previous;\n      previous={v,x,y,h,l,t};\n      if (!cancel) cancel=every(1/24,sample);\n      if (!old) return;\n      if (!same(v,old.v) || old.l!==l || old.t!==t || Math.abs(old.y-y)>h*.35 || Math.abs(old.x-x)>96)\n        return ghosts.forEach(clear);\n      const dx=x-old.x;\n      if (Math.abs(dx)<1) return;\n      const count=Math.min(5,Math.ceil(Math.abs(dx)/6));\n      for(let i=0;i<count;i++) trail(v,old.x+dx*i/count,old.y,old.h,.38+.45*(i+1)/count);\n    } catch (_) { reset(); }\n  }\n  function configure(on) {\n    enabled=!!on;\n    reset();\n    if (scan) scan();\n    scan=null;\n    if (enabled) {\n      sample();\n      scan=every(.45,()=>{if (!cancel) sample();});\n    }\n  }\n  onSwitch(configure);\n  onPrefs(()=>configure(enabled));\n  configure(true);\n})();\n"
+}

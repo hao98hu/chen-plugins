@@ -1,0 +1,30 @@
+{
+ "id": "com.chen.safariadblocklitezh",
+ "name": "Safari 增强 广告拦截精简版 SafariAdBlockLite 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "用可移除的样式表隐藏 Safari 页面常见广告容器，可选隐藏 Cookie 横幅与订阅弹窗。 ⚠️注意：只隐藏已知广告位，不拦截网络请求。 同类：与 Safari 增强类同类，按需搭配。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilesafari",
+ "prefs": [
+  {
+   "kind": "switch",
+   "key": "ads",
+   "title": "隐藏已知广告位",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "cookies",
+   "title": "隐藏 Cookie 提示",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "marketing",
+   "title": "隐藏订阅弹窗",
+   "default": false
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const marker='data-exlon360-filter';\n  const query='document.querySelector(\"style['+marker+'=lite]\")';\n  const remove=query+'?.remove()';\n  const ads=[\n    'ins.adsbygoogle','[id^=\"div-gpt-ad-\"]','[data-ad-slot]','[data-ad-unit]','[data-ad-client]',\n    '.ad-slot','.adsbox','.advertisement','.ad-container','.ad-banner','.sponsored-ad',\n    'iframe[src*=\"doubleclick.net/\"]','iframe[src*=\"googlesyndication.com/\"]'\n  ];\n  const notices=['#onetrust-banner-sdk','#onetrust-consent-sdk .onetrust-pc-dark-filter',\n    '#cookie-banner','.cookie-banner','#cookie-notice','#cookie-consent-banner','.cc-window',\n    '#CybotCookiebotDialog','#CybotCookiebotDialogBodyUnderlay','#didomi-host','.osano-cm-window'];\n  const newsletter=['.newsletter-popup','#newsletter-modal','[data-newsletter-popup]'];\n  const tracked=[];\n  const same=(a,b)=>a===b || !!a?.isEqual_(b);\n  const can=(v,s)=>!!v?.respondsToSelector_(s);\n  let enabled=true, stop, rule;\n  function filter() {\n    const selectors=[...(pref('ads')!==false?ads:[]),...(pref('cookies')!==false?notices:[]),\n      ...(pref('marketing')?newsletter:[])];\n    if (!selectors.length) return null;\n    const css=selectors.join(',')+'{display:none!important}';\n    return '(()=>{let node='+query+';if(!node){node=document.createElement(\"style\");'+\n      'node.setAttribute(\"'+marker+'\",\"lite\");(document.head||document.documentElement).appendChild(node)}'+\n      'const rules='+JSON.stringify(css)+';if(node.textContent!==rules)node.textContent=rules})()';\n  }\n  function send(web,script) {\n    if (!['http','https'].includes(web.URL()?.scheme())) return;\n    const world=cls('WKContentWorld');\n    if (can(world,'defaultClientWorld') && can(web,'evaluateJavaScript:inFrame:inContentWorld:completionHandler:'))\n      web.evaluateJavaScript_inFrame_inContentWorld_completionHandler_(script,null,world.defaultClientWorld(),null);\n    else if (can(web,'evaluateJavaScript:completionHandler:')) web.evaluateJavaScript_completionHandler_(script,null);\n  }\n  function forget(row) {\n    tracked.splice(tracked.indexOf(row),1);\n    try { send(row.web,remove); } catch (_) {}\n  }\n  function visit(web) {\n    const old=tracked.find(x=>same(x.web,web));\n    if (web.isLoading()) { if (old) old.dirty=true; return; }\n    const item=can(web,'backForwardList')?web.backForwardList()?.currentItem():null;\n    if (old && !old.dirty && same(item,old.item) && Date.now()-old.time<6000) return;\n    send(web,rule);\n    const row=old||{web};\n    Object.assign(row,{item,time:Date.now(),dirty:false});\n    if (!old) tracked.push(row);\n  }\n  function refresh() {\n    if (!enabled || !rule) return;\n    const live=views('WKWebView').filter(web=>web.window() && web.alpha()>.1 && !web.isHidden() &&\n      ['https','http'].includes(web.URL()?.scheme()));\n    for (const r of tracked.slice()) if (!live.some(web=>same(web,r.web))) forget(r);\n    for (const web of live) try { visit(web); } catch (_) {}\n  }\n  function configure(on) {\n    enabled=!!on;\n    if (stop) stop();\n    stop=null;\n    tracked.slice().forEach(forget);\n    rule=filter();\n    if (enabled && rule && cls('WKWebView')) { refresh();stop=every(.85,refresh); }\n  }\n  onSwitch(configure);\n  onPrefs(()=>configure(enabled));\n  configure(true);\n})();\n"
+}

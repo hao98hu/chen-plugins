@@ -1,0 +1,51 @@
+{
+ "id": "com.chen.typewriterkeyszh",
+ "name": "键盘音效 打字机 TypewriterKeys 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "给键盘反馈叠加青轴脆响或经典打字机敲击与轻触感。注入备忘录（可在 Apps 页改注入到其他 App），关闭该 App 后需重新注入才生效。 与键盘音效同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilenotes",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "sound",
+   "title": "敲击音效",
+   "options": [
+    "青轴",
+    "打字机",
+    "关"
+   ],
+   "default": "青轴"
+  },
+  {
+   "kind": "slider",
+   "key": "volume",
+   "title": "敲击音量（%）",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "default": 35
+  },
+  {
+   "kind": "switch",
+   "key": "haptic",
+   "title": "触感点按",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "strength",
+   "title": "点按强度（%）",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "default": 30
+  },
+  {
+   "kind": "note",
+   "title": "需要本 App 的键盘反馈事件。安全输入框会跳过。播放由 App 音频会话控制，系统声音与触感也可能同时播放。"
+  }
+ ],
+ "script": "function __jinsbZhPref(k) { const v = pref(k); const m = {\"sound\": {\"青轴\": \"Blue switch\", \"打字机\": \"Typewriter\", \"关\": \"Off\"}}; const t = m[k]; return t && Object.prototype.hasOwnProperty.call(t,String(v)) ? t[String(v)] : v; }\n/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let enabled = true, handling = false;\n  let player, impact;\n  const level = (key, fallback) => Math.min(100, Math.max(0, Number(__jinsbZhPref(key) ?? fallback))) / 100;\n\n  // Original 16-bit mono PCM. A short noisy transient excites three decaying\n  // resonances, followed by either a switch bottoming out or a lever return.\n  function wave(classic) {\n    const rate = 16000, frames = classic ? 1728 : 928;\n    const bytes = new Uint8Array(44 + 2 * frames);\n    const view = new DataView(bytes.buffer);\n    const tag = (i, s) => { for (let j = 0; j < s.length; j++) bytes[i+j] = s.charCodeAt(j); };\n    tag(0, 'RIFF'); view.setUint32(4, bytes.length - 8, true);\n    tag(8, 'WAVEfmt '); view.setUint32(16, 16, true);\n    view.setUint16(20, 1, true); view.setUint16(22, 1, true);\n    view.setUint32(24, rate, true); view.setUint32(28, rate * 2, true);\n    view.setUint16(32, 2, true); view.setUint16(34, 16, true);\n    tag(36, 'data'); view.setUint32(40, frames * 2, true);\n    let seed = 360;\n    function hit(t, f) {\n      if (t < 0) return 0;\n      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;\n      const a = 2 * Math.PI * t * f;\n      return 0.46 * (seed / 2147483648 - 1) * Math.exp(-680 * t)\n           + 0.36 * Math.sin(a) * Math.exp(-170 * t)\n           + 0.21 * Math.sin(2.74 * a) * Math.exp(-335 * t)\n           + 0.16 * Math.sin(a * 0.39) * Math.exp(-90 * t);\n    }\n    for (let i = 0; i < frames; i++) {\n      const t = i / rate;\n      const x = classic\n        ? hit(t, 735) + 0.64 * hit(t - 0.033, 485) + 0.11 * Math.sin(t * 16300) * Math.exp(-49 * t)\n        : hit(t, 2040) + 0.73 * hit(t - 0.011, 975);\n      view.setInt16(44 + 2*i, Math.round(23000 * x), true);\n    }\n    // JavaScriptCore does not require a browser's btoa.\n    const abc = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';\n    let encoded = '';\n    for (let i = 0; i < bytes.length; i += 3) {\n      const n = (bytes[i] << 16) | (bytes[i+1] << 8) | bytes[i+2];\n      encoded += abc[n >>> 18] + abc[n >>> 12 & 63]\n        + (i+1 < bytes.length ? abc[n >>> 6 & 63] : '=')\n        + (i+2 < bytes.length ? abc[n & 63] : '=');\n    }\n    return cls('NSData').alloc().initWithBase64EncodedString_options_(encoded, 0);\n  }\n\n  function configure() {\n    if (player) { try { player.stop(); } catch (_) {} }\n    player = impact = null;\n    if (!enabled) return;\n    const sound = __jinsbZhPref('sound') ?? 'Blue switch';\n    const volume = level('volume', 35);\n    if (volume > 0 && (sound === 'Blue switch' || sound === 'Typewriter')) {\n      try {\n        const audio = cls('AVAudioPlayer');\n        if (audio) {\n          const next = audio.alloc().initWithData_error_(wave(sound === 'Typewriter'), null);\n          next.setVolume_(volume);\n          player = next;\n        }\n      } catch (_) {}\n    }\n    if (__jinsbZhPref('haptic') !== false && level('strength', 30)) {\n      try { impact = cls('UIImpactFeedbackGenerator').alloc().initWithStyle_(4); } catch (_) {}\n    }\n  }\n\n  function allowed() {\n    if (cls('UIApplication').sharedApplication().applicationState() !== 0) return false;\n    const field = cls('UIResponder')._globalFirstResponder();\n    if (!field || !field.isFirstResponder() || !field.window()) return false;\n    const secure = field.isSecureTextEntry();\n    if (secure !== false && secure !== 0) return false;\n    return !/password|onetimecode|creditcard/i.test(field.textContentType() || '');\n  }\n\n  // Listen to feedback alone. No key, character, location or text is read.\n  // UIKit may call the second feedback overload from the first one.\n  function feedback(_, orig) {\n    if (!enabled || handling || (!player && !impact)) return orig();\n    handling = true;\n    try {\n      const result = orig();\n      try {\n        if (allowed()) {\n          if (impact) {\n            try { impact.impactOccurredWithIntensity_(level('strength', 30)); } catch (_) {}\n          }\n          if (player) {\n            player.setCurrentTime_(0);\n            player.play();\n          }\n        }\n      } catch (_) {}\n      return result;\n    } finally { handling = false; }\n  }\n\n  const basic = hook('_UIKeyboardFeedbackGenerator', 'actionOccurred:', feedback);\n  const located = hook('_UIKeyboardFeedbackGenerator', 'actionOccurred:atLocation:', feedback);\n  if (!basic && !located) hook('UIKeyboardImpl', 'playInputClick', feedback);\n  onSwitch(on => { enabled = !!on; configure(); });\n  onPrefs(configure);\n  configure();\n})();\n"
+}

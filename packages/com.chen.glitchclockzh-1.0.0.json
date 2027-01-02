@@ -1,0 +1,55 @@
+{
+ "id": "com.chen.glitchclockzh",
+ "name": "锁屏特效 故障时钟 GlitchClock 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "每隔几秒给锁屏时钟加上短暂 RGB 色彩分离和错位的窄扫描带，故障艺术风。 同类：与锁屏时钟特效类同类，勿同时启用多个叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "style",
+   "title": "色彩分离",
+   "options": [
+    "RGB",
+    "Ice",
+    "Violet"
+   ],
+   "default": "RGB"
+  },
+  {
+   "kind": "slider",
+   "key": "offset",
+   "title": "通道偏移（pt）",
+   "default": 4,
+   "min": 1,
+   "max": 10,
+   "step": 1
+  },
+  {
+   "kind": "slider",
+   "key": "period",
+   "title": "两次故障间隔（秒）",
+   "default": 7,
+   "min": 4,
+   "max": 30,
+   "step": 1
+  },
+  {
+   "kind": "slider",
+   "key": "strength",
+   "title": "强度（%）",
+   "default": 55,
+   "min": 10,
+   "max": 85,
+   "step": 5
+  },
+  {
+   "kind": "switch",
+   "key": "bands",
+   "title": "横向撕裂带",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.glitchclock';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let active=false, stop, live;\n  function number(key,d,min,max) {\n    const n=Number(pref(key) ?? d);\n    return Number.isFinite(n) ? Math.max(min,Math.min(max,n)) : d;\n  }\n  function read(v,s) {\n    try { if (v?.respondsToSelector_(s)) return v.call(s); } catch (_) {}\n    return null;\n  }\n  function remove(box) {\n    if (!box || box!==live) return;\n    live=null;\n    box.removeFromSuperview();\n  }\n  function currentClock() {\n    const lock=cls('SBLockScreenManager').sharedInstance();\n    if (!lock.isLockScreenVisible() || lock.isUIUnlocking() || lock.isPasscodeEntryTransientOverlayVisible()) return null;\n    const sheet=lock.coverSheetViewController();\n    if (!sheet?.isMainPageVisible() || sheet.isInScreenOffMode() ||\n        sheet.isPasscodeLockVisible() || sheet.isInlinePasscodeLockVisible() ||\n        sheet.presentedViewController()) return null;\n    const date=read(sheet.viewIfLoaded(),'dateView');\n    const clock=read(date,'timeView') || read(date,'_timeLabel');\n    if (!clock?.window() || read(clock,'isOpaque') || read(clock.layer(),'mask')) return null;\n    for (let v=clock; v; v=v.superview()) if (v.isHidden() || v.alpha()<.05) return null;\n    return clock;\n  }\n  function animate(layer,key,values) {\n    const a=cls('CAKeyframeAnimation').animationWithKeyPath_(key);\n    a.setKeyTimes_([0,.1,.33,.42,.58,.79,1]);\n    a.setValues_(values);\n    a.setDuration_(.34);\n    layer.addAnimation_forKey_(a,'clock.echo.'+key);\n  }\n  function pulse() {\n    if (!active || live) return;\n    try {\n      const clock=currentClock();\n      const parent=clock?.superview();\n      if (!parent) return;\n      const rect=clock.convertRect_toView_(clock.bounds(),parent);\n      const [,,w,h]=rect;\n      if (!(w>42 && h>=28 && h<=400 && w<=1400)) return;\n      const style=pref('style');\n      const colors=style==='Ice' ? [[0,.9,1],[.27,.43,1],[.8,1,1]] :\n        style==='Violet' ? [[1,.2,.72],[.5,.15,1],[1,.84,.98]] :\n        [[1,.06,.18],[.08,.48,1],[.02,1,.57]];\n      const shift=number('offset',4,1,10)*(Math.random()<.5 ? -1 : 1);\n      const strength=number('strength',55,10,85)/100;\n      const view=frame=>{\n        const v=cls('UIView').alloc().initWithFrame_(frame);\n        v.setUserInteractionEnabled_(false);\n        return v;\n      };\n      const box=view(rect);\n      function echo(rgb,delta,y,height) {\n        // Mask only the time view. Never move or overwrite the system clock.\n        const mask=clock.snapshotViewAfterScreenUpdates_(false);\n        if (!mask || mask.isEqual_(clock)) return;\n        const crop=view([0,y,w,height]);\n        crop.setClipsToBounds_(true);\n        const ink=view([0,-y,w,h]);\n        mask.setFrame_(ink.bounds());\n        ink.setMaskView_(mask);\n        ink.setBackgroundColor_(cls('UIColor').colorWithRed_green_blue_alpha_(...rgb,1));\n        crop.addSubview_(ink);\n        crop.setAlpha_(0);\n        box.addSubview_(crop);\n        animate(crop.layer(),'transform.translation.x',[0,delta,.68*delta,0,-.61*delta,-.45*delta,0]);\n        animate(crop.layer(),'opacity',[0,strength,.63*strength,0,.77*strength,.34*strength,0]);\n      }\n      echo(colors[0],shift,0,h);\n      echo(colors[1],-shift,0,h);\n      if (pref('bands')!==false) {\n        echo(colors[2],-2.2*shift,(.24+.2*Math.random())*h,h*.105);\n        echo(colors[0],1.9*shift,(.57+.15*Math.random())*h,h*.036);\n      }\n      live=box;\n      parent.addSubview_(box);\n      after(.4,()=>remove(box));\n    } catch (_) { remove(live); }\n  }\n  function configure(on) {\n    active=!!on;\n    if (stop) stop();\n    stop=null;\n    remove(live);\n    if (active) stop=every(number('period',7,4,30),pulse);\n  }\n  onPrefs(()=>configure(active));\n  onSwitch(configure);\n  if (typeof onPost==='function') {\n    try { onPost('com.apple.springboard.lockstate',()=>remove(live)); } catch (_) {}\n  }\n  configure(true);\n})();\n\n});\n"
+}

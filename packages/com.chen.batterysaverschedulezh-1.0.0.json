@@ -1,0 +1,62 @@
+{
+ "id": "com.chen.batterysaverschedulezh",
+ "name": "低电量自动省电 定时调度 BatterySaverSchedule 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "按电量百分比、本地时段或两者自动开关低电量模式；手动改动保留到下一个周期。 ⚠️注意：只关掉本插件开启的低电量模式；解除电量须高于开启电量。 同类：与低电量自动省电 LowPowerAuto 同类，二选一，勿同时启用。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "系统工具",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "rule",
+   "title": "开启条件",
+   "default": "Battery",
+   "options": [
+    "Battery",
+    "Hours",
+    "Either"
+   ]
+  },
+  {
+   "kind": "slider",
+   "key": "low",
+   "title": "达到或低于此电量开启（%）",
+   "min": 5,
+   "max": 85,
+   "step": 5,
+   "default": 20
+  },
+  {
+   "kind": "slider",
+   "key": "high",
+   "title": "达到或高于此电量解除（%）",
+   "min": 10,
+   "max": 100,
+   "step": 5,
+   "default": 50
+  },
+  {
+   "kind": "slider",
+   "key": "start",
+   "title": "开始小时（本地，0–23）",
+   "min": 0,
+   "max": 23,
+   "step": 1,
+   "default": 22
+  },
+  {
+   "kind": "slider",
+   "key": "end",
+   "title": "结束小时（本地，0–23）",
+   "min": 0,
+   "max": 23,
+   "step": 1,
+   "default": 7
+  },
+  {
+   "kind": "note",
+   "title": "解除电量请设得高于开启电量，起止小时不要相同；只会关掉本插件开启的低电量模式，你仍可手动开关。"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.batterysaverschedule';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let active = false, stop, low = false, cycle = false, owned = false;\n  let updating = false, warned = false;\n  const supports = (obj,s) => obj && obj.respondsToSelector_(s);\n  const integer = (k,d,min,max) => {\n    const n = Math.round(Number(pref(k) ?? d));\n    return Number.isFinite(n) ? Math.max(min,Math.min(max,n)) : d;\n  };\n  function warn() {\n    if (!warned) log('低电量定时调度无法在此系统上切换低电量模式。');\n    warned = true;\n  }\n  function demand() {\n    if (!active) return false;\n    const rule = pref('rule') || 'Battery';\n    const enter = integer('low',20,5,85), exit = integer('high',50,10,100);\n    if (rule === 'Hours' || enter >= exit) low = false;\n    else {\n      const sb = cls('SBUIController');\n      const shared = supports(sb,'sharedInstance') && sb.sharedInstance();\n      const level = supports(shared,'batteryCapacityAsPercentage') ? shared.batteryCapacityAsPercentage() : null;\n      // Keep the latch across unavailable readings. Never infer a dead battery.\n      if (Number.isFinite(level) && level >= 0 && level <= 100) {\n        if (level <= enter) low = true;\n        if (level >= exit) low = false;\n      }\n    }\n    if (rule === 'Battery') return low;\n    const start = integer('start',22,0,23), end = integer('end',7,0,23);\n    const h = new Date().getHours();\n    const scheduled = start < end ? h >= start && h < end :\n      start > end && (h >= start || h < end);\n    return low || scheduled;\n  }\n  function update() {\n    if (updating) return;\n    updating = true;\n    try {\n      const want = demand();\n      if (want === cycle && !owned) return;\n      const entering = want && !cycle;\n      cycle = want;\n      const api = cls('_PMLowPowerMode');\n      const service = supports(api,'sharedInstance') && api.sharedInstance();\n      if (!supports(service,'getPowerMode') || !supports(service,'setPowerMode:fromSource:')) {\n        owned = false;\n        return warn();\n      }\n      const mode = service.getPowerMode();\n      if (owned && mode !== 1) owned = false;\n      if (mode !== 0 && mode !== 1) return;\n      // Only request on the first edge. A manual or system override wins for\n      // the rest of the interval. Never take ownership of a pre-existing mode.\n      if (!(entering && mode === 0) && !(!want && owned)) return;\n      owned = false;\n      const accepted = service.setPowerMode_fromSource_(want ? 1 : 0,'com.exlon360.batterysaverschedule');\n      if (!accepted) return warn();\n      owned = want;\n    } catch (_) { owned = false; warn(); }\n    finally { updating = false; }\n  }\n  function configure(on) {\n    if (stop) stop();\n    stop = null;\n    active = !!on;\n    if (!active) low = false;\n    if (active) stop = every(30,update);\n    update();\n  }\n  onPrefs(() => { if (active) update(); });\n  onSwitch(configure);\n  if (cls('SBUIController')) hook('SBUIController','updateBatteryState:',(_,orig) => {\n    const result = orig();\n    if (active) update();\n    return result;\n  });\n  configure(true);\n})();\n\n});\n"
+}

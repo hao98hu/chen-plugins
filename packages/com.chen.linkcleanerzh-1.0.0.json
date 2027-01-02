@@ -1,0 +1,34 @@
+{
+ "id": "com.chen.linkcleanerzh",
+ "name": "Safari 增强 链接去追踪 LinkCleaner 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "在本 App 复制单个网页链接时移除常见追踪参数，保留锚点、必要参数与可识别签名链接。注入Safari，关闭该 App 后需重新注入才生效。 ⚠️注意：会改写你复制的链接再写入剪贴板，想复制原链接请先停用。 与链接去追踪同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilesafari",
+ "prefs": [
+  {
+   "kind": "switch",
+   "key": "campaign",
+   "title": "移除 utm_ 活动参数",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "click",
+   "title": "移除广告与社交点击 ID",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "share",
+   "title": "移除 YouTube 与 Spotify 的 si 参数",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "只过滤本 App 内支持的单链接复制。想复制原始 URL 请停用本插件。"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const board = cls('UIPasteboard'), URLClass = cls('NSURL');\n  if (!board || !URLClass) return;\n  const types = new Set(['public.url','public.utf8-plain-text','public.plain-text','public.text']);\n  const clicks = new Set(['fbclid','igshid','igsh','gclid','dclid','msclkid','ttclid','twclid',\n    'gbraid','wbraid','yclid','mc_cid','mc_eid','li_fat_id','srsltid','_hsenc','_hsmi']);\n  const protectedKey = /(?:signature|(?:^|[-_.])(?:sig|hmac|auth|jwt|token|policy|hash|exp|expires|key|secret|code|credential|nonce|digest|mac)(?:$|[-_.])|^x-(?:amz|goog)-|^awsaccesskeyid$|^googleaccessid$|^hdnea$|^hdnts$|^oauth|token$)/i;\n  let enabled = true;\n  onSwitch(on=>{ enabled = !!on; });\n\n  function clean(raw) {\n    if (typeof raw !== 'string' || raw.length > 16384 || !/^https?:\\/\\//i.test(raw) ||\n        /[\\s\\x00-\\x1f\\x7f<>\"\\\\]|%(?![\\da-f]{2})/i.test(raw)) return raw;\n    const match = /^(https?:\\/\\/([^/?#]+)(?:\\/[^?#]*)?)\\?([^#]+)(#.*)?$/i.exec(raw);\n    if (!match) return raw;\n    const [,base,authority,query,fragment] = match;\n    // Exclude credentials, ambiguous authorities, signed paths and mixed separators.\n    if (!/^(?:[\\w.-]+|\\[[a-f0-9:]+\\])(?::\\d{1,5})?$/i.test(authority) ||\n        /[;]|\\/(?:sig(?:nature)?|signed|auth|token|hmac|s)\\/|(?:^|[~/])(?:sig|hmac|token|expires)=/i.test(base) ||\n        query.includes(';') || query.includes('?') ||\n        /(?:signature|token|credential|(?:^|[&#])(?:sig|hmac|auth|code))=/i.test(fragment || '')) return raw;\n    const host = authority.toLowerCase().replace(/:\\d+$/,'');\n    const sharing = /(^|\\.)(youtube\\.com|youtu\\.be|youtube-nocookie\\.com|spotify\\.com)$/.test(host);\n    const parts = query.split('&'), keep = [];\n    for (const part of parts) {\n      const name = decodeURIComponent(part.split('=',1)[0]).toLowerCase();\n      if (protectedKey.test(name) || /[&;=\\s]/.test(name)) return raw;\n      if (name.startsWith('utm_') && pref('campaign') !== false) continue;\n      if (clicks.has(name) && pref('click') !== false) continue;\n      if (name === 'si' && sharing && pref('share') !== false) continue;\n      keep.push(part);\n    }\n    if (keep.length === parts.length) return raw;\n    const remaining = keep.some(Boolean) ? '?' + keep.join('&') : '';\n    return base + remaining + (fragment || '');\n  }\n\n  function replaceLink(value) {\n    if (typeof value === 'string') return clean(value);\n    if (!value || !value.isKindOfClass_(URLClass)) return value;\n    const raw = value.absoluteString(), next = clean(raw);\n    if (raw === next) return value;\n    const url = URLClass.URLWithString_(next);\n    return url && url.absoluteString() === next ? url : value;\n  }\n  function single(values) {\n    if (!Array.isArray(values) || values.length !== 1) return values;\n    const next = replaceLink(values[0]);\n    return next === values[0] ? values : [next];\n  }\n  function item(values,options) {\n    if (!Array.isArray(values) || values.length !== 1 || !values[0]) return values;\n    if (options && Object.keys(options).some(name=>/conceal/i.test(name) && options[name])) return values;\n    const row = values[0], keys = Object.keys(row);\n    if (!keys.length || !keys.every(key=>types.has(key))) return values;\n    // Equivalent text and URL representations of one link must stay in sync.\n    const copy = {};\n    let original;\n    for (const key of keys) {\n      const value = row[key], next = replaceLink(value);\n      if (value === next) return values;\n      const raw = typeof value === 'string' ? value : value.absoluteString();\n      if (original !== undefined && original !== raw) return values;\n      original = raw;\n      copy[key] = next;\n    }\n    return [copy];\n  }\n  function intercept(selector, transform) {\n    hook('UIPasteboard',selector,(self,orig,value,...rest)=>{\n      if (!enabled) return orig();\n      let replacement;\n      try {\n        const general = board.generalPasteboard();\n        replacement = general && (self === general || self.isEqual_(general))\n          ? transform(value,...rest) : value;\n      } catch (_) { return orig(); }\n      // JinSB leaves trailing arguments untouched when only the first is replaced.\n      return value === replacement ? orig() : orig(replacement);\n    });\n  }\n  for (const selector of ['setString:','setURL:']) intercept(selector,replaceLink);\n  for (const selector of ['setStrings:','setURLs:','setObjects:','setObjects:localOnly:expirationDate:'])\n    intercept(selector,single);\n  for (const selector of ['setItems:','setItems:options:']) intercept(selector,item);\n  intercept('setValue:forPasteboardType:',(value,type)=>types.has(type) ? replaceLink(value) : value);\n})();\n"
+}

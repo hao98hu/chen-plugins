@@ -1,0 +1,64 @@
+{
+ "id": "com.chen.starfieldwarpzh",
+ "name": "主屏特效 星场跃迁 StarfieldWarp 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "深邃星场流过主屏幕，滑动翻页时加速，如星际跃迁。 同类：与主屏特效/动态壁纸类同类（本批极光壁纸、呼吸壁纸、星场跃迁等），勿同时启用多个叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "kind": "slider",
+   "key": "count",
+   "title": "星星数量",
+   "min": 16,
+   "max": 96,
+   "step": 8,
+   "default": 48
+  },
+  {
+   "kind": "slider",
+   "key": "drift",
+   "title": "穿越时间（秒）",
+   "min": 6,
+   "max": 32,
+   "step": 2,
+   "default": 16
+  },
+  {
+   "kind": "slider",
+   "key": "warp",
+   "title": "滑动加速倍数",
+   "min": 1,
+   "max": 10,
+   "step": 1,
+   "default": 5
+  },
+  {
+   "kind": "choice",
+   "key": "sky",
+   "title": "星空配色",
+   "options": [
+    "Ice",
+    "Nebula",
+    "Solar"
+   ],
+   "default": "Ice"
+  },
+  {
+   "kind": "slider",
+   "key": "opacity",
+   "title": "不透明度（%）",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "default": 70
+  },
+  {
+   "kind": "switch",
+   "key": "lowPower",
+   "title": "低电量模式时暂停",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.starfieldwarp';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let active = true, current = null, cancel;\n  const random = Math.random;\n  const clamp = (v, min, max) => Math.max(min, Math.min(max, v));\n  const setting = (key, fallback, low, high) => {\n    const v = Number(pref(key) ?? fallback);\n    return Number.isFinite(v) ? clamp(v, low, high) : fallback;\n  };\n  const color = (r,g,b,a=1) => cls('UIColor').colorWithRed_green_blue_alpha_(r,g,b,a);\n  const visible = v => v?.window() && !v.isHidden() && v.alpha() > 0;\n  function view(rect, parent, tint, radius) {\n    const item = cls('UIView').alloc().initWithFrame_(rect);\n    item.setUserInteractionEnabled_(false);\n    if (tint) item.setBackgroundColor_(tint);\n    if (radius) item.layer().setCornerRadius_(radius);\n    if (parent) parent.addSubview_(item);\n    return item;\n  }\n  function cycle(v, path, values, seconds, phase) {\n    const anim = cls('CAKeyframeAnimation').animationWithKeyPath_(path);\n    anim.setValues_(values);\n    anim.setDuration_(seconds);\n    anim.setTimeOffset_(seconds * phase);\n    anim.setRepeatCount_(1e7);\n    const layer = v.layer();\n    current.layers.add(layer);\n    layer.addAnimation_forKey_(anim, 'StarfieldWarp.' + path);\n  }\n  function clear() {\n    const old = current;\n    current = null;\n    if (!old) return;\n    old.canvas.removeFromSuperview();\n    old.layers.forEach(layer => layer.removeAllAnimations());\n  }\n\n  // Re-anchor local time on each speed change to avoid skipping ahead or jumping back.\n  function speed(field, multiplier) {\n    const layer = field.canvas.layer();\n    const now = cls('NSProcessInfo').processInfo().systemUptime();\n    const elapsed = layer.convertTime_fromLayer_(now,null);\n    layer.setBeginTime_(now);\n    layer.setTimeOffset_(elapsed);\n    layer.setSpeed_(multiplier);\n  }\n  function impulse(field) {\n    const multiplier = setting('warp',5,1,10);\n    if (multiplier === 1) return;\n    speed(field,multiplier);\n    for (const [delay,rate] of [[.22,.55],[.32,.25],[.42,.08],[.48,0]]) {\n      after(delay,() => {\n        if (current !== field) return;\n        try { speed(field,1+(multiplier-1)*rate); } catch (_) { clear(); }\n      });\n    }\n  }\n\n  function draw(canvas,w,h) {\n    const tones = {Ice:[[.54,.86,1],[.63,.69,1]], Nebula:[[.96,.57,1],[.54,.87,1]], Solar:[[1,.75,.36],[1,.58,.45]]};\n    const colors = tones[pref('sky')] || tones.Ice;\n    const stars = Math.round(setting('count',48,16,96));\n    const drift = setting('drift',16,6,32);\n    const cx = w*.5, cy = h*.44;\n    // Project an approaching particle along a ray until it exits the visible rectangle.\n    const depths = Array.from({length:25},(_,i) => {\n      const t = i/24;\n      return .048+.98*t/(4.1-3.1*t);\n    });\n    for (let i=0; i<stars; i++) {\n      const a = 2*Math.PI*(i+random())/stars, dx = Math.cos(a), dy = Math.sin(a);\n      const edge = Math.min(cx/Math.abs(dx),(dy>0 ? h-cy : cy)/Math.abs(dy));\n      const duration = drift*(.65+random()*.65), phase = random();\n      const size = 1.35+random()*1.45;\n      const tint = i%4===0 ? color(1,1,1) : color(...colors[i%2]);\n      const dot = view([cx,cy,size,size],canvas,tint,size/2);\n      cycle(dot,'position.x',depths.map(z=>cx+z*dx*edge),duration,phase);\n      cycle(dot,'position.y',depths.map(z=>cy+z*dy*edge),duration,phase);\n      cycle(dot,'transform.scale',depths.map(z=>.24+1.45*z),duration,phase);\n      cycle(dot,'opacity',[0,.4,.76,.92,.95,1,1,1,1,1,0],duration,phase);\n    }\n    current.offset = current.host.respondsToSelector_('scrollView') ? current.host.scrollView()?.contentOffset()[0] : 0;\n  }\n\n  // Track coasting as well as dragging so a reversal starts from the most recent page position.\n  hook('SBRootFolderView','scrollViewDidScroll:',(root,orig,scroll) => {\n    const result = orig();\n    const field = current;\n    try {\n      if (!field || !root.isEqual_(field.host) || !scroll || !scroll.isEqual_(root.scrollView()) ||\n          !visible(root)) return result;\n      const x = scroll.contentOffset()[0], now = Date.now();\n      const dx = x - field.offset;\n      field.offset = x;\n      if (scroll.isDragging() && Number.isFinite(dx) && Math.abs(dx) > .5 && (!field.last || now - field.last >= 490)) {\n        field.last = now;\n        impulse(field, -Math.sign(dx));\n      }\n    } catch (_) { clear(); }\n    return result;\n  });\n\n  function surface() {\n    const light = cls('SBBacklightController')?.sharedInstanceIfExists();\n    if (light && !light.screenIsOn()) return null;\n    if (pref('lowPower') !== false && cls('NSProcessInfo').processInfo().isLowPowerModeEnabled()) return null;\n    const ax = cls('AXSettings');\n    const settings = ax?.respondsToSelector_('sharedInstance') && ax.sharedInstance();\n    if (settings && settings.respondsToSelector_('reduceMotionEnabled') && settings.reduceMotionEnabled()) return null;\n    const lock = cls('SBLockScreenManager').sharedInstance();\n    if (lock.isLockScreenVisible() || lock.isUILocked() ||\n        !cls('UIApplication').sharedApplication().isShowingHomescreen()) return null;\n    const manager = cls('SBIconController').sharedInstance().iconManager();\n    return manager.isEditing() || manager.hasOpenFolder() ? null : 'SBRootFolderView';\n  }\n  function refresh() {\n    if (!active) return;\n    try {\n      const name = surface();\n      if (!name) return clear();\n      if (current && current.name === name && visible(current.host) &&\n          current.canvas.superview()?.isEqual_(current.host) &&\n          current.host.bounds().every((x,i) => x === current.bounds[i])) return;\n      clear();\n      const root = views(name).find(visible);\n      if (!root) return;\n      const host = root;\n      if (!visible(host)) return;\n      const bounds = host.bounds(), [,,w,h] = bounds;\n      if (w <= 1 || h <= 1) return;\n      const canvas = view(bounds);\n      current = {canvas, host, bounds, name, layers:new Set()};\n      canvas.setClipsToBounds_(true);\n      canvas.setAccessibilityElementsHidden_(true);\n      canvas.setAlpha_(setting('opacity',70,0,100)/100);\n      draw(canvas,w,h);\n      host.insertSubview_atIndex_(canvas,0);\n    } catch (_) {\n      clear();\n      if (cancel) cancel();\n      cancel = null;\n      log('星场跃迁需要兼容的主屏幕视图与 Core Animation。');\n    }\n  }\n  function configure(on) {\n    active = !!on;\n    if (cancel) cancel();\n    cancel = null;\n    clear();\n    if (active && setting('opacity',70,0,100) > 0) {\n      cancel = every(.8,refresh);\n      refresh();\n    }\n  }\n  onPrefs(() => configure(active));\n  onSwitch(configure);\n  configure(true);\n})();\n\n});\n"
+}

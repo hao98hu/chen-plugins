@@ -1,0 +1,31 @@
+{
+  "id": "com.chen.pasteasplaintextzh",
+  "name": "文本编辑 粘贴纯文本 PasteAsPlainText 汉化版",
+  "version": "1.0.0",
+  "author": "Exlon360 · 007over汉化（Chen整理）",
+  "description": "只粘贴剪贴板字符串，可选去首尾空白与把换行变空格 标记：注入型，注入「备忘录」App（com.apple.mobilenotes），关闭该 App 后需重新注入才生效。 同类：与同类「文本编辑」插件相邻收录，功能重叠时二选一，勿同时启用叠加。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "应用增强 · 其他应用",
+  "app": "com.apple.mobilenotes",
+  "prefs": [
+    {
+      "kind": "switch",
+      "key": "replace",
+      "title": "允许替换选区文本",
+      "default": true
+    },
+    {
+      "kind": "switch",
+      "key": "singleLine",
+      "title": "换行替换为空格",
+      "default": false
+    },
+    {
+      "kind": "switch",
+      "key": "trim",
+      "title": "去除首尾空白",
+      "default": false
+    }
+  ],
+  "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  if (typeof callback !== 'function') return;\n  const app=cls('UIApplication')?.sharedApplication();\n  const Menu=cls('UIMenu'), Action=cls('UIAction');\n  if (!app || !Menu || !Action || !cls('UITextView')) return;\n  const id='com.exlon360.pasteasplaintext.menu';\n  const labels=[\"粘贴纯文本\"];\n  let active=true, pending=null, serial=0;\n  function selection(v) {\n    if (!active || app.applicationState()!==0 || !v.isFirstResponder() || v.isHidden() ||\n        !v.window()?.isKeyWindow() || ![false,0].includes(v.isSecureTextEntry()) ||\n        /password|one.?time|verification|security.?code|credit.?card|passkey|username/i.test(v.textContentType()||'') ||\n        v.markedTextRange() || (v.respondsToSelector_('selectedRanges') && v.selectedRanges()?.length>1)) return null;\n    const [start,length]=v.selectedRange();\n    if (![start,length,start+length].every(n=>Number.isSafeInteger(n) && n>=0)) return null;\n    if (!v.isEditable()) return null;\n    return {start,length};\n  }\n\n  function allowed(v,r) {\n    return !r.length || pref('replace')!==false;\n  }\n  function perform(v,r) {\n    if (!v.canPerformAction_withSender_('paste:',null)) return;\n    let text=cls('UIPasteboard').generalPasteboard().string();\n    if (typeof text!=='string' || !text.length || text.length>250000) return;\n    // A privacy prompt may have changed the responder or selection.\n    const current=selection(v);\n    if (!current || current.start!==r.start || current.length!==r.length || !allowed(v,current)) return;\n    if (pref('singleLine')) text=text.replace(/\\r\\n|[\\n\\r\\u2028\\u2029]/g,' ');\n    if (pref('trim')) text=text.trim();\n    if (text.length) v.insertText_(text);\n  }\n  function reset() {\n    pending=null;\n  }\n  function choose(slot,index) {\n    const p=pending;\n    if (!p || slot!==p.slot) return;\n    pending=null;\n    try {\n      const range=selection(p.v);\n      if (range && range.start===p.start && range.length===p.length && allowed(p.v,range,index))\n        perform(p.v,range,index);\n    } catch (_) {}\n  }\n  // Keep bridge callbacks bounded and never capture document text in a menu.\n  const pools=Array.from({length:4},(_,slot)=>labels.map((_,index)=>callback(()=>choose(slot,index))));\n  hook('UITextView','editMenuForTextRange:suggestedActions:',(v,orig,unused,suggestions)=>{\n    const stock=orig();\n    pending=null;\n    try {\n      const range=selection(v);\n      if (!range) return stock;\n      const items=stock ? stock.children() : suggestions;\n      if (!Array.isArray(items)) return stock;\n      const slot=serial++%pools.length;\n      const rows=[];\n      labels.forEach((label,i)=>{\n        if (allowed(v,range,i))\n          rows.push(Action.actionWithTitle_image_identifier_handler_(label,null,labels.length===1?id:id+'.'+i,pools[slot][i]));\n      });\n      if (!rows.length || rows.some(r=>!r)) return stock;\n      const entry=rows[0];\n      if (!entry) return stock;\n      const children=items.filter(r=>!r.respondsToSelector_('identifier') || r.identifier()!==id);\n      children.splice(Math.min(children.length,1),0,entry);\n      const menu=stock ? stock.menuByReplacingChildren_(children) : Menu.menuWithChildren_(children);\n      if (!menu) return stock;\n      pending={v,slot,...range};\n      return menu;\n    } catch (_) { return stock; }\n  });\n  hook('UITextView','resignFirstResponder',(v,orig)=>{\n    const result=orig();\n    if (result && (!pending || v.isEqual_(pending.v))) reset();\n    return result;\n  });\n  onPrefs(reset);\n  onSwitch(on=>{ active=!!on; reset(); });\n})();\n",
+  "license": "MIT"
+}

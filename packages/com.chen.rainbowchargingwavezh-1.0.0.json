@@ -1,0 +1,44 @@
+{
+ "id": "com.chen.rainbowchargingwavezh",
+ "name": "锁屏特效 彩虹充电波浪 RainbowChargingWave 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "插电充电时，两道交叉波浪按当前电量填充锁屏，可调水面不透明度与气泡。 同类：与锁屏充电特效类同类，勿同时启用多个叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "kind": "slider",
+   "key": "opacity",
+   "title": "水面不透明度（%）",
+   "min": 5,
+   "max": 75,
+   "default": 34,
+   "step": 1
+  },
+  {
+   "kind": "slider",
+   "key": "swell",
+   "title": "波浪起伏（pt）",
+   "min": 2,
+   "max": 20,
+   "default": 9,
+   "step": 1
+  },
+  {
+   "kind": "slider",
+   "key": "period",
+   "title": "波浪周期（秒）",
+   "min": 2,
+   "max": 10,
+   "default": 4,
+   "step": 1
+  },
+  {
+   "kind": "switch",
+   "key": "bubbles",
+   "title": "上升气泡",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.rainbowchargingwave';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const read=fn=>{ try { return fn(); } catch (_) { return null; } };\n  const num=(k,d,l,h)=>{ const n=Number(pref(k)??d); return Number.isFinite(n)?Math.min(h,Math.max(l,n)):d; };\n  let scene,stop;\n  function sample() {\n    const sb=read(()=>cls('SBUIController').sharedInstance());\n    const ac=read(()=>sb.isOnAC());\n    const level=read(()=>sb.batteryCapacityAsPercentage());\n    if([true,false,0,1].includes(ac) && Number.isFinite(level) && level>=0 && level<=100)\n      return ac ? level : null;\n    const device=read(()=>cls('UIDevice').currentDevice());\n    const state=read(()=>device.batteryState()), fraction=read(()=>device.batteryLevel());\n    return [2,3].includes(state) && Number.isFinite(fraction) && fraction>=0 && fraction<=1 ?\n      Math.round(100*fraction) : null;\n  }\n  function animate(layer,key,from,to,time,loop) {\n    const a=cls('CABasicAnimation').animationWithKeyPath_(key);\n    a.setFromValue_(from); a.setToValue_(to); a.setDuration_(time);\n    if(loop) a.setRepeatCount_(1e7);\n    layer.addAnimation_forKey_(a,'rainbow.'+key);\n  }\n  function view(frame) {\n    const v=cls('UIView').alloc().initWithFrame_(frame);\n    v.setUserInteractionEnabled_(false);\n    return v;\n  }\n  // Draw two identical periods, then move exactly one period per cycle.\n  // The second layer reverses direction so the crests cross without a jump.\n  function wave(w,h,amplitude,rear,period) {\n    const path=cls('UIBezierPath').bezierPath();\n    path.moveToPoint_([0,h]);\n    for(let i=0;i<=160;i++) {\n      const t=i*Math.PI/40;\n      path.addLineToPoint_([i*w/80,amplitude*(1+.73*Math.sin(t)+.27*Math.sin(2*t+.9))]);\n    }\n    path.addLineToPoint_([2*w,h]);\n    path.closePath();\n    const mask=cls('CAShapeLayer').layer();\n    mask.setFrame_([0,0,2*w,h]);\n    mask.setPath_(path.CGPath());\n    animate(mask,'position.x',rear?0:w,rear?w:0,rear?period*1.58:period,true);\n    return mask;\n  }\n  function build(host,bounds) {\n    const [,,w,h]=bounds, amp=num('swell',9,2,20);\n    const canvas=view(bounds);\n    scene={host,bounds,canvas,amp};\n    canvas.setClipsToBounds_(true);\n    const height=h+2*amp;\n    const pool=scene.pool=view([0,h,w,height]);\n    canvas.addSubview_(pool);\n    const period=num('period',4,2,10);\n    const white=cls('UIColor').whiteColor();\n    const foam=view([0,-3,w,height]);\n    foam.setBackgroundColor_(white);\n    foam.setAlpha_(.16);\n    foam.layer().setMask_(wave(w,height,amp,true,period));\n    pool.addSubview_(foam);\n    const sea=view([0,0,w,height]);\n    sea.layer().setMask_(wave(w,height,amp,false,period));\n    pool.addSubview_(sea);\n    // Tiny overlapping bands avoid passing an array of raw CGColor pointers\n    // through the bridge. Hue travels from rose through gold, mint and violet.\n    const bands=80, step=w/bands;\n    for(let i=0;i<bands;i++) {\n      const band=view([step*i,0,step+.75,height]);\n      const tint=cls('UIColor').colorWithHue_saturation_brightness_alpha_(\n        (.96+.86*i/(bands-1))%1,.78,1,1);\n      band.setBackgroundColor_(tint);\n      sea.addSubview_(band);\n    }\n    sea.setAlpha_(num('opacity',34,5,75)/100);\n    if(pref('bubbles')!==false) {\n      for(let i=0;i<10;i++) {\n        const r=1.3+Math.random()*2.5;\n        const b=view([w*(i+.45)/10,height,2*r,2*r]);\n        b.layer().setCornerRadius_(r);\n        b.setBackgroundColor_(white); b.setAlpha_(.68);\n        sea.addSubview_(b);\n        const drift=cls('CABasicAnimation').animationWithKeyPath_('position.y');\n        const duration=7+Math.random()*7;\n        drift.setFromValue_(height+r); drift.setToValue_(-r);\n        drift.setTimeOffset_(duration*i/10); drift.setDuration_(duration);\n        drift.setRepeatCount_(1e7);\n        b.layer().addAnimation_forKey_(drift,'rainbow.air');\n      }\n    }\n    host.insertSubview_atIndex_(canvas,0);\n  }\n  function clear() {\n    const old=scene; scene=null;\n    old?.canvas.removeFromSuperview();\n  }\n  function check() {\n    try {\n      const light=read(()=>cls('SBBacklightController').sharedInstanceIfExists());\n      if((light && !light.screenIsOn()) || !cls('SBLockScreenManager').sharedInstance().isLockScreenVisible())\n        return clear();\n      const level=sample();\n      if(level==null || level===0) return clear();\n      const visible=v=>v?.window() && !v.isHidden() && v.alpha()>0;\n      if(!scene || !visible(scene.host) || !scene.canvas.superview()?.isEqual_(scene.host) ||\n        scene.host.bounds().some((n,i)=>scene.bounds[i]!==n)) {\n        clear();\n        const cover=views('CSCoverSheetView').find(visible);\n        const host=read(()=>cover.contentView()) || cover;\n        if(!visible(host)) return;\n        const bounds=host.bounds();\n        if(bounds[2]<=0 || bounds[3]<=0) return;\n        build(host,bounds);\n      }\n      if(scene.level===level) return;\n      const {pool,bounds,amp}=scene;\n      const [,,w,h]=bounds;\n      const old=pool.center()[1];\n      const y=h*(1-level/100)-amp+pool.bounds()[3]/2;\n      pool.setCenter_([w/2,y]);\n      animate(pool.layer(),'position.y',old,y,scene.level==null?1.4:.68,false);\n      scene.level=level;\n    } catch (_) { clear(); }\n  }\n  function run(on) {\n    if(stop) stop();\n    stop=null;\n    clear();\n    if(on) { stop=every(.8,check); check(); }\n  }\n  onPrefs(()=>{if(stop) run(true);});\n  onSwitch(run);\n  run(true);\n})();\n\n});\n"
+}

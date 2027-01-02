@@ -1,0 +1,56 @@
+{
+ "id": "com.chen.inksplashtapzh",
+ "name": "主屏特效 水彩墨迹点按 InkSplashTap 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "手指点按处在主屏幕或锁屏主页面晕开半透明水彩墨池，可调配色、半径与干燥时间。 同类：与主屏特效/动态壁纸类同类（本批极光壁纸、呼吸壁纸、星场跃迁等），勿同时启用多个叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "palette",
+   "title": "水彩配色",
+   "options": [
+    "Lagoon",
+    "Peony",
+    "Sumi",
+    "Autumn"
+   ],
+   "default": "Lagoon"
+  },
+  {
+   "kind": "slider",
+   "key": "radius",
+   "title": "晕染半径（pt）",
+   "default": 64,
+   "min": 25,
+   "max": 110,
+   "step": 1
+  },
+  {
+   "kind": "slider",
+   "key": "life",
+   "title": "干燥时间（毫秒）",
+   "default": 900,
+   "min": 400,
+   "max": 1600,
+   "step": 50
+  },
+  {
+   "kind": "slider",
+   "key": "ink",
+   "title": "颜料浓度（%）",
+   "default": 65,
+   "min": 10,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "kind": "switch",
+   "key": "lock",
+   "title": "包含锁屏",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.inksplashtap';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  if (typeof newClass !== 'function') return;\n  const palettes = {\n    Lagoon:[0x1c97be,0x00daca,0x4154cf,0x87ffd2],\n    Peony:[0xee517d,0xff9273,0x8a49ba,0xffc49a],\n    Sumi:[0x182630,0x455a6a,0x172027,0x7e95ac],\n    Autumn:[0xe3442c,0xff8c19,0x9b3148,0xffd84c]\n  };\n  const inApp = false;\n  const hosts = inApp ? ['UIWindow'] : ['SBRootFolderView','CSCoverSheetView'];\n  const observers = new Map(), pools = new Set();\n  let active = true;\n  function number(key,d,min,max) {\n    const n = Number(pref(key) ?? d);\n    return Number.isFinite(n) ? Math.max(min,Math.min(max,n)) : d;\n  }\n  function remove(canvas) {\n    if (pools.delete(canvas)) canvas.removeFromSuperview();\n  }\n  function animate(layer,key,values,times,duration) {\n    const a = cls('CAKeyframeAnimation').animationWithKeyPath_(key);\n    a.setDuration_(duration);\n    a.setValues_(values);\n    a.setKeyTimes_(times);\n    layer.addAnimation_forKey_(a,'ink.'+key);\n  }\n  function bloom(root,[x,y]) {\n    const [left,top,w,h] = root.bounds();\n    if (!(x>=left && x<=left+w && y>=top && y<=top+h)) return;\n    const r = number('radius',64,25,110), life = number('life',900,400,1600)/1000;\n    const strength = number('ink',65,10,100)/100;\n    const palette = palettes[pref('palette')] || palettes.Lagoon;\n    const box = cls('UIView').alloc().initWithFrame_([x-r,y-r,2*r,2*r]);\n    box.setUserInteractionEnabled_(false);\n    const phase = Math.random()*Math.PI*2;\n    for (let i=0; i<4; i++) {\n      const rgb = palette[i], shift = phase + i*2.4;\n      const tint = a => cls('UIColor').colorWithRed_green_blue_alpha_(\n        (rgb>>16)/255,((rgb>>8)&255)/255,(rgb&255)/255,a);\n      const path = cls('UIBezierPath').bezierPath();\n      // Each wash has a different contour and a slight pigment buildup at its edge.\n      for (let j=0; j<64; j++) {\n        const a = j*Math.PI/32;\n        const d = r*(.72-.08*i)*(.98+.10*Math.sin(3*a+shift)+.055*Math.sin(7*a-phase)+.08*Math.random());\n        const p = [r+.085*r*i*Math.cos(shift)+d*Math.cos(a),r+.085*r*i*Math.sin(shift)+d*Math.sin(a)];\n        if (j) path.addLineToPoint_(p); else path.moveToPoint_(p);\n      }\n      path.closePath();\n      const wash = cls('CAShapeLayer').layer();\n      wash.setFrame_(box.bounds());\n      wash.setPath_(path.CGPath());\n      wash.setFillColor_(tint(.35).CGColor());\n      wash.setStrokeColor_(tint(.50).CGColor());\n      wash.setLineWidth_(1.35-i*.24);\n      wash.setOpacity_(0);\n      box.layer().addSublayer_(wash);\n      animate(wash,'transform.scale',[.05,.74,.93,1.13],[0,.16+i*.05,.55,1],life);\n      animate(wash,'opacity',[0,strength,strength*.7,0],[0,.1,.42,1],life);\n    }\n    if (pools.size>=3) remove(pools.values().next().value);\n    pools.add(box);\n    root.addSubview_(box);\n    after(life+.04,()=>remove(box));\n  }\n  function allowed(root) {\n    if (inApp) return root.isKeyWindow() && root.windowLevel()===0;\n    const lock = cls('SBLockScreenManager').sharedInstance();\n    if (cls('SBControlCenterCoordinator')?.sharedInstanceIfExists()?.isVisible()) return false;\n    if (root.isKindOfClass_(cls('CSCoverSheetView'))) {\n      if (!lock.isLockScreenVisible() || lock.isUIUnlocking() || lock.isPasscodeEntryTransientOverlayVisible()) return false;\n      const sheet = lock.coverSheetViewController();\n      return sheet?.isMainPageVisible() && !sheet.isInScreenOffMode() && !sheet.isPasscodeLockVisible() &&\n        !sheet.isInlinePasscodeLockVisible() && !sheet.presentedViewController();\n    }\n    const manager = cls('SBIconController').sharedInstance().iconManager();\n    return !lock.isUILocked() && cls('UIApplication').sharedApplication().isShowingHomescreen() &&\n      !manager.isEditing() && !manager.isIconDragging();\n  }\n  function observe(self,orig,gesture,touch) {\n    try {\n      const root = gesture.view();\n      if (!active || !root?.window() || !allowed(root)) return false;\n      for (let v=touch.view(); v; v=v.superview()) {\n        if (v.respondsToSelector_('isSecureTextEntry') && v.isSecureTextEntry()) break;\n        if (root.isEqual_(v)) {\n          bloom(root,touch.locationInView_(root));\n          break;\n        }\n      }\n    } catch (_) { pools.forEach(remove); }\n    // This recognizer observes touchdown only. It never competes with SpringBoard.\n    return false;\n  }\n  const observer = newClass('ExlonInkTouchObserver','NSObject',{\n    'gestureRecognizer:shouldReceiveTouch:':['B@:@@',observe],\n    'ignore:':['v@:@',()=>{}]\n  }).alloc().init();\n  function detach(name) {\n    const tap = observers.get(name);\n    if (!tap) return;\n    observers.delete(name);\n    tap.setDelegate_(null);\n    tap.view()?.removeGestureRecognizer_(tap);\n  }\n  function attach(name,host) {\n    const old = observers.get(name);\n    if (!active || (name===hosts[1] && pref('lock')===false)) return;\n    if (!host?.window()) {\n      if (old && host?.isEqual_(old.view())) detach(name);\n      return;\n    }\n    if (inApp && (!host.isKeyWindow() || host.windowLevel()!==0)) return;\n    if (old && host.isEqual_(old.view())) return;\n    detach(name);\n    const tap = cls('UITapGestureRecognizer').alloc().initWithTarget_action_(observer,'ignore:');\n    tap.setCancelsTouchesInView_(false);\n    tap.setDelaysTouchesBegan_(false);\n    tap.setDelaysTouchesEnded_(false);\n    tap.setDelegate_(observer);\n    observers.set(name,tap);\n    host.addGestureRecognizer_(tap);\n  }\n  for (const name of hosts) if (cls(name)) hook(name,inApp?'becomeKeyWindow':'didMoveToWindow',(host,orig)=>{\n    const result = orig();\n    attach(name,host);\n    return result;\n  });\n  function configure(on) {\n    active = !!on;\n    pools.forEach(remove);\n    for (const name of hosts) {\n      detach(name);\n      if (active && cls(name)) attach(name,views(name).find(v=>v.window() && (!inApp || allowed(v))));\n    }\n  }\n  onSwitch(configure);\n  onPrefs(()=>configure(active));\n  configure(true);\n})();\n\n});\n"
+}

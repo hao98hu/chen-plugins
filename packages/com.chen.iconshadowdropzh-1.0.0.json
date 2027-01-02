@@ -1,0 +1,67 @@
+{
+ "id": "com.chen.iconshadowdropzh",
+ "name": "图标外观 投影 IconShadowDrop 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "在应用图标下方叠加羽化投影与贴近的接触阴影，可调光源方向、抬升与色调。 同类：与图标阴影类同类（合集日光图标阴影 Sundial 等），二选一，勿同时启用。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "key": "tone",
+   "title": "阴影颜色",
+   "default": "Ink",
+   "kind": "choice",
+   "options": [
+    "Ink",
+    "Midnight",
+    "Plum",
+    "Teal"
+   ]
+  },
+  {
+   "key": "lift",
+   "title": "抬升高度（pt）",
+   "default": 6,
+   "kind": "slider",
+   "min": 1,
+   "max": 14,
+   "step": 1
+  },
+  {
+   "key": "blur",
+   "title": "柔和度（pt）",
+   "default": 8,
+   "kind": "slider",
+   "min": 2,
+   "max": 22,
+   "step": 1
+  },
+  {
+   "key": "opacity",
+   "title": "浓度（%）",
+   "default": 55,
+   "kind": "slider",
+   "min": 0,
+   "max": 100,
+   "step": 5
+  },
+  {
+   "key": "light",
+   "title": "光源方向",
+   "default": "Above",
+   "kind": "choice",
+   "options": [
+    "Above",
+    "Upper left",
+    "Upper right"
+   ]
+  },
+  {
+   "key": "dock",
+   "title": "包含程序坞",
+   "default": true,
+   "kind": "switch"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.iconshadowdrop';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const live = new Map(), read = fn => { try { return fn(); } catch (_) { return null; } };\n  const same = (a,b) => a === b || !!(a && b && read(()=>a.isEqual_(b)));\n  const rgb = (hex,a=1) => cls('UIColor').colorWithRed_green_blue_alpha_(\n    (hex>>16&255)/255,(hex>>8&255)/255,(hex&255)/255,a);\n  const number = (key,base,min,max) => {\n    const n = Number(pref(key) ?? base);\n    return Number.isFinite(n) ? Math.min(max,Math.max(min,n)) : base;\n  };\n  function panel(rect,type='UIView') {\n    const v = cls(type).alloc().initWithFrame_(rect);\n    v.setUserInteractionEnabled_(false);\n    v.setAccessibilityElementsHidden_(true);\n    return v;\n  }\n  let enabled = true, drawing = false;\n  function detach(record) {\n    if (!record) return;\n    live.delete(record.id);\n    read(()=>record.surface.removeFromSuperview());\n  }\n  function apply(view) {\n    if (!enabled || drawing) return;\n    drawing = true;\n    // Objective-C wrappers may change across callbacks. Use a stable view\n    // hash so repeated icon layouts do not message every tile on every page.\n    const id = read(()=>view.hash()) ?? view;\n    const old = live.get(id);\n    if (old && !same(old.view,view)) { drawing = false; return; }\n    let scene;\n    try {\n      const next = read(()=>view.window() && layout(view));\n      if (next && old && next.key === old.key && same(next.host,old.surface.superview()) &&\n          same(next.anchor,old.anchor)) return;\n      detach(old);\n      if (!next) return;\n      const surface = render(next);\n      scene = {id,view,surface,key:next.key,anchor:next.anchor};\n      live.set(id,scene);\n      next.host.insertSubview_belowSubview_(surface,next.anchor);\n    } catch (_) { if (scene) detach(scene); }\n    finally { drawing = false; }\n  }\n  function reload() {\n    drawing = true;\n    for (const record of live.values()) detach(record);\n    drawing = false;\n    if (enabled && cls(type)) read(()=>views(type).forEach(apply));\n  }\n  function bind(selectors) {\n    if (!cls(type)) return;\n    for (const method of selectors) read(()=>hook(type,method,(v,orig)=>{\n      const result = orig();\n      apply(v);\n      return result;\n    }));\n    onSwitch(on=>{ enabled = !!on; reload(); });\n    onPrefs(reload);\n    reload();\n  }\n  const type = 'SBIconView', list = cls('SBIconListView'), dock = cls('SBDockIconListView');\n  const library = ['SBHLibraryPodFolderView','SBHLibraryCategoryPodIconListView','SBHLibraryPodCategoryFolderView',\n    '_SBHLibraryPodCategoryIconListView','_SBHLibraryPodIconListView','UITableViewCell'].map(k=>cls(k)).filter(Boolean);\n  function onHome(view) {\n    let found = false;\n    for (let p=view.superview(),i=0; p && i<16; p=p.superview(),i++) {\n      if (library.some(t=>p.isKindOfClass_(t))) return false;\n      if (dock && p.isKindOfClass_(dock)) return pref('dock') !== false;\n      if (list && p.isKindOfClass_(list)) found = true;\n    }\n    return found;\n  }\n  function imageFor(view) {\n    const icon = view.icon();\n    if (!icon?.isApplicationIcon() || !onHome(view)) return null;\n    const image = read(()=>view._iconImageView()) || read(()=>view.iconImageView());\n    const host = image?.superview();\n    if (!host || image.isHidden() || !image.isDescendantOfView_(view)) return null;\n    const rect = image.frame();\n    if (!rect.every(Number.isFinite) || Math.min(rect[2],rect[3]) < 30 ||\n        Math.max(rect[2],rect[3]) > 130 || Math.abs(rect[2]-rect[3]) > 3) return null;\n    return {anchor:image,host,rect,icon,key:rect.join(',')};\n  }\n  function layout(view) {\n    const scene = imageFor(view);\n    if (!scene || !number('opacity',55,0,100)) return null;\n    return scene;\n  }\n  function render({rect}) {\n    const [,,w,h] = rect, surface = panel(rect);\n    const tint = rgb(({Midnight:0x050745,Plum:0x3e0031,Teal:0x002e30})[pref('tone')] || 0x060614);\n    const lift = number('lift',6,1,14), blur = number('blur',8,2,22);\n    const dx = ({'Upper left':1,'Upper right':-1})[pref('light')] || 0;\n    const opacity = number('opacity',55,0,100)/100;\n    function shadow(inset,offset,radius,weight) {\n      const s = cls('CALayer').layer();\n      const rect = [inset,inset,w-2*inset,h-2*inset];\n      const path = cls('UIBezierPath').bezierPathWithRoundedRect_cornerRadius_(rect,rect[2]*.24);\n      s.setFrame_(surface.bounds());\n      s.setShadowPath_(path.CGPath());\n      s.setShadowColor_(tint.CGColor());\n      s.setShadowRadius_(radius);\n      s.setShadowOffset_([dx*offset*.65,offset]);\n      s.setShadowOpacity_(opacity*weight);\n      surface.layer().addSublayer_(s);\n    }\n    shadow(1.2,lift,blur,.93);\n    shadow(.7,Math.min(2,lift*.36),Math.min(4,blur*.35),.54);\n    return surface;\n  }\n  bind(['layoutSubviews','didMoveToWindow','setIcon:','setIcon:animated:']);\n})();\n\n});\n"
+}

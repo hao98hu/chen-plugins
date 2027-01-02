@@ -1,0 +1,76 @@
+{
+ "id": "com.chen.vaporwavesunsetzh",
+ "name": "锁屏特效 蒸汽波落日 VaporwaveSunset 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "在锁屏时钟后方放上条纹合成波太阳与缓慢脉动的地平线光晕。 同类：与锁屏特效类同类（本批温馨烛火、萤火虫、雨滴玻璃等），勿同时启用多个叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "palette",
+   "title": "太阳配色",
+   "options": [
+    "Malibu",
+    "Lagoon",
+    "Ultraviolet"
+   ],
+   "default": "Malibu"
+  },
+  {
+   "kind": "slider",
+   "key": "diameter",
+   "title": "太阳直径（%）",
+   "min": 35,
+   "max": 95,
+   "step": 1,
+   "default": 61
+  },
+  {
+   "kind": "slider",
+   "key": "bands",
+   "title": "太阳条纹数量",
+   "min": 4,
+   "max": 14,
+   "step": 1,
+   "default": 8
+  },
+  {
+   "kind": "switch",
+   "key": "glow",
+   "title": "地平线光晕",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "offset",
+   "title": "时钟偏移（pt）",
+   "min": -80,
+   "max": 120,
+   "step": 5,
+   "default": 0
+  },
+  {
+   "kind": "slider",
+   "key": "opacity",
+   "title": "不透明度（%）",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "default": 67
+  },
+  {
+   "kind": "switch",
+   "key": "animate",
+   "title": "启用动画",
+   "default": true
+  },
+  {
+   "kind": "switch",
+   "key": "lowPower",
+   "title": "低电量模式时暂停",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.vaporwavesunset';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停开关的更改将在下次启用时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let scene, stop, active = true, warned = false;\n  const value = (key, fallback, min, max) => {\n    const n = Number(pref(key) ?? fallback);\n    return Number.isFinite(n) ? Math.min(max, Math.max(min,n)) : fallback;\n  };\n  const visible = v => v?.window() && !v.isHidden() && v.alpha() > 0;\n  const same = (a,b) => a === b || !!a?.isEqual_(b);\n  const paths = cls('UIBezierPath');\n  function clear() {\n    const old = scene;\n    scene = null;\n    if (!old) return;\n    old.canvas.removeFromSuperview();\n    old.animating.forEach(layer => layer.removeAllAnimations());\n  }\n  function target() {\n    const light = cls('SBBacklightController')?.sharedInstanceIfExists();\n    if (light && !light.screenIsOn()) return;\n    if (pref('lowPower') !== false && cls('NSProcessInfo').processInfo().isLowPowerModeEnabled()) return;\n    const lock = cls('SBLockScreenManager').sharedInstance();\n    if (!lock.isLockScreenVisible()) {\n      return;\n    }\n    const sheet = lock.respondsToSelector_('coverSheetViewController') && lock.coverSheetViewController();\n    if (sheet && (sheet.respondsToSelector_('isMainPageVisible') && !sheet.isMainPageVisible() ||\n        ['isScreenOffMode','isInScreenOffMode','isPasscodeLockVisible','isInlinePasscodeLockVisible']\n        .some(key => sheet.respondsToSelector_(key) && sheet.call(key)))) return;\n    const root = sheet && sheet.respondsToSelector_('viewIfLoaded') ? sheet.viewIfLoaded() :\n      visible(scene?.root) ? scene.root : views('CSCoverSheetView').find(visible);\n    if (!visible(root)) return;\n    const host = root.respondsToSelector_('contentView') ? root.contentView() : root;\n    if (!visible(host)) return;\n    const [,,w,h] = host.bounds();\n    let cx = w/2, cy = h*0.19;\n    const date = root.respondsToSelector_('dateView') && root.dateView();\n    if (date && visible(date)) {\n      const [x,y,width,height] = date.convertRect_toView_(date.bounds(),host);\n      if (width>0 && height>0 && y+height/2>0 && y+height/2<h*0.6) {\n        cx = x+width/2;\n        cy = y+height/2;\n      }\n    }\n    return {root,host,anchor:[cx,cy+value('offset',0,-80,120)]};\n  }\n\n  function shape(parent, path, rgb, alpha, width = 0) {\n    const ink = cls('UIColor').colorWithRed_green_blue_alpha_(...rgb,alpha);\n    const layer = cls('CAShapeLayer').layer();\n    layer.setFrame_(parent.bounds());\n    layer.setPath_(path.CGPath());\n    layer.setFillColor_(width ? null : ink.CGColor());\n    if (width) {\n      layer.setStrokeColor_(ink.CGColor());\n      layer.setLineWidth_(width);\n    }\n    parent.addSublayer_(layer);\n    return layer;\n  }\n  function animate(layer, key, frames, duration, offset = 0) {\n    if (pref('animate') === false) return;\n    const motion = cls('CAKeyframeAnimation').animationWithKeyPath_(key);\n    motion.setValues_(frames);\n    motion.setDuration_(duration);\n    motion.setTimeOffset_(offset * duration);\n    motion.setRepeatCount_(1000000);\n    layer.addAnimation_forKey_(motion,'com.exlon360.vaporwavesunset.' + key);\n    scene.animating.add(layer);\n  }\n\n  function draw(parent,w,h,x,y) {\n    const palettes = {\n      Malibu:[[1,0.92,0.27],[1,0.33,0.15],[1,0.04,0.65]],\n      Lagoon:[[0.64,1,0.79],[0.13,0.81,1],[0.32,0.19,0.99]],\n      Ultraviolet:[[1,0.74,0.87],[1,0.12,0.73],[0.49,0.08,1]]\n    };\n    const [top,mid,base] = palettes[pref('palette')] || palettes.Malibu;\n    const d = Math.min(w,h)*value('diameter',61,35,95)/100, r = d/2;\n    const bands = Math.round(value('bands',8,4,14));\n    const blend = (a,b,t) => a.map((c,i) => c + t*(b[i]-c));\n    const oval = (x,y,rx,ry) => paths.bezierPathWithOvalInRect_([x-rx,y-ry,rx*2,ry*2]);\n    const halo = cls('CALayer').layer();\n    halo.setFrame_(parent.bounds());\n    parent.addSublayer_(halo);\n    for (let i=14; i>0; i--) {\n      const size = r*(1+i*0.055);\n      shape(halo,oval(x,y,size,size),mid,0.013+0.03*(1-i/14));\n    }\n    animate(halo,'opacity',[0.45,0.55,0.82,1,0.82,0.55,0.45],8);\n\n    // Clip bright bands to one circular silhouette. Cutouts show the original wallpaper.\n    const sun = cls('CALayer').layer();\n    sun.setFrame_([x-r,y-r,d,d]);\n    sun.setCornerRadius_(r);\n    sun.setMasksToBounds_(true);\n    parent.addSublayer_(sun);\n    const cut = d*0.39;\n    shape(sun,paths.bezierPathWithRect_([0,0,d,cut]),blend(top,mid,0.5),1);\n    for (let i=0; i<18; i++) {\n      const strip = paths.bezierPathWithRect_([0,cut*i/18,d,cut/18+0.5]);\n      shape(sun,strip,blend(top,mid,i/18),1);\n    }\n    for (let i=0; i<bands; i++) {\n      const t = (i+1)/bands, pitch = (d-cut)/bands;\n      const strip = paths.bezierPathWithRect_([0,cut+i*pitch+pitch*(0.07+0.52*t),d,pitch*(0.93-0.52*t)]);\n      shape(sun,strip,blend(mid,base,t),1);\n    }\n    if (pref('glow') === false) return;\n    const horizon = cls('CALayer').layer();\n    horizon.setFrame_(parent.bounds());\n    parent.addSublayer_(horizon);\n    for (let i=1; i<=12; i++) {\n      shape(horizon,oval(x,y+r,w*(0.29+0.025*i),r*0.003*i*i),base,0.07);\n    }\n    shape(horizon,oval(x,y+r,w*0.4,0.85),blend(top,base,0.55),0.96);\n    animate(horizon,'opacity',[0.67,0.70,0.88,1,0.88,0.70,0.67],6);\n  }\n\n  function refresh() {\n    if (!active) return;\n    try {\n      const opacity = value('opacity',67,0,100)/100;\n      const t = opacity && target();\n      if (!t) return clear();\n      const {root,host,anchor} = t;\n      const frame = host.bounds();\n      if (!frame.every(Number.isFinite) || Math.min(frame[2],frame[3]) < 160) return clear();\n      const layout = [...frame,...anchor].map(n => Math.round(n*2)).join('/');\n      if (scene && scene.layout === layout && same(scene.canvas.superview(),host)) return;\n      clear();\n      const canvas = cls('UIView').alloc().initWithFrame_(frame);\n      scene = {root,host,layout,canvas,animating:new Set()};\n      canvas.setUserInteractionEnabled_(false);\n      canvas.setAccessibilityElementsHidden_(true);\n      canvas.setClipsToBounds_(true);\n      canvas.setAlpha_(opacity);\n      draw(canvas.layer(),frame[2],frame[3],...anchor);\n      host.insertSubview_atIndex_(canvas,0);\n    } catch (_) {\n      clear();\n      if (!warned) log('蒸汽波落日无法适配当前主屏幕布局。');\n      warned = true;\n    }\n  }\n  function configure(on) {\n    active = !!on;\n    if (stop) stop();\n    stop = null;\n    clear();\n    if (!active || !value('opacity',67,0,100)) return;\n    refresh();\n    stop = every(1,refresh);\n  }\n  if (typeof onPost === 'function') {\n    try { onPost('com.apple.springboard.lockstate',refresh); } catch (_) {}\n  }\n  onSwitch(configure);\n  onPrefs(() => configure(active));\n  configure(true);\n})();\n\n});\n"
+}

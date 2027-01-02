@@ -1,0 +1,78 @@
+{
+  "id": "com.chen.floaticonszh",
+  "name": "图标漂浮 FloatIcons 汉化版",
+  "version": "2.0",
+  "author": "Custom (emiralpturkyilmaz-dot) · 007over汉化（Chen整理）",
+  "description": "图标原地缓缓漂动：水面漂浮、微风摇曳（像招牌摆动）、太空漂移三种模式，可选跟随相邻图标或各自漂移；幅度、周期、倾斜、程序坞/小组件是否参与可调。编辑图标与低电量模式时自动暂停，启停无跳变。 ⚠️实验性：约 30 帧绘制，会多耗一些电；应用资源库与「今天」视图不漂动。 同类「图标漂浮动画」与悬浮漂移 IconLevitate 同类，二选一，勿同时启用 更新：2.0 大改，新增三种漂移模式、跟随/各自、倾斜、小组件与低电量暂停。 基于原版 2.0 汉化，功能不变（未装机验证）。",
+  "section": "主屏幕",
+  "prefs": [
+    {
+      "key": "mode",
+      "title": "漂移模式",
+      "kind": "choice",
+      "default": "水面漂浮",
+      "options": [
+        "水面漂浮",
+        "微风摇曳",
+        "太空漂移"
+      ]
+    },
+    {
+      "key": "order",
+      "title": "图标彼此",
+      "kind": "choice",
+      "default": "跟随相邻",
+      "options": [
+        "跟随相邻",
+        "各自漂移"
+      ]
+    },
+    {
+      "key": "amount",
+      "title": "漂移幅度",
+      "kind": "slider",
+      "default": 3,
+      "min": 1,
+      "max": 8,
+      "step": 0.5
+    },
+    {
+      "key": "speed",
+      "title": "周期（秒）",
+      "kind": "slider",
+      "default": 2.5,
+      "min": 1,
+      "max": 6,
+      "step": 0.5
+    },
+    {
+      "key": "tilt",
+      "title": "图标倾斜",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "dock",
+      "title": "程序坞图标也漂移",
+      "kind": "switch",
+      "default": false
+    },
+    {
+      "key": "widgets",
+      "title": "小组件也漂移",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "key": "power",
+      "title": "低电量模式时暂停",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "约 30 帧绘制，仍会多耗一些电。应用资源库与「今天」视图不漂动；太空漂移模式下每个图标各走各的轨迹。"
+    }
+  ],
+  "script": "// FloatIcons: the icons move gently where they lie. Each movement is a few sine waves that Core Animation repeats by itself and adds\n// to the icon's own transform: place, touches and the animations of iOS stay as they are. All waves follow one clock, so an icon that\n// comes later, or is looked at again, joins in at the right moment: together the icons are one swell.\nconst KEY = \"customFloat\", NOTE = \"customFloatPlan\", MOST = 4, TURN = 2 * Math.PI, STEPS = 32, Y = \"translation.y\", X = \"translation.x\", R = \"rotation.z\";\nlet active = true, still = false, fresh = null, full = false, queue = [], busy = false, round = 0, turn = 0, beat = 0, ready = new Map();\nconst told = new Set(), safely = (what, fn) => { try { return fn(); } catch (e) { const line = what + \": \" + e; if (told.size < 20 && !told.has(line)) { told.add(line); log(line); } return null; } };\nconst can = (o, s) => !!o && !!o.respondsToSelector_(s), ask = (o, s) => can(o, s) ? o.call(s) : null;\nconst num = (k, d, a, b) => { const n = parseFloat(pref(k)); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };\nconst part = v => v - Math.floor(v), clock = () => Date.now() / 1000;\n\n// The movement of an icon with its middle at x, y: [part of the transform, how far, seconds for one turn, where in the turn it is].\nfunction plan(x, y, w, h) {\nconst far = num(\"amount\", 3, 1, 8), T = 2 * num(\"speed\", 2.5, 1, 6), tilt = pref(\"tilt\") !== false, mode = pref(\"mode\"), force = Math.min(1, 70 / Math.max(w, h));\nconst own = n => part(Math.sin(Math.round(x) * 12.9898 + Math.round(y) * 78.233 + n * 37.719) * 43758.5453), alone = pref(\"order\") === \"各自漂移\";\nlet list;\nif (mode === \"太空漂移\") {\nlist = [[X, far, 1.7 * T, own(1)], [Y, far, 1.3 * T, own(2)]]; if (tilt) list.push([R, 0.009 * far * force, 2.3 * T, own(3)]);\n} else if (mode === \"微风摇曳\") {\n// It hangs from its upper edge: turning there is turning around the middle, and moving the middle aside. Two gusts that never quite meet.\nlist = []; [[1, 1, 0.9, 0.25], [0.4, 0.37, 1.7, 0.1]].forEach(([size, time, dx, dy], i) => {\nconst at = alone ? own(i) : part(-dx * x / 393 - dy * y / 852), angle = 0.012 * far * size * force;\nif (tilt) list.push([R, angle, time * T, at], [X, -angle * h / 2, time * T, at]); else list.push([X, far * size, time * T, at]);\n});\n} else {\n// A swell from the upper left to the lower right. An icon lies on it as steep as the water is there.\nconst across = 0.6 / 393, at = alone ? own(1) : part(-across * x - 0.9 * y / 852);\nlist = [[Y, far, T, at]]; if (tilt) list.push([R, -TURN * across * far * force, T, at + 0.25]);\n}\nreturn list.map(([path, size, time, at]) => [path, +size.toFixed(4), +time.toFixed(3), +part(at).toFixed(3)]);\n}\nfunction sums(list, now, sign, into) { for (const [path, size, time, at] of list) into[path] = (into[path] || 0) + sign * size * Math.sin(TURN * part(now / time + at)); return into; }\n\n// One animation for all icons that move alike: a layer keeps a copy of its own.\nfunction repeating(path, size, time) {\nconst name = path + size + \"|\" + time; let a = ready.get(name); if (a) return a; const values = []; for (let i = 0; i <= STEPS; i++) values.push(size * Math.sin(TURN * (i % STEPS) / STEPS));\na = cls(\"CAKeyframeAnimation\").animationWithKeyPath_(\"transform.\" + path); a.setValues_(values); a.setDuration_(time); a.setRepeatCount_(1000000); a.setAdditive_(true); a.setRemovedOnCompletion_(false); calm(a);\nif (ready.size > 60) ready.clear(); ready.set(name, a); return a;\n}\n// Slow movements need no 120 pictures a second.\nfunction calm(a) { if (can(a, \"setPreferredFrameRateRange:\")) safely(\"rate\", () => a.setPreferredFrameRateRange_([20, 40, 30])); }\n// From where the icon is now to where the new movement has it: nothing jumps when it starts, changes or ends.\nfunction glide(l, from) {\nfor (const path in from) {\nif (Math.abs(from[path]) < (path === R ? 0.001 : 0.05)) continue; const a = cls(\"CABasicAnimation\").animationWithKeyPath_(\"transform.\" + path);\na.setFromValue_(from[path]); a.setToValue_(0); a.setDuration_(0.6); a.setAdditive_(true); a.setTimingFunction_(cls(\"CAMediaTimingFunction\").functionWithName_(\"easeInEaseOut\")); l.addAnimation_forKey_(a, KEY + \".\" + path);\n}\n}\nconst key = i => i ? KEY + i : KEY;\nfunction dress(icon, list) {\nconst l = icon.layer(), was = l.animationForKey_(KEY); if (!was && !list) return false;\nconst text = was ? was.valueForKey_(NOTE) : null, next = list ? JSON.stringify(list) : \"\"; if (text && String(text) === next) return true;\nconst now = clock(), old = text ? JSON.parse(String(text)) : [];\nfor (let i = 0; i < MOST; i++) {\nif (!list || i >= list.length) { if (i < old.length || was) l.removeAnimationForKey_(key(i)); continue; }\nconst [path, size, time, at] = list[i], a = repeating(path, size, time); a.setTimeOffset_(part(now / time + at) * time); a.setValue_forKey_(i ? \"\" : next, NOTE); l.addAnimation_forKey_(a, key(i));\n}\nglide(l, sums(list || [], now, -1, sums(old, now, 1, {}))); return !!list;\n}\n\nconst editing = () => !!ask(ask(ask(cls(\"SBIconController\"), \"sharedInstance\"), \"iconManager\"), \"isEditing\");\nconst saving = () => pref(\"power\") !== false && !!ask(ask(cls(\"NSProcessInfo\"), \"processInfo\"), \"isLowPowerModeEnabled\");\nconst paused = () => !active || !!safely(\"edit\", editing) || !!safely(\"power\", saving);\nfunction look(icon, dock) {\nif (still || !icon.window() || /Library|Today/.test(String(ask(icon, \"location\") || \"\")) || dock && icon.isDescendantOfView_(dock)) return dress(icon, null);\nconst [x, y] = icon.center(), b = icon.bounds(); if (!(b[2] >= 20)) return false; if (Math.max(b[2], b[3]) > 110 && pref(\"widgets\") === false) return dress(icon, null);\nreturn dress(icon, plan(x, y, b[2], b[3]));\n}\nconst spared = () => pref(\"dock\") ? null : views(\"SBDockView\")[0] || null;\n// One queue for everything, a few icons at a time: no frame is lost over it, not even while a page is being swiped in.\nfunction work() {\nconst dock = safely(\"dock\", spared), mine = turn; busy = true; for (const v of queue.splice(0, 8)) safely(\"icon\", () => look(v, dock));\nif (queue.length) after(0.03, () => { if (mine === turn) work(); }); else busy = false;\n}\nfunction all() { still = paused(); queue = views(\"SBIconView\"); const n = queue.length; if (!busy) work(); return n; }\n// New icons are looked at once iOS is done with them; every icon (null) when the edit mode begins or ends.\nfunction later(icon) {\nif (!icon) full = true; if (fresh) { if (icon) fresh.push(icon); return; } fresh = icon ? [icon] : []; const mine = turn;\nafter(0.1, () => { if (mine !== turn) return; const list = fresh || [], every = full; fresh = null; full = false; if (every) { safely(\"all\", all); return; } queue.push(...list); if (!busy) work(); });\n}\nconst on = (name, sel, fn) => !!safely(\"hook\", () => { const c = cls(name); return !!c && !!c.instancesRespondToSelector_(sel) && hook(name, sel, (self, orig) => { const r = orig(); if (active) safely(\"later\", () => later(fn(self))); return r; }); });\nconst hooks = [on(\"SBIconView\", \"setIcon:\", self => self), on(\"SBIconListView\", \"setEditing:\", () => null)];\nlog(\"FloatIcons 2.0: \" + safely(\"start\", all) + \" hooks \" + JSON.stringify(hooks));\nevery(3, () => safely(\"tick\", () => { if (++beat % (hooks[0] ? 5 : 1) === 0 || paused() !== still) all(); }));\nonPrefs(() => { const mine = ++round; after(0.15, () => { if (mine === round) safely(\"prefs\", all); }); });\nonSwitch(s => {\nactive = s; turn++; round++; fresh = null; full = false; queue = []; busy = false; if (s) { safely(\"on\", all); return; }\nstill = true; for (const v of views(\"SBIconView\")) safely(\"off\", () => dress(v, null));\n});"
+}

@@ -1,0 +1,34 @@
+{
+  "id": "com.chen.calendartodayjumpzh",
+  "name": "日历增强 双指回今天 CalendarTodayJump 汉化版",
+  "version": "1.0.0",
+  "author": "Exlon360 · 007over汉化（Chen整理）",
+  "description": "在日历月网格双指点按（手势可改）跳回今天，调用日历原有「今天」动作 标记：注入型，注入「日历」App（com.apple.mobilecal），关闭该 App 后需重新注入才生效。 ⚠️注意：「今天」按钮标题默认 Today，中文系统请在设置里改成「今天」再用。 同类：与同类「日历增强」插件相邻收录，功能重叠时二选一，勿同时启用叠加。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "应用增强 · 其他应用",
+  "app": "com.apple.mobilecal",
+  "prefs": [
+    {
+      "kind": "choice",
+      "key": "gesture",
+      "title": "月网格手势",
+      "options": [
+        "Two-finger tap",
+        "Two-finger double tap",
+        "Three-finger tap"
+      ],
+      "default": "Two-finger tap"
+    },
+    {
+      "kind": "text",
+      "key": "title",
+      "title": "「今天」按钮本地化标题",
+      "default": "Today"
+    },
+    {
+      "kind": "note",
+      "title": "调用日历原有「今天」动作；如需请填入你语言的按钮标题。需要开启「关闭 jinsb 后继续运行」。"
+    }
+  ],
+  "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  if (typeof newClass!=='function') return log('CalendarTodayJump 需要开启「关闭 jinsb 后继续运行」。');\n  const types=['CompactMonthWeekView','LargeMonthWeekView','MonthWeekView'].filter(n=>!!cls(n));\n  const read=(v,k,...args)=>v?.respondsToSelector_?.(k) ? v.call(k,...args) : null;\n  const same=(a,b)=>a===b || !!(a && b && a.isEqual_(b));\n  const records=[];\n  let enabled=true;\n  function matches(item) {\n    if (read(item,'isEnabled')===false || read(item,'isHidden')) return false;\n    const id=String(read(item,'accessibilityIdentifier') || '').toLowerCase();\n    if (['today','todaybutton','todaybarbuttonitem','calendar.today'].includes(id)) return true;\n    const action=read(item,'action');\n    if (typeof action==='string' && /^_?(?:goToToday|today(?:Button)?(?:Tapped|Pressed|Clicked|Action)?):?$/i.test(action)) return true;\n    const title=String(pref('title') || '今天').trim().toLocaleLowerCase();\n    return !!title && ['title','currentTitle','accessibilityLabel'].some(key=>\n      String(read(item,key)||'').trim().toLocaleLowerCase()===title);\n  }\n  function jump(g) {\n    if (!enabled || g.state()!==3) return;\n    const entry=records.find(e=>same(e.gesture,g));\n    const row=entry?.row, win=row?.window();\n    const app=cls('UIApplication').sharedApplication();\n    if (!win || !same(win,app.keyWindow()) || app.applicationState()!==0 ||\n        row.isHidden() || !same(g.view(),row)) return;\n    // Invoke the existing UI action so Calendar handles its own selection,\n    // scrolling, time zone and split-view state.\n    for (const bar of views('UIToolbar')) {\n      if (!same(bar.window(),win) || bar.isHidden() || bar.alpha()<0.1) continue;\n      for (const item of read(bar,'items')||[]) {\n        if (!matches(item)) continue;\n        const action=read(item,'action'), target=read(item,'target');\n        if (typeof action==='string' && action && app.sendAction_to_from_forEvent_(action,target,item,null)) return;\n      }\n    }\n    for (const b of views('UIButton')) {\n      if (!same(b.window(),win) || b.isHidden() || b.alpha()<0.1 || !b.isEnabled() || !matches(b)) continue;\n      for (let v=b.superview();v;v=v.superview()) {\n        if (v.isHidden() || v.alpha()<0.1) break;\n        if (v.isKindOfClass_(cls('UIToolbar')) || v.isKindOfClass_(cls('UINavigationBar')) ||\n            v.isKindOfClass_(cls('UITabBar'))) {\n          b.sendActionsForControlEvents_(64);\n          return;\n        }\n      }\n    }\n    log('CalendarTodayJump 找不到日历的「今天」动作。');\n  }\n  const target=newClass('EXCalendarTodayGesture','NSObject',{\n    'todayJump:':['v@:@',(_,orig,g)=>{ try { jump(g); } catch (_) {} }]\n  }).alloc().init();\n  function remove(e) {\n    records.splice(records.indexOf(e),1);\n    e.row.removeGestureRecognizer_(e.gesture);\n  }\n  function attach(row) {\n    const old=records.find(e=>same(e.row,row));\n    if (!enabled || !row.window()) { if (old) remove(old); return; }\n    if (old) return;\n    const setting=pref('gesture');\n    const gesture=cls('UITapGestureRecognizer').alloc().initWithTarget_action_(target,'todayJump:');\n    gesture.setNumberOfTouchesRequired_(setting==='Three-finger tap'?3:2);\n    gesture.setNumberOfTapsRequired_(setting==='Two-finger double tap'?2:1);\n    gesture.setCancelsTouchesInView_(true);\n    gesture.setDelaysTouchesBegan_(false);\n    gesture.setDelaysTouchesEnded_(false);\n    row.addGestureRecognizer_(gesture);\n    records.push({row,gesture});\n  }\n  function refresh() {\n    records.slice().forEach(remove);\n    if (enabled) types.forEach(type=>views(type).forEach(attach));\n  }\n  for (const type of types) {\n    hook(type,'didMoveToWindow',(row,orig)=>{\n      const result=orig();\n      attach(row);\n      return result;\n    });\n  }\n  onSwitch(on=>{enabled=!!on; refresh();});\n  onPrefs(refresh);\n  refresh();\n})();\n",
+  "license": "MIT"
+}

@@ -1,0 +1,47 @@
+{
+ "id": "com.chen.comicboompopupszh",
+ "name": "长按菜单 漫画拟声弹窗 ComicBoomPopups 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "让 UIKit 长按菜单以弹性墨戳方式弹出，带错位阴影（注入「设置」App）。 同类：与长按菜单类插件同类，勿同时改菜单动画。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "外观动画",
+ "app": "com.apple.Preferences",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "ink",
+   "title": "阴影墨色",
+   "options": [
+    "Newsprint",
+    "Raspberry",
+    "Indigo"
+   ],
+   "default": "Newsprint"
+  },
+  {
+   "kind": "slider",
+   "key": "offset",
+   "title": "墨影偏移（pt）",
+   "min": 2,
+   "max": 10,
+   "default": 6,
+   "step": 1
+  },
+  {
+   "kind": "slider",
+   "key": "bounce",
+   "title": "回弹过冲（%）",
+   "min": 0,
+   "max": 12,
+   "default": 6,
+   "step": 1
+  },
+  {
+   "kind": "switch",
+   "key": "motion",
+   "title": "弹出动画",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const target='_UIContextMenuListView', key='com.exlon360.comicboompopups.pop';\n  if (!cls(target)) return;\n  const palette={Newsprint:[.07,.06,.11],Raspberry:[.68,.02,.26],Indigo:[.17,.1,.56]};\n  const records=[];\n  const same=(a,b)=>a===b || !!a?.isEqual_(b);\n  let enabled=true;\n  function remove(row) {\n    records.splice(records.indexOf(row),1);\n    row.ink.removeFromSuperview();\n    row.v.layer().removeAnimationForKey_(key);\n  }\n  function pop(layer) {\n    if (pref('motion')===false || cls('NSProcessInfo').processInfo().isLowPowerModeEnabled()) return;\n    const extra=Math.max(0,Math.min(.12,Number(pref('bounce')??6)/100));\n    const animation=cls('CAKeyframeAnimation').animationWithKeyPath_('transform.scale');\n    animation.setDuration_(.27);\n    animation.setValues_([.8,.98,1+extra,1-extra*.4,1]);\n    animation.setKeyTimes_([0,.34,.53,.8,1]);\n    layer.addAnimation_forKey_(animation,key);\n  }\n  function update(v) {\n    let r=records.find(a=>same(a.v,v));\n    try {\n      const host=v.superview(), frame=host && v.frame();\n      if (!enabled || !v.window() || !host || !frame.every(Number.isFinite) || frame[2]<100 || frame[3]<30 ||\n          frame[2]>720 || frame[3]>1100 || v.isHidden()) {\n        if (r) remove(r);\n        return;\n      }\n      if (r && !same(host,r.ink.superview())) {\n        remove(r);r=null;\n      }\n      const d=Math.min(10,Math.max(2,Number(pref('offset'))||6));\n      const [x,y,w,h]=frame;\n      const bounds=[x+d,y+d,w,h];\n      if (r) {\n        if (r.frame!==bounds.join()) {\n          r.frame=bounds.join();\n          r.ink.setFrame_(bounds);\n        }\n        return;\n      }\n      const shadow=cls('UIView').alloc().initWithFrame_(bounds);\n      shadow.setUserInteractionEnabled_(false);\n      shadow.setAccessibilityElementsHidden_(true);\n      const color=palette[pref('ink')]||palette.Newsprint;\n      shadow.setBackgroundColor_(cls('UIColor').colorWithRed_green_blue_alpha_(...color,.97));\n      shadow.layer().setCornerRadius_(Math.min(h/2,v.layer().cornerRadius()||18));\n      r={v,ink:shadow,frame:bounds.join()};\n      records.push(r);\n      host.insertSubview_belowSubview_(shadow,v);\n      pop(v.layer());\n    } catch (_) { if (r && records.includes(r)) remove(r); }\n  }\n  for(const event of ['didMoveToWindow','layoutSubviews','setHidden:']) hook(target,event,(v,orig)=>{\n    const result=orig(); update(v);return result;\n  });\n  function configure(on) {\n    enabled=!!on;\n    records.slice().forEach(remove);\n    if (enabled) views(target).forEach(update);\n  }\n  onSwitch(configure);\n  onPrefs(()=>configure(enabled));\n  configure(true);\n})();\n"
+}

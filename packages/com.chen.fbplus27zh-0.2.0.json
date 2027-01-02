@@ -1,0 +1,263 @@
+{
+ "id": "com.chen.fbplus27zh",
+ "name": "Facebook 增强下载 Facebook Plus 27 汉化版",
+ "version": "0.2.0",
+ "author": "S. SHAJON (Facebook Plus), 34306 (Lite), port: Long - GPL-3.0 · 007over汉化（Chen整理）",
+ "description": "注入 Facebook（Facebook Plus 1.1.7 移植）：下载视频/Reels/快拍、匿名看快拍、屏蔽广告、过滤信息流、屏蔽问卷与追踪、外链用 Safari 打开、点赞等操作前确认。 ⚠️注入型实验版：需开启「Stay without jinsb」并在 Apps 页对 Facebook 点 Inject，关 App 后失效；下载内容存入相册；勿与 Facebook Plus Lite 同开。 同类：与 Facebook 增强/去广告类同类，二选一。 基于原版 0.2.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.facebook.Facebook",
+ "prefs": [
+  {
+   "key": "n0",
+   "title": "下载（需开启「Stay without jinsb」）",
+   "kind": "note"
+  },
+  {
+   "key": "dlreels",
+   "title": "Reels 下载按钮",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "dlstory",
+   "title": "快拍下载按钮（视频和图片）",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "dlvideo",
+   "title": "帖子视频下载按钮",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "dlask",
+   "title": "下载前询问画质",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "n1",
+   "title": "快拍与 Reels",
+   "kind": "note"
+  },
+  {
+   "key": "anonymous",
+   "title": "匿名看快拍",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "stay",
+   "title": "不自动跳到下一条快拍",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "nostories",
+   "title": "隐藏信息流快拍行",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "noreelscard",
+   "title": "隐藏 Reels 间插入的推荐卡",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "noseekbar",
+   "title": "隐藏 Reels 进度条",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "n2",
+   "title": "广告与信息流",
+   "kind": "note"
+  },
+  {
+   "key": "noads",
+   "title": "屏蔽广告（帖子/Reels/快拍/视频）",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "nocards",
+   "title": "隐藏购物卡片",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "nomessenger",
+   "title": "隐藏帖子与评论下 Messenger 条",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "nosurveys",
+   "title": "隐藏问卷调查",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "nopymk",
+   "title": "隐藏「你可能认识的人」",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "nogroups",
+   "title": "隐藏推荐小组",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "nopages",
+   "title": "隐藏推荐主页",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "norecs",
+   "title": "隐藏推荐帖子",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "noreels",
+   "title": "隐藏信息流里的 Reels",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "noaiposts",
+   "title": "隐藏 AI 生成帖子",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "noailabel",
+   "title": "隐藏「AI 信息」标签",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "keepplace",
+   "title": "保持信息流位置，返回不自动刷新",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "noemojibar",
+   "title": "隐藏评论时表情行",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "n3",
+   "title": "隐私",
+   "kind": "note"
+  },
+  {
+   "key": "nohistory",
+   "title": "不保存 Reels 观看历史",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "notelemetry",
+   "title": "屏蔽统计上报与截图上报",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "n4",
+   "title": "操作前确认",
+   "kind": "note"
+  },
+  {
+   "key": "asklike",
+   "title": "点赞前确认",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "askshare",
+   "title": "分享前确认",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "askfollow",
+   "title": "关注/加入小组前确认",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "askfriend",
+   "title": "好友请求前确认",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "n5",
+   "title": "应用",
+   "kind": "note"
+  },
+  {
+   "key": "safari",
+   "title": "外链用 Safari 打开",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "noosnag",
+   "title": "屏蔽 iOS 更新提醒页",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "allnotifs",
+   "title": "加载全部通知列表",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "nohdr",
+   "title": "关闭图片 HDR",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "background",
+   "title": "息屏播放视频（可能不生效）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "noreelstab",
+   "title": "隐藏 Reels 标签页",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "hidden",
+   "title": "要隐藏的标签页（名称，逗号分隔）",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "order",
+   "title": "标签页顺序（名称，逗号分隔）",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "n6",
+   "title": "标签页名称是图标下文字，按应用语言填写。需开启「Stay without jinsb」。",
+   "kind": "note"
+  }
+ ],
+ "script": "// Facebook Plus 27 - Facebook Plus (https://github.com/shajon-dev/Facebook-Plus, S. SHAJON, GPL-3.0) for jinsb.\n// Modified version, 2027: the hook points are those of Facebook Plus 1.1.7; the feed filter, the tabs and the layout of the\n// script follow Facebook Plus Lite (34306, GPL-3.0). This file is under the GPL-3.0 as well, see LICENSE.\n\n// ---- Methods that only have to do nothing or to answer yes/no. always() works on every thread.\n// [class (\"+\" = class method, \"a|b\" = the first that exists), selector, answer, gate]\nconst SEEN = \"_markThreadAsSeen:bucket:session:shouldMarkThreadSeenStateUpdates:\", CTA = \"newWithAttachment:options:toolbox:\";\nconst SHOP = \"+FBShortsAffiliateLinkAttachmentEligibilityHelper\", RADL = \"+_TtC18FBRADLConfigHelper18FBRADLConfigHelper\", SURVEY = \"+_TtC27FBShortsInlineSurveyHelpers26FBShortsInlineSurveyHelper\";\nconst OSFILTER = \"passesFilterWithEligibilityContext:triggerContext:withDebugInfo:forPromotion:\", UDD = \"_TtC11FBUddConfig11FBUddConfig\";\nconst ORGANIC = \"organicCandidateWithText:accessibilityLabel:linkURL:postID:\", ADLABEL = \"adsCandidateWithIdentity:text:accessibilityLabel:linkURL:adID:trackingData:experienceContent:\";\nconst groups = {\n  anonymous: [\n    [\"FBSnacksBucketsSeenStateManager\", SEEN + \"skipSeenMutationForLastUnseenThread:|\" + SEEN, 0],\n    [\"FBSnacksUnifiedSeenStateMutator\", \"markUnifiedThreadsAsSeenForBucket:bucket:idempotenceToken:\", 0],\n    [\"FBSnacksUnifiedSeenStateMutator\", \"markUnifiedThreadsAsSeenForViewerSession:idempotenceToken:bucketToStoryCardIdFilters:\", 0]],\n  stay: [[\"FBSnacksBucketViewController\", \"mediaViewDidPlayToEnd:\", 0]],\n  noads: [\n    [\"FBFeedAsyncAdsController\", \"_shouldSendAsyncAdsQuery\", 0],\n    [\"FBSurfaceAsyncAdsController\", \"didReceiveModels:isCursorReturned:endCursor:hasNextPage:requestType:loadID:adRequestReason:currentResponsePositionRange:\", 0],\n    [\"FBSnacksAdsPaginatingFetcher\", \"startFetch:organicConsumption:\", 0],\n    [\"FBSnacksAdsPaginatingFetcher\", \"fetchAdsForStoryWithRequestPayload:\", 0],\n    [\"FBSnacksAdsPaginatingFetcher\", \"fetchAdsForStoryWithRequestPayloadAsync:\", 0],\n    [\"FBVideoFeedAdsPool\", \"queryControllerDidReceiveAdItems:queryReason:contextualAdsData:\", 0],\n    [\"FBInstreamAdController\", \"disableInstreamAd\", 1],\n    [\"FBInstreamAdController\", \"startTrackingIfNeeded\", 0],\n    [\"FBInstreamAdController\", \"shouldShowAdPod\", 0]],\n  nocards: [\n    [\"FBCommentStreamRootComponentModel\", \"stickyFooterController\", 0],\n    [\"FBCommentStreamRootComponentModel\", \"stickyFooterStory\", 0],\n    [SHOP, \"isAffiliateCTARenderingWithSocketFragment:toolbox:playerOrigin:\", 0],\n    [SHOP, \"isRecPillRenderingWithSocketFragment:awareness:toolbox:\", 0],\n    [SHOP, \"isShopNowOnPauseEligibleWithSocketFragment:toolbox:playerOrigin:\", 0],\n    [SHOP, \"isShopNowOnPauseEnabledWithToolbox:\", 0],\n    [SHOP, \"isProductTagOnPauseEnabledWithToolbox:\", 0],\n    [\"+_TtC43FBShortsCreatorStorefrontProductTagResolver43FBShortsCreatorStorefrontProductTagResolver|+FBShortsCreatorStorefrontProductTagResolver\", \"hasAnyPayloadWithFragment:\", 0],\n    [\"FBVideoFeedShoppableVideoCustomization\", \"shouldHideShoppableVideoCTA\", 1],\n    [\"FBShortsOverlayLegacyMetadataPropsValues\", \"shouldHideShoppableCTAForLongPressFeedback\", 1]],\n  nomessenger: [\n    [\"+FBFeedStoryMessengerCTARenderingComponent\", CTA, 0],\n    [\"+FBFeedStoryAlbumMessageCTARenderingComponent\", CTA, 0],\n    [\"+FBCommentMessageInfoAttachmentComponent\", \"canRenderAttachment:\", 0]],\n  nosurveys: [\n    [\"FBShortsInlineSurveyInjectionManager\", \"maybeAddInlineSurveyComponents:\", 0],\n    [SURVEY, \"inlineSurveyLoadInjectionManagerEnabledWithSession:\", 0],\n    [SURVEY, \"inlineSurveyLoadEnabledWithSession:\", 0],\n    [\"+FBShortsViewerModelData\", \"inlineSurveyWithFragment:\", 0],\n    [\"+FBShortsViewerOverlayConfigHelpers\", \"shouldShowSMSLWithProps:state:\", 0],\n    [\"+FBShortsViewerOverlayUIStateHelpers\", \"shouldShowModernizedSMSLWithProps:\", 0],\n    [\"+FBFeedInlineSurveyComponent\", \"newWithActionLink:tracking:externalVariables:dismissalExternalVariableName:toolbox:\", 0],\n    [\"+FBFeedInlineSurveyComponent\", \"newWithActionLink:tracking:externalVariables:toolbox:\", 0],\n    [\"+FBFeedInlineSurveyComponent\", \"newWithActionLink:tracking:toolbox:\", 0]],\n  noailabel: [[\"+FBGenAITransparencyLabelCandidate\", ORGANIC, 0], [\"+FBGenAITransparencyLabelCandidate\", ADLABEL, 0]],\n  nostories: [[\"+FBInlineSnacksSectionComponent\", \"newWithSession:inlineSnacksController:initialModel:\", 0], [\"FBInlineSnacksRenderSectionComponent\", \"render:\", 0]],\n  noreelscard: [[RADL, \"isTYAMidcardEnabled:\", 0], [RADL, \"isTYAMidcardSeeMyAlgorithmButtonEnabled:\", 0]],\n  noemojibar: [[\"FBStaticEmojiBannerController\", \"commentComposerComponentDidMount\", 0], [\"FBStaticEmojiBannerController\", \"_bannerProvidingBlock\", 0]],\n  nohistory: [\n    [\"FBShortsSeenStateMutator\", \"flush\", 0],\n    [\"FBShortsSeenStateMutator\", \"markVideoIDAsSeen:\", 0],\n    [\"FBShortsSeenStateMutator\", \"markPostIDAsSeen:\", 0]],\n  notelemetry: [\n    [\"FBAnalyticsCoreLogger\", \"flush\", 0],\n    [\"FBAnalyticsCoreLogger\", \"oneFabricFlush\", 0],\n    [\"+AdsScreenshotVisibilityEmitter\", \"onAdFocus:adId:analyticsModule:\", 0],\n    [\"+AdsScreenshotVisibilityEmitter\", \"onAdUnfocus:adId:analyticsModule:\", 0],\n    [\"FBSnacksAdsDeliveryConfig\", \"enablePrefetchAdsOnBackground\", 0],\n    [\"FBSnacksAdsDeliveryConfig\", \"enablePrefetchAdsBackgroundTask\", 0],\n    [\"FBSnacksAdsFetchCoordinator\", \"handlePrefetchAds\", 0],\n    [\"UIScreen\", \"isCaptured\", 0],\n    [\"_TtC22FBOrphanSignalProvider26FBSignalScreenshotDetector|FBSignalScreenshotDetector\", \"handleScreenshotNotification\", 0],\n    [\"FBMetricsUsageAnalyticsNotificationsObserver\", \"_onUserDidTakeScreenshot:\", 0],\n    [\"FBWebViewContainerController\", \"userDidTakeScreenshot\", 0],\n    [\"FBProfileComponentPropManager\", \"userDidTakeScreenshot\", 0],\n    [\"_TtC20FBGenAIWidgetsViewer34FBGenAIWidgetsViewerViewController|FBGenAIWidgetsViewerViewController\", \"handleUserDidTakeScreenshot\", 0]],\n  noosnag: [[\"FBQuickPromotionFBOSUpgradeInterstitialFilter\", OSFILTER, 0], [\"FBQuickPromotionFBOSUpgradeMegaphoneFilter\", OSFILTER, 0]],\n  keepplace: [\n    [\"FBFeedRestoreManager\", \"_shouldSkipRestoreForMetadata:\", 0],\n    // these would also stop the first load: only once the app has been in the background (\"back\"), the feed only on the way back (\"return\")\n    [\"FBFeedHeadLoadDecisionManager\", \"shouldDoNetworkOnlyFetchWithEntrypoint:secondsSinceLastAppBackground:\", 0, \"return\"],\n    [\"FBVideoHomeFeedFetchingCSREmitter\", \"shouldRefreshData:\", 0, \"back\"],\n    [\"FBVideoHomeFeedFetchingCSREmitter\", \"isDataInvalid:\", 0, \"back\"],\n    [\"FBVideoHomeFeedFetchingCSREmitter\", \"_fetchHeadOnEnterForeground\", 0, \"back\"],\n    [\"FBVideoHomeFeedFetchingEmitter\", \"shouldRefreshData:\", 0, \"back\"],\n    [\"FBVideoHomeFeedFetchingEmitter\", \"isDataInvalid:\", 0, \"back\"],\n    [\"FBVideoHomeCSRRefreshBasedCacheInvalidator\", \"_startCacheInvalidationTimerDueToAutoRefresh\", 0, \"back\"]],\n  allnotifs: [[\"FBNotificationPaginationManager\", \"shouldDisableTailLoadOnScroll\", 0]],\n  nohdr: [\n    [\"UIImageView\", \"preferredImageDynamicRange\", 0],\n    [\"UIImageView\", \"imageDynamicRange\", 0],\n    [\"CALayer\", \"setWantsExtendedDynamicRangeContent:\", 0],\n    [\"CALayer\", \"wantsExtendedDynamicRangeContent\", 0],\n    [\"CALayer\", \"setPreferredDynamicRange:\", 0]],\n  background: [\n    [\"FBVideoPlaybackController\", \"enablePlayInBackground\", 1],\n    [\"FBVideoPlaybackController\", \"allowPlayInBackground\", 1],\n    [\"FBVideoPlaybackController\", \"_connectToRemoteCommandCenter\", 0],\n    [\"FNFVideoPlaybackController\", \"allowPlayInBackground\", 1],\n    [\"FNFVideoPlaybackController\", \"playInBackgroundEnabled\", 1],\n    [\"FBVideoPlayerAudioSessionClient\", \"enableBackgroundAudio\", 1],\n    [\"FBNowPlayingController\", \"nowPlayingMediaItem\", 0],\n    [UDD, \"enablePipNoWindowBackgroundAudioGuard\", 0],\n    [UDD, \"enablePipNoWindowBackgroundAudioGuardV2\", 0]],\n};\n\nconst has = (o, sel) => { try { return !!o && !!o.respondsToSelector_(sel); } catch (e) { return false; } };\nconst knows = (name, sel) => { const meta = name[0] === \"+\", c = cls(meta ? name.slice(1) : name); try { return !!c && !!(meta ? c.respondsToSelector_(sel) : c.instancesRespondToSelector_(sel)); } catch (e) { return false; } };\nconst find = (names, sels) => { for (const c of names.split(\"|\")) for (const s of sels.split(\"|\")) if (knows(c, s)) return [c, s]; return null; };\nconst gates = { back: false, return: false }, entries = [];\nfor (const key in groups) for (const [c, s, value, gate] of groups[key]) entries.push({ key, c, s, value, gate, turn: null });\nfunction constants() {                           // put in only once its switch is on; Facebook loads some classes late, those are tried again\n  for (const e of entries) {\n    const on = !!pref(e.key) && (!e.gate || gates[e.gate]);\n    if (on && !e.turn) { const f = find(e.c, e.s); if (f) e.turn = always(f[0], f[1], e.value); }\n    if (e.turn) e.turn(on);\n  }\n}\n\n// ---- Posts to leave out. Facebook builds the lists on background threads, where only filter() works. A condition that asks an\n// object for something it does not have ends the app: the kind of the object is always checked first.\nconst KINDS = { nogroups: \"GroupsYouShouldJoin\", nopages: \"PagesYouMayLike\", nopymk: \"PeopleYouMayKnow\", noreelscard: \"ShortsMidCardFeedUnit\", nosurveys: \"PositionalFeedSurvey|SurveyFeedUnit\" };\nconst CATEGORIES = { noads: [\"SPONSORED\"], norecs: [\"ENGAGEMENT\", \"ENGAGEMENT_QP\"], noreels: [\"FB_SHORTS\"], nostories: [\"MULTI_FB_STORIES_TRAY\"], nopymk: [\"PYMK_FEED\", \"PYMK\"] };\nconst STORY = \"FBMemStory\", AI = [[\"aiGeneratedDetectedInfo\", \"FBMemXFBAIGeneratedDetectedInfo\", \"wasDetectedAsAiGenerated\"], [\"aiGeneratedSelfDisclosureInfo\", \"FBMemXFBAIGeneratedSelfDisclosureInfo\", \"wasSelfDisclosedAsAiGenerated\"]];\nconst is = (path, name) => `${path}.description BEGINSWITH \"<${name}:\"`;\nfunction storyTests(path) {                      // what makes a story unwanted\n  const t = []; if (pref(\"noads\") && knows(STORY, \"sponsoredData\")) t.push(`${path}.sponsoredData != nil`);\n  if (pref(\"noaiposts\")) for (const [info, kind, flag] of AI) { const f = knows(STORY, info) && find(kind, flag + \"|\" + flag + \"Value\"); if (f) t.push(`(${is(path + \".\" + info, kind)} AND ${path}.${info}.${f[1]} == YES)`); }\n  return t.length ? `(${is(path, STORY)} AND (${t.join(\" OR \")}))` : null;\n}\nfunction postTest() {\n  const kinds = Object.keys(KINDS).filter(k => pref(k)).map(k => KINDS[k]).join(\"|\"), categories = Object.keys(CATEGORIES).filter(k => pref(k)).flatMap(k => CATEGORIES[k]), unwanted = [], edge = [];\n  const named = path => `(${path} != nil AND ${path}.description MATCHES \"(?s)<FBMem[A-Za-z0-9_]*(${kinds})[A-Za-z0-9_]*:.*\")`;\n  if (kinds) { unwanted.push(named(\"SELF\")); edge.push(named(\"SELF.node\")); }\n  if (categories.length) edge.push(`SELF.category IN {${categories.map(c => `\"${c}\"`).join(\", \")}}`);\n  const story = storyTests(\"SELF.node\"); if (story) edge.push(story);\n  if (edge.length) unwanted.push(`(${is(\"SELF\", \"FBMemNewsFeedEdge\")} AND (${edge.join(\" OR \")}))`);\n  return unwanted.length ? `NOT (${unwanted.join(\" OR \")})` : null;\n}\nconst FEED = [\"FBNewsFeedPaginableListContentSectionComponentController\", \"shouldUpdateUIWithEdges:preRenders:loadID:didBootstrap:shouldAnimateInsertion:\"];\nconst REELS = [\"FBSurfaceCSRPaginableList\", \"initWithWrappedModels:status:hasPrevious:hasNext:fetchHeadBlock:fetchTailBlock:prefetchWithTriggerBlock:fetchHeadWithTriggerBlock:fetchTailWithTriggerBlock:enterViewPortBlock:exitViewPortBlock:headLoadingState:tailLoadingState:paginationKey:loadID:loadUUID:ttrcQueryContext:emitterID:vendDate:productContext:uiUpdateType:insertNewEdgeBlock:insertNewEdgesBlock:removeEdgesBlock:updateEdgesBlock:updateQueryBuilderFactoryBlock:reRankEdgesBlock:clearUIBlock:session:\"];\nconst lists = [{ at: FEED, arg: 0, test: postTest }, { at: FEED, arg: 1, test: postTest }, { at: REELS, arg: 0, test: () => { const t = storyTests(\"SELF.model.node\"); return t && `NOT ${t}`; } }];\nfor (const l of lists) { l.made = new Map(); l.now = null; }\nfunction filters() {\n  for (const l of lists) {\n    if (!knows(...l.at)) continue; const text = l.test(); if (text === l.now) continue;\n    if (text && !l.made.has(text)) l.made.set(text, filter(l.at[0], l.at[1], l.arg, text));\n    if (text) l.made.get(text)(true); if (l.now) l.made.get(l.now)(false); l.now = text;\n  }\n}\n\n// ---- Methods that need a decision: hook(), only called for the main thread. Put in when first wanted.\nconst list = key => String(pref(key) || \"\").toLowerCase().split(\",\").map(s => s.trim()).filter(s => s);\nconst ask = (o, sel) => { try { return has(o, sel) ? o.call(sel) : null; } catch (e) { return null; } };\nconst nameOf = item => String(ask(item, \"displayName\") || \"\"), low = v => String(v || \"\").toLowerCase();\nconst REELS_TAB = \"2392950137\", tabPrefs = () => !!pref(\"noreelstab\") || !!list(\"hidden\").length || !!list(\"order\").length;\nfunction tabs(self, orig, items) {\n  if (!Array.isArray(items)) return orig(items);\n  const names = items.map(nameOf), hidden = list(\"hidden\"), order = list(\"order\"); log(\"tabs: \" + names.join(\", \"));\n  const rank = i => { const at = order.indexOf(low(names[i])); return at < 0 ? order.length : at; };\n  const kept = items.map((_, i) => i).filter(i => !hidden.includes(low(names[i])) && !(pref(\"noreelstab\") && String(ask(items[i], \"bookmarkID\")) === REELS_TAB)).sort((a, b) => rank(a) - rank(b) || a - b);\n  orig(kept.length ? kept.map(i => items[i]) : items);\n}\n\n// Links: everything but Facebook's own hosts opens in the browser.\nconst OWN = [\"facebook.com\", \"fb.com\", \"fb.watch\", \"fbwat.ch\", \"fb.me\", \"fb.gg\", \"m.me\", \"messenger.com\", \"fbcdn.net\", \"fbsbx.com\", \"facebook.net\", \"meta.com\", \"oculus.com\"];\nlet sent = { who: \"\", url: \"\", at: 0 };\nfunction outside(arg) {\n  const url = has(arg, \"absoluteString\") ? arg : ask(arg, \"URL\"); if (!url || !/^https?$/.test(low(ask(url, \"scheme\")))) return null;\n  const host = low(ask(url, \"host\")); return !host || OWN.some(o => host === o || host.endsWith(\".\" + o)) ? null : url;\n}\nfunction openOutside(page, arg) {\n  if (!pref(\"safari\")) return false; const url = outside(arg); if (!url) return false;\n  const text = String(url.absoluteString()), who = String(page), now = Date.now(); if (sent.who === who && sent.url === text && now - sent.at < 5000) return true;\n  sent = { who, url: text, at: now }; cls(\"UIApplication\").sharedApplication().openURL_options_completionHandler_(url, {}, null);\n  let n = 0; const back = () => { if (!close(page, true) && ++n < 6) after(0.4, back); }; after(0.4, back); return true;      // (the page may still be on its way in)\n}\nfunction close(page, animated) {                 // one page back, or the whole sheet\n  let top = page, up; while ((up = ask(top, \"parentViewController\"))) { if (has(up, \"popViewControllerAnimated:\") && (ask(up, \"viewControllers\") || []).length > 1) { up.popViewControllerAnimated_(animated); return true; } top = up; }\n  if (!ask(top, \"presentingViewController\")) return false; top.dismissViewControllerAnimated_completion_(animated, null); return true;\n}\nconst WEB = \"FBWebViewController\", links = [\n  [WEB, \"_loadRequest:isInitial:\", (self, orig, request, first) => { if (!(first && openOutside(self, request))) orig(request, first); }],\n  [WEB, \"loadInitialURL:config:\", (self, orig, url, config) => { if (!openOutside(self, url)) orig(url, config); }],\n  [WEB, \"loadInitialURL:\", (self, orig, url) => { if (!openOutside(self, url)) orig(url); }]];\n\n// \"Update iOS\" screens that come through although their promotion was refused.\nconst osScreens = [\"FBBloksScreenQueryViewController\", \"FBBloksViewControllerImpl\", \"BKScreenViewController\", \"BKCdsScreenViewController\", \"FBQuickPromotionInterstitialViewController\"].map(c => [c, \"viewDidAppear:\", (self, orig, animated) => {\n  orig(animated); if (pref(\"noosnag\") && String(ask(self, \"analyticsModule\")) === \"com.bloks.www.qp.nxx.ios_os_update\") after(0.05, () => close(self, false)); }]);\n\n// Confirmations before a like, a share, a follow or an answer to a friend request.\nconst ASK = {\n  like: [\"asklike\", \"要赞这条帖子吗？\", \"赞\"], share: [\"askshare\", \"要分享这条帖子吗？\", \"分享\"],\n  follow: [\"askfollow\", \"要关注 / 加入吗？\", \"确定\"], friend: [\"askfriend\", \"要发送或回复好友请求吗？\", \"确定\"] };\nconst asking = () => Object.values(ASK).some(a => pref(a[0])), text = (v, sel) => low(ask(v, sel));\nfunction kindOfButton(v) {\n  const id = text(v, \"accessibilityIdentifier\"), label = text(v, \"accessibilityLabel\");\n  if (id === \"cell-ufi-like-button\" || id === \"shorts-like-top-button\") return \"like\";\n  if (id.includes(\"ufi-share-button\") || label === \"立即分享\" || label === \"立即分享\") return \"share\";\n  if (id.includes(\"friend\") && /request|confirm|add/.test(id) || /friend request|lời mời kết bạn|^thêm bạn bè/.test(label)) return \"friend\";\n  if (/following_status|follow-button/.test(id) || /^(follow|following|theo dõi|đang theo dõi)$|^(join|tham gia) /.test(label)) return \"follow\";\n  return null;\n}\nfunction* around(view) { yield view; let up = view; for (let i = 0; i < 3 && (up = ask(up, \"superview\")); i++) yield up; const q = [...(ask(view, \"subviews\") || [])]; for (let n = 0; q.length && n < 24; n++) { const v = q.shift(); yield v; q.push(...(ask(v, \"subviews\") || [])); } }\nconst liked = v => Math.floor(Number(ask(v, \"accessibilityTraits\") || 0) / 4) % 2 === 1 || /^(unlike|bỏ thích)|remove (like|reaction)|gỡ (lượt thích|cảm xúc)/.test(text(v, \"accessibilityLabel\"));\nlet passing = false;\nfunction confirm(self, orig, sender, event) {\n  const go = () => orig(sender, event); if (passing || !asking() || typeof callback !== \"function\" || !has(sender, \"superview\")) return go();\n  let kind = null, match = null; for (const v of around(sender)) if ((kind = kindOfButton(v))) { match = v; break; }\n  if (!kind || !pref(ASK[kind][0]) || kind === \"like\" && liked(match)) return go();\n  let top = ask(ask(sender, \"window\"), \"rootViewController\"), next; if (!top) return go(); while ((next = ask(top, \"presentedViewController\"))) top = next;\n  if (top.isKindOfClass_(cls(\"UIAlertController\"))) return;\n  const box = cls(\"UIAlertController\").alertControllerWithTitle_message_preferredStyle_(ASK[kind][1], null, 1), button = (title, style, fn) => box.addAction_(cls(\"UIAlertAction\").actionWithTitle_style_handler_(title, style, callback(fn)));\n  button(\"取消\", 1, () => {}); button(ASK[kind][2], 0, () => { passing = true; try { self.call(\"handleControlEventFromSender:withEvent:\", sender, event); } finally { passing = false; } });\n  top.presentViewController_animated_completion_(box, true, null);\n}\n\nconst SCRUBBER = \"_TtC31FBShortsSwiftPersistentScrubber35FBShortsSwiftPersistentScrubberView\";\nconst decisions = [\n  { want: tabPrefs, hooks: [[\"FBTabBarViewController\", \"setMenuItems:\", tabs]] },\n  { want: () => pref(\"safari\"), hooks: links },\n  { want: () => pref(\"noosnag\"), hooks: osScreens },\n  { want: asking, hooks: [[\"CKComponentActionControlForwarder\", \"handleControlEventFromSender:withEvent:\", confirm]] },\n  { want: () => pref(\"noseekbar\"), hooks: [[SCRUBBER, \"setIsSuppressedByHost:\", (self, orig, off) => { orig(pref(\"noseekbar\") ? true : off); }]] },\n  { want: () => pref(\"background\"), hooks: [\n    [\"FNFSynchronousPlayer\", \"_handleApplicationWillResignActive\", (self, orig) => { if (pref(\"background\") && has(self, \"setEnableClientBackgroundPlayback:\")) self.call(\"setEnableClientBackgroundPlayback:\", true); orig(); }],\n    [\"FBShortsViewerVideoPlayerComponentController\", \"componentExitedVisibleRange:\", (self, orig, c) => { if (!pref(\"background\") || Number(cls(\"UIApplication\").sharedApplication().applicationState()) === 0) orig(c); }]] },\n];\nfunction hooks() { for (const d of decisions.concat(downloads)) if (d.want()) for (const h of d.hooks) if (!h.done && knows(h[0], h[1])) h.done = hook(h[0], h[1], h[2]); }\n\n// ---- Downloads: Reels, videos of the feed, stories. The links come from the player's own item. Everything here runs on the main\n// thread: the session answers there, the export is asked for its status (iOS takes it without a block), and Photos reports there.\nconst resident = typeof callback === \"function\" && typeof newClass === \"function\", TAG = 0x46423237, PLAYER = \"FBVideoHomeUnifiedPlayerViewController\", BAR = \"FBShortsSideBarView\", STORIES = \"FBSnacksBucketViewController\", PLAYING = \"FBVideoPlayerComponentStatefulView\";\nconst first = (o, ...sels) => { for (const s of sels) { const v = ask(o, s); if (v) return v; } return null; }, inner = (o, key) => { try { return o ? o.valueForKey_(key) : null; } catch (e) { return null; } };\nconst linkOf = v => { const t = !v ? \"\" : typeof v === \"string\" ? v : String(ask(v, \"absoluteString\") || \"\"); return /^https?:/i.test(t) ? t : \"\"; };\nconst plainText = s => s.replace(/&lt;/g, \"<\").replace(/&gt;/g, \">\").replace(/&quot;/g, '\"').replace(/&apos;/g, \"'\").replace(/&#x([0-9a-f]+);/gi, (_, n) => String.fromCodePoint(parseInt(n, 16))).replace(/&#(\\d+);/g, (_, n) => String.fromCodePoint(Number(n))).replace(/&amp;/g, \"&\").trim();\nfunction attributes(tag) { const a = {}; for (const m of tag.matchAll(/([\\w:.-]+)\\s*=\\s*(\"([^\"]*)\"|'([^']*)')/g)) a[m[1].split(\":\").pop()] = plainText(m[3] !== undefined ? m[3] : m[4]); return a; }\nfunction seconds(iso) { const m = /^P(?:(\\d+)D)?T?(?:(\\d+)H)?(?:(\\d+)M)?(?:([\\d.]+)S)?$/i.exec(iso || \"\"); return m ? (m[1] || 0) * 86400 + (m[2] || 0) * 3600 + (m[3] || 0) * 60 + Number(m[4] || 0) : 0; }\nfunction manifest(xml) {                         // the separate picture and sound streams: only what Photos can play\n  const video = [], audio = [], length = seconds((/mediaPresentationDuration\\s*=\\s*[\"']([^\"']+)/.exec(xml) || [])[1]); let sound = false;\n  for (const set of xml.matchAll(/<(?:\\w+:)?AdaptationSet\\b([^>]*)>([\\s\\S]*?)<\\/(?:\\w+:)?AdaptationSet>/g)) for (const r of set[2].matchAll(/<(?:\\w+:)?Representation\\b([^>]*)>([\\s\\S]*?)<\\/(?:\\w+:)?Representation>/g)) {\n    const a = { ...attributes(set[1]), ...attributes(r[1]) }, base = /<(?:\\w+:)?BaseURL\\b[^>]*>([\\s\\S]*?)<\\/(?:\\w+:)?BaseURL>/.exec(r[2]), url = base ? linkOf(plainText(base[1].replace(/^\\s*<!\\[CDATA\\[|\\]\\]>\\s*$/g, \"\"))) : \"\", codec = low(a.codecs), type = low(a.contentType || a.mimeType);\n    const isSound = type.startsWith(\"audio\") || /^(mp4a|opus|ac-3|ec-3)/.test(codec); if (isSound) sound = true; if (!url || /<(?:\\w+:)?ContentProtection\\b/.test(set[2])) continue;\n    const rate = Number(a.bandwidth) || 0, w = Number(a.width) || 0, h = Number(a.height) || 0;\n    if (isSound) { if (codec.startsWith(\"mp4a\")) audio.push({ url, rate, plain: !codec.endsWith(\".42\") }); }\n    else if (/^(avc1|avc3|hvc1)/.test(codec)) video.push({ url, rate, avc: codec.startsWith(\"avc\"), size: w && h ? Math.min(w, h) : h || parseInt(a.FBQualityLabel, 10) || 0 });\n  }\n  audio.sort((a, b) => b.plain - a.plain || b.rate - a.rate); video.sort((a, b) => b.size - a.size || b.avc - a.avc || b.rate - a.rate);\n  return sound && !audio.length ? [] : video.filter((v, i) => video.findIndex(o => o.size === v.size) === i).map(v => ({ url: v.url, audio: audio.length ? audio[0].url : \"\", size: v.size, bytes: length * (v.rate + (audio.length ? audio[0].rate : 0)) / 8 }));\n}\nconst megabytes = n => n > 0 ? ` (~${n < 1e7 ? (n / 1e6).toFixed(1) : Math.round(n / 1e6)} MB)` : \"\";\nfunction choices(item) {                         // best first: { title, url, audio }\n  const list = [], xml = first(item, \"dashPlaylist\", \"DashPlaylist\"); if (typeof xml === \"string\" && xml.length < 2e6) for (const v of manifest(xml)) list.push({ title: (v.size ? v.size + \"p\" : \"Video\") + megabytes(v.bytes), url: v.url, audio: v.audio });\n  const hd = linkOf(first(item, \"HDPlaybackURL\", \"hdPlaybackURL\")), sd = linkOf(first(item, \"SDPlaybackURL\", \"sdPlaybackURL\"));\n  if (hd) list.push({ title: \"HD (1 file, nhanh)\", url: hd, audio: \"\", whole: true }); if (sd && sd !== hd) list.push({ title: \"SD (1 file, nhanh)\", url: sd, audio: \"\", whole: true }); return list;\n}\n\nconst page = view => { let top = ask(ask(view, \"window\") || ask(cls(\"UIApplication\").sharedApplication(), \"keyWindow\"), \"rootViewController\"), next; while ((next = ask(top, \"presentedViewController\"))) top = next; return top; };\nfunction box(style, title, message, buttons) { const b = cls(\"UIAlertController\").alertControllerWithTitle_message_preferredStyle_(title, message, style); for (const [name, kind, fn] of buttons) b.addAction_(cls(\"UIAlertAction\").actionWithTitle_style_handler_(name, kind, callback(fn))); return b; }\nconst tell = (view, title, message) => { const top = page(view); if (top) top.presentViewController_animated_completion_(box(1, title, message, [[\"OK\", 0, () => {}]]), true, null); };\nconst files = () => cls(\"NSFileManager\").defaultManager(), fileURL = path => cls(\"NSURL\").fileURLWithPath_(path);\nlet work = null, session = null, answers = null, number = 0; const running = new Map(), reason = e => String(e && ask(e, \"localizedDescription\") || \"未知错误\");\nfunction helpers() {                             // classes of our own for what iOS reports: taps, downloads, Photos\n  if (answers) return answers; const SAVER = \"_UISaveToCameraRollSaveItemsController\";\n  if (!cls(SAVER)) { const b = cls(\"NSBundle\").bundleWithPath_(\"/System/Library/PrivateFrameworks/ShareSheet.framework\"); if (b) b.load(); }\n  const Target = newClass(\"FBP27Target\", \"NSObject\", {\n    \"reelTapped:\": [\"v24@0:8@16\", (self, orig, button) => start(button, reelItem(button))],\n    \"videoTapped:\": [\"v24@0:8@16\", (self, orig, button) => start(button, videoItem(button))],\n    \"storyTapped:\": [\"v24@0:8@16\", (self, orig, button) => { if (story && story.photo) begin(button, { url: story.photo, audio: \"\" }, [], true); else start(button, story && story.item); }],\n    \"URLSession:downloadTask:didFinishDownloadingToURL:\": [\"v40@0:8@16@24@32\", (self, orig, s, task, place) => { const d = running.get(Number(task.taskIdentifier())); if (!d) return; const status = Number(ask(ask(task, \"response\"), \"statusCode\") || 0);\n      if (status < 200 || status > 299) { d.error = status === 403 ? \"链接已过期，重新打开视频再试\" : \"服务器返回 \" + status; return; } files().removeItemAtURL_error_(fileURL(d.path), null); if (!files().moveItemAtURL_toURL_error_(place, fileURL(d.path), null)) d.error = \"无法写入临时文件\"; else d.ok = true; }],\n    \"URLSession:task:didCompleteWithError:\": [\"v40@0:8@16@24@32\", (self, orig, s, task, error) => { const id = Number(task.taskIdentifier()), d = running.get(id); if (!d) return; running.delete(id); d.done(d.ok ? null : d.error || reason(error)); }] });\n  const Saver = cls(SAVER) ? newClass(\"FBP27Saver\", SAVER, { \"_noteDidCompleteSavingItem:error:\": [\"v32@0:8@16@24\", (self, orig, item, error) => { const w = work; if (w && w.saved) w.saved(error ? reason(error) : null); }] }) : null;\n  return answers = { target: Target.alloc().init(), Saver };\n}\nfunction fetch(w, url, path, done) {\n  if (!session) session = cls(\"NSURLSession\").sessionWithConfiguration_delegate_delegateQueue_(cls(\"NSURLSessionConfiguration\").ephemeralSessionConfiguration(), helpers().target, cls(\"NSOperationQueue\").mainQueue());\n  const task = session.downloadTaskWithURL_(cls(\"NSURL\").URLWithString_(url)); w.tasks.push(task); w.files.push(path); running.set(Number(task.taskIdentifier()), { path, done: e => { if (!w.over) done(e); } }); task.resume();\n}\nfunction finish(w, title, message) {             // title: what the box says at the end; none = just away with it\n  if (w.over) return; w.over = true; w.stop(); w.saved = null; if (work === w) work = null; for (const t of w.tasks) t.cancel(); if (w.exporter) w.exporter.cancelExport(); for (const f of w.files) files().removeItemAtPath_error_(f, null);\n  if (!title) return; w.box.setTitle_(title); w.box.setMessage_(message || null); after(message ? 4 : 1.3, () => { if (ask(w.box, \"presentingViewController\")) w.box.dismissViewControllerAnimated_completion_(true, null); });\n}\nfunction begin(view, choice, others, photo) {\n  const top = page(view); if (!top || work) return; const dir = String(files().temporaryDirectory().path()) + \"/FBP27-\" + Date.now() + \"-\" + ++number;\n  const w = work = { tasks: [], files: [], exporter: null, over: false, saved: null, step: \"正在下载\" }; w.box = box(1, \"正在下载…\", \"0%\", [[\"取消\", 1, () => finish(w)]]);\n  w.stop = every(0.4, () => { let got = 0, all = 0; for (const t of w.tasks) { got += Number(t.countOfBytesReceived()); const n = Number(t.countOfBytesExpectedToReceive()); all = n > 0 && all >= 0 ? all + n : -1; } const e = w.exporter; if (e) { const s = Number(e.status()); if (s > 2) { w.merged(s === 3 ? null : reason(e.error())); return; } }\n    if (!w.saved) w.box.setMessage_(e ? Math.round(100 * Number(e.progress())) + \"%\" : all > 0 ? Math.min(100, Math.round(100 * got / all)) + \"%\" : (got / 1e6).toFixed(1) + \" MB\"); });\n  const fail = e => { const whole = choice.whole ? null : others.find(c => c.whole); if (!whole || w.over) return finish(w, \"下载失败\", e); log(\"download: \" + e + \" - taking the single file\"); w.exporter = null; choice = whole; w.box.setTitle_(\"正在下载…\"); w.tasks = []; get(); };\n  const save = path => { w.exporter = null; w.saved = e => finish(w, e ? \"保存失败\" : \"已存入相册\", e); w.box.setTitle_(\"正在保存…\"); w.box.setMessage_(null); const { Saver } = helpers(); if (!Saver) return share(w, view, path);\n    const s = w.saver = Saver.alloc().init(); if (photo) s.call(\"_saveImageData:\", cls(\"NSData\").dataWithContentsOfFile_(path)); else s.call(\"_saveVideoAtPath:\", path); after(90, () => finish(w, \"保存失败\", \"相册无响应，请在设置里检查 Facebook 的照片权限。\")); };\n  const get = () => { const run = ++number, path = dir + \"-\" + run + (photo ? \".jpg\" : \".mp4\"); let left = choice.audio ? 2 : 1, bad = false; const sound = path.replace(\".mp4\", \"-a.m4a\"), part = e => { if (bad || w.over) return; if (e) { bad = true; for (const t of w.tasks) t.cancel(); return fail(e); } if (!--left) choice.audio ? guarded(() => merge(w, path, sound, dir + \"-m\" + run + \".mp4\", e2 => e2 ? fail(e2) : save(dir + \"-m\" + run + \".mp4\"))) : guarded(() => save(path)); };\n    fetch(w, choice.url, path, part); if (choice.audio) fetch(w, choice.audio, sound, part); };\n  const guarded = fn => { try { fn(); } catch (e) { log(\"download: \" + e); fail(String(e)); } };\n  top.presentViewController_animated_completion_(w.box, true, null); guarded(get);\n}\nfunction merge(w, picture, sound, path, done) {  // both streams into one file, without encoding them again\n  const both = cls(\"AVMutableComposition\").composition(), options = { AVURLAssetPreferPreciseDurationAndTimingKey: true };\n  for (const [file, type] of [[picture, \"vide\"], [sound, \"soun\"]]) {\n    const asset = cls(\"AVURLAsset\").URLAssetWithURL_options_(fileURL(file), options), track = (asset.tracksWithMediaType_(type) || [])[0]; if (!track) throw new Error(\"下载的文件没有\" + (type === \"vide\" ? \"画面\" : \"声音\"));\n    const to = both.addMutableTrackWithMediaType_preferredTrackID_(type, 0); if (!to.insertTimeRange_ofTrack_atTime_error_(track.timeRange(), track, [0, 1, 1, 0], null)) throw new Error(\"无法合并画面与声音\"); if (type === \"vide\") to.setPreferredTransform_(track.preferredTransform());\n  }\n  const e = cls(\"AVAssetExportSession\").alloc().initWithAsset_presetName_(both, \"AVAssetExportPresetPassthrough\"); if (!e) throw new Error(\"无法合并画面与声音\");\n  w.files.push(path); e.setOutputURL_(fileURL(path)); e.setOutputFileType_(\"public.mpeg-4\"); e.setShouldOptimizeForNetworkUse_(true); w.merged = error => { w.exporter = null; done(error); }; w.box.setTitle_(\"正在合并声音…\"); e.exportAsynchronouslyWithCompletionHandler_(null); w.exporter = e;\n}\nfunction share(w, view, path) {                  // no such class in this iOS: the share sheet has \"保存视频\" as well. The file has to stay\n  w.files = w.files.filter(f => f !== path); const sheet = cls(\"UIActivityViewController\").alloc().initWithActivityItems_applicationActivities_([fileURL(path)], null); finish(w, \"下载完成\"); after(1.9, () => { const top = page(view); if (top) top.presentViewController_animated_completion_(sheet, true, null); });\n}\nfunction start(view, item) {\n  if (work) return; const live = item && (ask(item, \"broadcastStatus\") === \"LIVE\"), list = item && !live ? choices(item) : []; log(\"download: \" + (list.map(c => c.title).join(\", \") || \"no link\") + (item ? \"\" : \", no player\"));\n  if (!list.length) return tell(view, \"下载失败\", live ? \"视频正在直播\" : \"还没找到链接，让视频播放几秒再试。\");\n  if (!pref(\"dlask\") || list.length === 1) return begin(view, list[0], list); const top = page(view); if (!top) return;\n  top.presentViewController_animated_completion_(box(0, \"选择画质\", null, [...list.slice(0, 8).map(c => [c.title, 0, () => after(0.1, () => begin(view, c, list))]), [\"取消\", 1, () => {}]]), true, null);\n}\n\n// Which video a button belongs to\nconst itemOf = player => ask(player, \"currentVideoPlaybackItem\"); let reel = null, story = null;\nfunction reelItem(button) {\n  const find = (vc, depth) => { if (!vc || depth > 12) return null; if (vc.isKindOfClass_(cls(PLAYER))) return vc; for (const c of [ask(vc, \"presentedViewController\"), ...(ask(vc, \"childViewControllers\") || [])]) { const f = find(c, depth + 1); if (f) return f; } return null; };\n  const vc = find(ask(ask(button, \"window\"), \"rootViewController\"), 0), monitor = inner(inner(inner(vc, \"_feedViewController\"), \"_feedAutoAdvanceController\"), \"_currentVideoMonitor\"); return itemOf(ask(monitor, \"activePlaybackController\")) || reel;\n}\nconst middle = v => { const b = v.bounds(); return v.convertPoint_toView_([b[2] / 2, b[3] / 2], null); };\nfunction videoItem(button) {\n  let cell = button; while (cell && !/^<[^:]*CollectionViewCell/.test(String(ask(cell, \"description\")))) cell = ask(cell, \"superview\"); const at = middle(button);\n  const near = views(PLAYING).filter(v => !cell || v.isDescendantOfView_(cell)).map(v => [v, Math.abs(middle(v)[1] - at[1])]).sort((a, b) => a[1] - b[1])[0]; return near ? itemOf(ask(near[0], \"videoController\")) : null;\n}\nfunction buttonIn(host, action, frame) {\n  let b = host.viewWithTag_(TAG);\n  if (!b) { b = cls(\"UIButton\").buttonWithType_(1); b.setTag_(TAG); b.setTintColor_(cls(\"UIColor\").whiteColor()); b.setAccessibilityLabel_(\"下载\"); const C = cls(\"UIImageSymbolConfiguration\"); b.setImage_forState_(cls(\"UIImage\").systemImageNamed_withConfiguration_(\"arrow.down.circle\", C.configurationWithPointSize_weight_(frame[2] > 40 ? 26 : 20, 6)), 0); b.addTarget_action_forControlEvents_(helpers().target, action, 64); host.addSubview_(b); }\n  b.setFrame_(frame); b.setHidden_(false); host.bringSubviewToFront_(b);\n}\nconst clean = () => { for (const [key, name] of [[\"dlreels\", \"reelTapped:\"], [\"dlvideo\", \"videoTapped:\"], [\"dlstory\", \"storyTapped:\"]]) if (!pref(key)) for (const b of views(\"UIButton\")) if (Number(b.tag()) === TAG && (b.actionsForTarget_forControlEvent_(helpers().target, 64) || []).includes(name)) b.removeFromSuperview(); };\nfunction reelButton(bar) {                       // above the topmost of Facebook's own buttons\n  if (!pref(\"dlreels\") || !ask(bar, \"window\")) return; let over = bar; while (over && !/^<[^:]*ShortsViewerOverlay/.test(String(ask(over, \"description\")))) over = ask(over, \"superview\"); const host = ask(over, \"superview\") || ask(bar, \"superview\"); if (!host) return;\n  const tops = (ask(bar, \"subviews\") || []).filter(v => !v.isHidden() && v.alpha() > 0.05).map(v => v.frame()).filter(f => f[2] >= 20 && f[3] >= 20 && f[2] <= 100 && f[3] <= 120).map(f => f[1]); if (!tops.length) return;\n  buttonIn(host, \"reelTapped:\", bar.convertRect_toView_([bar.bounds()[2] / 2 - 24, Math.min(...tops) - 60, 48, 48], host));\n}\nconst reelButtons = () => { for (const bar of views(BAR)) reelButton(bar); };\nfunction videoButton(row) {                      // left of the sound, settings and rotate buttons\n  if (!pref(\"dlvideo\") || !row || !ask(row, \"window\")) return; const all = (ask(row, \"subviews\") || []).filter(v => Number(v.tag()) !== TAG), known = all.filter(v => [\"settings\", \"audio-mute-button\", \"rotate_landscape\"].includes(ask(v, \"accessibilityIdentifier\"))).map(v => v.frame()).sort((a, b) => a[0] - b[0])[0]; if (!known) return;\n  const image = cls(\"UIImageView\"), line = known[1] + known[3] / 2, icon = v => !v.isHidden() && v.alpha() > 0.01 && (v.isKindOfClass_(image) || (ask(v, \"subviews\") || []).some(s => s.isKindOfClass_(image)));\n  const mids = all.filter(icon).map(v => v.frame()).filter(f => Math.abs(f[1] + f[3] / 2 - line) <= known[3]).map(f => f[0] + f[2] / 2).sort((a, b) => a - b).filter((x, i, l) => !i || x - l[i - 1] >= 1); if (!mids.length) return;\n  const x = mids[0] - (mids.length > 1 ? mids[1] - mids[0] : 50); if (x >= 18) buttonIn(row, \"videoTapped:\", [x - 18, line - 18, 36, 36]);\n}\nfunction storyButton(vc, media) {\n  const video = cls(\"FBSnacksNewVideoView\"), picture = cls(\"FBSnacksPhotoView\"); story = null;\n  if (video && media && media.isKindOfClass_(video)) { const item = itemOf(ask(media, \"playbackController\")); if (item) story = { item }; } else if (picture && media && media.isKindOfClass_(picture)) { const url = linkOf(ask(vc, \"_getMediaUrl\")); if (url) story = { photo: url }; }\n  const host = vc.view(), b = host.viewWithTag_(TAG); if (!story || !pref(\"dlstory\")) { if (b) b.setHidden_(true); return; } const size = host.bounds(), safe = host.safeAreaInsets();\n  buttonIn(host, \"storyTapped:\", [size[2] - safe[3] - 48, safe[0] + 105, 48, 48]);\n}\nlet layouts = false;\nconst quiet = fn => { try { fn(); } catch (e) { log(\"download: \" + e); } };\nconst downloads = [\n  { want: () => resident && pref(\"dlreels\"), hooks: [\n    [PLAYER, \"didStartPlaybackForVideo:position:analyticsContext:playbackController:\", (self, orig, video, at, context, player) => { orig(video, at, context, player); reel = itemOf(player); after(0.4, () => quiet(reelButtons)); }],\n    [BAR, \"didMoveToWindow\", (self, orig) => { orig(); if (pref(\"dlreels\")) after(0.5, () => quiet(() => reelButton(self))); }]] },\n  { want: () => resident && pref(\"dlvideo\"), hooks: [[\"FBVideoScrubberExpandedView\", \"layoutSubviews\", (self, orig) => { orig(); if (layouts || !pref(\"dlvideo\")) return; layouts = true; after(0.3, () => { layouts = false; quiet(() => videoButton(ask(self, \"superview\"))); }); }]] },\n  { want: () => resident && pref(\"dlstory\"), hooks: [[STORIES, \"mediaView:didStartPlayingWithInfo:\", (self, orig, media, info) => { orig(media, info); quiet(() => storyButton(self, media)); }]] },\n];\n\n// ---- Keeping the place: needs to know when the app leaves and comes back.\nlet left = 0, watching = false;\nfunction watch() {\n  if (watching || !pref(\"keepplace\") || typeof callback !== \"function\") return; watching = true;\n  const on = (name, fn) => cls(\"NSNotificationCenter\").defaultCenter().addObserverForName_object_queue_usingBlock_(name, null, null, callback(fn));\n  on(\"UIApplicationDidEnterBackgroundNotification\", () => { left = Date.now(); gates.back = gates.return = true; constants(); });\n  on(\"UIApplicationWillEnterForegroundNotification\", () => { const now = Date.now(); if (now - left > 30 * 60e3) gates.return = false; constants(); after(10, () => { if (left <= now) { gates.return = false; constants(); } }); });\n}\n\nfunction apply() { constants(); filters(); hooks(); watch(); }\nlet shown = null;                                // the bar was built before the tweak came in: Facebook is asked to build it again\nfunction bar() {\n  const want = [!!pref(\"noreelstab\"), list(\"hidden\"), list(\"order\")].join(\"/\"); if (want === shown || shown === null && !tabPrefs()) return;\n  if (!decisions[0].hooks[0].done) return; let asked = false;\n  for (const b of views(\"FBFloatingTabBar\").concat(views(\"FBTabBar\"), views(\"FBNativeTabBar\"))) { const owner = ask(b, \"delegate\"); if (has(owner, \"appSectionManagerDidUpdateEnabledTabs:\")) { owner.appSectionManagerDidUpdateEnabledTabs_(null); asked = true; } }\n  if (asked) shown = want;\n}\napply(); bar(); if (!resident && (pref(\"dlreels\") || pref(\"dlvideo\") || pref(\"dlstory\"))) log(\"downloads need \\\"Stay without jinsb\\\"\");\nonPrefs(() => { apply(); bar(); if (answers) quiet(clean); });\nonSwitch(on => { if (!on) { if (work) finish(work); if (answers) for (const b of views(\"UIButton\")) if (Number(b.tag()) === TAG) b.removeFromSuperview(); } shown = on ? shown && \"\" : shown; if (on) { apply(); bar(); } });\nconst missing = () => entries.filter(e => pref(e.key) && !e.gate && !e.turn).map(e => e.key + \": \" + e.c.split(\"|\")[0] + \" \" + e.s.split(\"|\")[0]);\nlet tries = 0; const again = every(5, () => {\n  apply(); bar(); if (++tries < 24) return; again();\n  for (const m of missing()) log(\"not in this Facebook: \" + m); for (const l of lists) if (!knows(...l.at)) log(\"not in this Facebook: \" + l.at[0]);\n});\nlog(\"Facebook Plus 27: \" + entries.filter(e => e.turn).length + \"/\" + entries.filter(e => pref(e.key) && !e.gate).length + \" methods in place, more as Facebook loads them\");\n"
+}

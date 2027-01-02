@@ -1,0 +1,33 @@
+{
+ "id": "com.chen.grabberexjinsbzh",
+ "name": "全屏小白条时钟电量 GrabberEx 汉化版",
+ "version": "1.0.1",
+ "author": "xqf, adapted for jinsb · 007over汉化（Chen整理）",
+ "description": "全屏 App 里从边缘滑出的小白条上显示时间与电量，背景/文字颜色可填十六进制色值，24 小时制可开关。原 GrabberEx 由 xqf 适配到 jinsb。 ⚠️注意：需在 jinsb 打开「Stay without jinsb」；颜色改动在小白条下次出现时生效。 同类：与经典小白条、彩色小白条同占小白条位置，勿同时启用。 更新：升至 1.0.1（上游未公布具体内容）。 基于原版 1.0.1 汉化，功能不变（未装机验证）。",
+ "section": "系统工具",
+ "prefs": [
+  {
+   "key": "24h",
+   "title": "24 小时制",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "background",
+   "title": "背景颜色（十六进制）",
+   "kind": "text",
+   "default": "#000000"
+  },
+  {
+   "key": "text",
+   "title": "文字颜色（十六进制）",
+   "kind": "text",
+   "default": "#FFFFFF"
+  },
+  {
+   "kind": "note",
+   "title": "颜色填十六进制色值，如 #FF9500。改动在小白条下次出现时生效。需在 jinsb 打开「Stay without jinsb」。"
+  }
+ ],
+ "script": "// GrabberEx for jinsb - time and battery in the grabber that fullscreen apps show before a swipe from the edge counts.\n(() => {\n// Only the engine inside SpringBoard has newClass, and only there can try/catch hold an exception of iOS.\nif (typeof newClass !== \"function\") { log(\"需要开启「无 jinsb 时保持注入」（日志页的齿轮）：未启动\"); return; }\n\nconst TAG = 0x47724578;\nconst phone = cls(\"UIDevice\").currentDevice(); phone.setBatteryMonitoringEnabled_(true);\nlet label = null;                                // the one on screen\n\nfunction color(key, other) {                     // \"#RRGGBB\" or \"#RGB\", with or without \"#\"\n  let hex = String(pref(key) || \"\").trim().replace(/^#/, \"\"); if (/^[0-9a-f]{3}$/i.test(hex)) hex = hex.replace(/./g, \"$&$&\");\n  const n = parseInt(/^[0-9a-f]{6}$/i.test(hex) ? hex : other, 16);\n  return cls(\"UIColor\").colorWithRed_green_blue_alpha_((n >> 16) / 255, (n >> 8 & 255) / 255, (n & 255) / 255, 1);\n}\nfunction content() {\n  const clock = cls(\"NSDateFormatter\").alloc().init();\n  clock.setLocale_(cls(\"NSLocale\").localeWithLocaleIdentifier_(\"en_US_POSIX\"));       // else the setting of iOS would win over the format\n  clock.setDateFormat_(pref(\"24h\") ? \"HH:mm\" : \"h:mm\");\n  const time = clock.stringFromDate_(cls(\"NSDate\").date()), level = Number(phone.batteryLevel());       // (SBUIController, which the original asks, is gone in iOS 27)\n  return level >= 0 ? time + \"/\" + Math.round(level * 100) + \"%\" : time;\n}\nfunction remove() { if (label) label.removeFromSuperview(); label = null; }\nfunction show(tongue) {\n  remove(); const box = tongue.valueForKey_(\"_tongueContainer\"); if (!box) return;\n  const old = box.viewWithTag_(TAG); if (old) old.removeFromSuperview();\n  const l = cls(\"UILabel\").alloc().init(); l.setTag_(TAG); l.setFrame_(box.bounds()); l.setAutoresizingMask_(18);       // width and height follow\n  l.setText_(content()); l.setTextAlignment_(1); l.setAdjustsFontSizeToFitWidth_(true);\n  l.setTextColor_(color(\"text\", \"FFFFFF\")); l.setBackgroundColor_(color(\"background\", \"000000\"));\n  box.addSubview_(l); label = l;\n}\n\nconst ok = [\n  hook(\"SBGrabberTongue\", \"_willPresent\", (self, orig) => { try { show(self); } catch (e) { log(\"not shown:\", String(e)); } orig(); }),\n  hook(\"SBGrabberTongue\", \"_didDismiss\", (self, orig) => { remove(); orig(); })];\nlog(ok.every(Boolean) ? \"ready\" : \"its methods are not there on this version of iOS\");\nonSwitch(on => { if (!on) remove(); });\n})();\n"
+}

@@ -1,0 +1,59 @@
+{
+ "id": "com.chen.menu18zh",
+ "name": "长按菜单 iOS 18 风格 Menu18 汉化版",
+ "version": "1.0",
+ "author": "Custom · 007over汉化（Chen整理）",
+ "description": "长按图标弹出的菜单改回 iOS 18 布局：图标在右侧、行间细分隔线、圆角更小、磨砂背景；用的是 iOS 内置的旧版菜单尺寸，关闭后恢复 iOS 27 菜单。 ⚠️注意：作者自述为实验性功能；只有主屏幕与通知里的菜单会变，App 内部菜单不变，背景异常时把「背景」切到玻璃（iOS 27）。 同类：与 iOS18Look 等改菜单/外观类可配合，同改长按菜单的勿叠加。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "key": "icons",
+   "title": "图标在右侧",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "lines",
+   "title": "行间分隔线",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "rows",
+   "title": "旧版行距与字体",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "ground",
+   "title": "背景",
+   "kind": "choice",
+   "default": "iOS 18",
+   "options": [
+    "iOS 18",
+    "Daha saydam",
+    "Normal",
+    "Daha yoğun",
+    "Cam (iOS 27)"
+   ]
+  },
+  {
+   "key": "corner",
+   "title": "圆角半径",
+   "kind": "slider",
+   "default": 13,
+   "min": 4,
+   "max": 34,
+   "step": 1
+  },
+  {
+   "kind": "note",
+   "title": "只有主屏幕和通知里的菜单会变，App 内部的菜单不变；改动在下一次打开菜单时生效。"
+  },
+  {
+   "kind": "note",
+   "title": "菜单背景看不见时，把「背景」改成玻璃（iOS 27）。可与 iOS18Look 一起用。"
+  }
+ ],
+ "script": "// Menu18: the menus of SpringBoard (a long press on an icon, a notification, a module) laid out as in iOS 18: pictures on the right,\n// a hairline between the rows, a tighter corner, a frosted ground. iOS keeps the measures of its menus in one object and builds\n// every menu from it; the class it had before the glass is still there, with its old measures. So nothing is drawn and no menu is\n// rearranged here: the old numbers are put into the object in use, and the ones that were there come back when switched off.\nlet active = true, unfit = false, turn = 0, strange = 0;       // unfit: the frosted ground was asked for and did not come\nconst told = new Set(), safely = (what, fn) => { try { return fn(); } catch (e) { const line = what + \": \" + e; if (told.size < 20 && !told.has(line)) { told.add(line); log(line); } return null; } };\nconst can = (o, s) => !!o && !!o.respondsToSelector_(s), setter = k => \"set\" + k[0].toUpperCase() + k.slice(1) + \":\";\nconst LIST = \"_UIContextMenuListView\", MENU = \"_UIContextMenuView\", OLD = \"_UIContextMenuPlatformMetrics\";\nconst Blur = cls(\"UIBlurEffect\"), Glass = cls(\"UIGlassEffect\"), Color = cls(\"UIColor\");\n\n// What is taken from the old measures, and with which setting. Handlers (blocks) stay as they are: a script cannot put them back.\nconst words = s => s.split(\" \");\nconst SIDE = words(\"leadingImageOffset leadingIndentationWidth leadingDecorationViewOffset trailingDecorationViewOffset dynamicImageBoxWidth leadingIndentationContributesToWidth leadingDecorationMarginAppliesPerSection\");\nconst ROWS = words(\"itemTopToFirstBaseline itemLastBaselineToBottom itemBaselineToBaseline itemTopToFirstBaselineWithSubtitle itemLastBaselineToBottomWithSubtitle menuItemInternalPadding sectionInsets preferredDefaultContentInsets menuTitlePadding titleFont titleEmphasizedFont subtitleFont iconSymbolFont iconEmphasizedSymbolFont\");\nconst LINES = words(\"itemSeparatorHeight itemSeparatorColor itemSeparatorBackgroundEffect sectionSeparatorHeight sectionSeparatorColor sectionSeparatorInsets gradientMaskingConfiguration menuTitleAlwaysShowsSeparator submenuTitleSeparatorHeight adjacentSectionOverlapAmount compactSectionIgnoresVerticalInsets\");\nconst GROUND = { \"Daha saydam\": 6, \"Normal\": 8, \"Daha yoğun\": 10 };\n\nconst sane = v => Number.isFinite(v) && Math.abs(v) <= 400;\nfunction usable(key, v) {\nif (typeof v === \"number\") return sane(v); if (Array.isArray(v)) return v.length === 4 && v.every(sane);\nreturn typeof v === \"boolean\" || v === null || v === undefined ? !/Font$/.test(key) : true;\n}\nconst between = (v, a, b) => typeof v === \"number\" && v >= a && v <= b;\nconst isGlass = e => !!e && !!Glass && !!e.isKindOfClass_(Glass);\n// The wanted values, as [name, value]. old: an object with the measures of before the glass.\nfunction wishes(old) {\nconst list = new Map(), get = k => can(old, k) ? old.call(k) : undefined;\nconst copy = keys => { for (const k of keys) safely(k, () => { if (!can(old, k)) return; const v = old.call(k); if (usable(k, v)) list.set(k, v ?? null); }); };\nif (pref(\"icons\") !== false) { copy(SIDE); list.set(\"prefersLeadingImageCellLayout\", false); }\nif (pref(\"rows\") !== false) copy(ROWS);\nif (pref(\"lines\") !== false) {\ncopy(LINES);\nif (!between(list.get(\"itemSeparatorHeight\"), 0.1, 2)) list.set(\"itemSeparatorHeight\", 1 / (Number(device.scale) || 3));\nif (!between(list.get(\"sectionSeparatorHeight\"), 4, 12)) list.set(\"sectionSeparatorHeight\", 8);\nif (!list.get(\"itemSeparatorColor\") && !list.get(\"itemSeparatorBackgroundEffect\")) list.set(\"itemSeparatorColor\", Color.separatorColor());\nif (!list.get(\"sectionSeparatorColor\")) list.set(\"sectionSeparatorColor\", Color.tertiarySystemFillColor());\n}\nconst r = parseFloat(pref(\"corner\")); list.set(\"menuCornerRadius\", Number.isFinite(r) ? Math.min(34, Math.max(4, r)) : 13);\ncopy([\"menuConcentricityOpticalAdjustment\"]);\nif (frosted()) {\nconst e = pref(\"ground\") === \"iOS 18\" ? get(\"menuBackgroundEffect\") : null;\nlist.set(\"menuBackgroundEffect\", e && !isGlass(e) ? e : blur()); copy([\"menuBackgroundColor\"]); list.set(\"prefersGlassAppearance\", false);\n}\nreturn list;\n}\nconst frosted = () => !unfit && !!Blur && pref(\"ground\") !== \"Cam (iOS 27)\", blur = () => Blur.effectWithStyle_(GROUND[pref(\"ground\")] || 8);\n\n// The objects in use: normally one. was: what they held before, kept the first time a value is replaced.\nconst targets = [];\nfunction put(t, list) {\nfor (const [k, v] of list) safely(k, () => {\nif (!can(t.obj, k) || !can(t.obj, setter(k))) return; if (!t.was.has(k)) t.was.set(k, t.obj.call(k) ?? null); t.obj.call(setter(k), v);\n});\n}\nfunction dress(t) {\nconst list = active ? wishes(t.old) : new Map();\nfor (const [k, v] of [...t.was]) if (!list.has(k)) safely(k, () => { t.obj.call(setter(k), v); t.was.delete(k); });\nput(t, list);\n}\nconst all = () => { for (const t of targets) safely(\"apply\", () => dress(t)); return targets.length; };\n// A menu's measures: known ones (2) are left alone, new ones (1) are dressed for the next menu; 0 = nothing we can use.\nfunction meet(list) {\nconst obj = can(list, \"_platformMetrics\") ? list._platformMetrics() : null; if (!obj) return 0; if (targets.some(t => t.obj.isEqual_(obj))) return 2;\nif (!can(obj, \"setPrefersLeadingImageCellLayout:\") || !can(obj, \"setMenuCornerRadius:\")) return 0;\nif (targets.length >= 4) { if (!strange++) log(\"Menu18: iOS makes new measures for each menu, the rest stays as it is\"); return 0; }\nconst t = { obj, old: cls(OLD).alloc().init(), was: new Map() }; targets.push(t); dress(t); return 1;\n}\n// Has the frosted ground come? If not, the glass returns, for this menu as well. Asked only of menus built from our values.\nfunction inspect(menu) {\nif (!active || !frosted() || !menu.window()) return; const list = menu.currentListView(); if (!list || !can(list, \"backgroundView\")) return;\nconst ground = list.backgroundView(); if (ground && ground.effect()) return;\nunfit = true; log(\"Menu18: no frosted ground here, the glass stays\"); if (ground) ground.setEffect_(blur()); all();\nif (!ground && can(list, \"_updateGlassBackgroundIfNeeded\")) list._updateGlassBackgroundIfNeeded();\n}\nconst ready = safely(\"classes\", () => { const L = cls(LIST), O = cls(OLD); return !!L && !!O && !!Color && !!L.instancesRespondToSelector_(\"_platformMetrics\") && !!O.instancesRespondToSelector_(\"setPrefersLeadingImageCellLayout:\"); });\nif (!ready) log(\"Menu18 1.0: the menus are not built as expected, nothing is changed\");\nelse {\n// A list that is never shown tells which object is in use, before the first menu opens.\nconst found = safely(\"look\", () => meet(cls(LIST).alloc().initWithFrame_([0, 0, 250, 100])));\nconst M = cls(MENU), hooked = !!M && !!M.instancesRespondToSelector_(\"didMoveToWindow\") && !!M.instancesRespondToSelector_(\"currentListView\") && hook(MENU, \"didMoveToWindow\", (self, orig) => {\nconst r = orig(); if (active) safely(\"menu\", () => { if (!self.window()) return; if (meet(self.currentListView()) === 2 && frosted()) after(0.6, () => safely(\"inspect\", () => inspect(self))); }); return r;\n});\nlog(\"Menu18 1.0 measures \" + found + \" hook \" + hooked + \" values \" + (targets[0] ? targets[0].was.size : 0));\nonPrefs(() => { const mine = ++turn; after(0.1, () => { if (mine !== turn) return; unfit = false; all(); }); });\nonSwitch(s => { active = s; turn++; unfit = false; all(); });\n}"
+}

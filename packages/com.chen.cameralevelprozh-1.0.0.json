@@ -1,0 +1,46 @@
+{
+ "id": "com.chen.cameralevelprozh",
+ "name": "相机增强 水平仪 CameraLevelPro 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "高对比三分线加实时水平线，水平时变薄荷色，方便构图找平。注入相机，关闭该 App 后需重新注入才生效。 与相机水平仪同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.camera",
+ "prefs": [
+  {
+   "kind": "switch",
+   "key": "grid",
+   "title": "三分线",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "width",
+   "title": "网格线宽（pt）",
+   "default": 1,
+   "min": 0.5,
+   "max": 3,
+   "step": 0.5
+  },
+  {
+   "kind": "switch",
+   "key": "meter",
+   "title": "水平倾斜计",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "tolerance",
+   "title": "水平容差（度）",
+   "default": 0.5,
+   "min": 0.1,
+   "max": 3,
+   "step": 0.1
+  },
+  {
+   "kind": "note",
+   "title": "水平仪用相机已有运动读数。无读数时请在相机设置开启水平仪。镜头直指上/下时引导线消失。"
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const preview = 'CAMVideoPreviewView';\n  const panels = [];\n  const color = cls('UIColor');\n  const ink = color.colorWithWhite_alpha_(0,0.73);\n  const white = color.whiteColor();\n  const mint = color.colorWithRed_green_blue_alpha_(0.27,1,0.65,1);\n  const same = (a,b) => a===b || !!(a && b && a.isEqual_(b));\n  const limit = (key,d,lo,hi) => Math.min(hi,Math.max(lo,Number(pref(key)) || d));\n  let enabled = true, grid, meter, width, tolerance, timer, installed = false;\n  let latest = null;\n\n  function read(object, selector) {\n    return object?.respondsToSelector_(selector) ? object.call(selector) : null;\n  }\n  function child(parent,frame,shade,type='UIView') {\n    const item = cls(type).alloc().initWithFrame_(frame);\n    item.setUserInteractionEnabled_(false);\n    if (shade) item.setBackgroundColor_(shade);\n    parent.addSubview_(item);\n    return item;\n  }\n  function rule(parent,x,y,w,h) {\n    child(parent,[x-0.75,y-0.75,w+1.5,h+1.5],ink);\n    return child(parent,[x,y,w,h],white);\n  }\n  function build(host,frame) {\n    const [,,w,h] = frame;\n    const layer = child(host,frame,null);\n    layer.setClipsToBounds_(true);\n    const p = {host,layer,frame};\n    panels.push(p);\n    if (grid) for (const n of [1,2]) {\n      rule(layer,w*n/3-width/2,0,width,h);\n      rule(layer,0,h*n/3-width/2,w,width);\n    }\n    if (!meter) return;\n    const length = Math.min(160,w*0.47,h*0.5);\n    const y = h/2;\n    p.gauge = child(layer,layer.bounds(),null);\n    p.gauge.setHidden_(true);\n    for (const x of [(w-length)/2-20,(w+length)/2+4])\n      rule(p.gauge,x,y-1,16,2);\n    p.axis = child(p.gauge,[(w-length)/2,y-3,length,6],null);\n    p.line = rule(p.axis,0,2,length,2);\n    p.label = child(p.gauge,[w/2-42,y+length*0.36+5,84,28],ink,'UILabel');\n    p.label.setTextAlignment_(1);\n    p.label.setFont_(cls('UIFont').boldSystemFontOfSize_(15));\n    p.label.layer().setCornerRadius_(14);\n    p.label.setClipsToBounds_(true);\n  }\n\n  function discard(p) {\n    panels.splice(panels.indexOf(p),1);\n    p.layer.removeFromSuperview();\n  }\n  function crop(host) {\n    const [x,y,w,h] = host.bounds();\n    const video = read(host,'previewLayerView');\n    if (!video || !video.superview()) return [x,y,w,h];\n    const [a,b,c,d] = video.convertRect_toView_(video.bounds(),host);\n    const left = Math.max(x,a), top = Math.max(y,b);\n    return [left,top,Math.min(x+w,a+c)-left,Math.min(y+h,b+d)-top];\n  }\n  function layout(host) {\n    const old = panels.find(p => same(host,p.host));\n    const frame = enabled && (grid || meter) && host.window() && crop(host);\n    if (!frame || !frame.every(Number.isFinite) || Math.min(frame[2],frame[3]) < 160) {\n      if (old) discard(old);\n      return;\n    }\n    if (old && frame.every((n,i) => n === old.frame[i]) && same(old.layer.superview(),host)) return;\n    if (old) discard(old);\n    build(host,frame);\n  }\n\n  // Read an existing Camera-owned stream. Never start or reconfigure sensors.\n  function motionManager(host) {\n    let responder = host;\n    for (let i=0; i<20 && responder; i++) {\n      if (responder.respondsToSelector_('_motionController')) {\n        const motion = read(responder,'_motionController');\n        const manager = read(motion,'_attitudeAlignmentMotionManager');\n        if (manager) return manager;\n      }\n      responder = read(responder,'nextResponder');\n    }\n    return null;\n  }\n\n  function angle(sample) {\n    const gravity = read(sample,'gravity');\n    if (!Array.isArray(gravity) || gravity.length !== 3 || !gravity.every(Number.isFinite)) return null;\n    const [x,y,z] = gravity;\n    const magnitude = Math.hypot(x,y,z);\n    if (magnitude < 0.8 || magnitude > 1.2 || Math.hypot(x,y)<0.25) return null;\n    // Screen Y grows downwards. Use the nearest horizontal or vertical edge.\n    const r = Math.atan2(-x,-y);\n    return r - Math.round(r/(Math.PI/2))*(Math.PI/2);\n  }\n  function tick(p) {\n    if (!p.host.window()) return discard(p);\n    if (p.host.isHidden() || p.host.window().isHidden()) return p.gauge.setHidden_(true);\n    const now = Date.now();\n    if (!p.manager && (!p.retry || now >= p.retry)) {\n      p.manager = motionManager(p.host);\n      p.retry = now+1500;\n    }\n    const sample = read(p.manager,'deviceMotion');\n    const stamp = read(sample,'timestamp');\n    if (Number.isFinite(stamp) && stamp !== p.stamp) {\n      p.stamp = stamp;\n      p.fresh = now;\n    }\n    const polled = sample && Number.isFinite(stamp) && now-p.fresh < 500;\n    if (!polled) p.manager = null;\n    const r = polled ? angle(sample) : latest && now-latest.time < 500 ? latest.angle : null;\n    if (r === null) {\n      p.last = null;\n      p.gauge.setHidden_(true);\n      return;\n    }\n    const degrees = r*180/Math.PI;\n    const aligned = Math.abs(degrees) <= tolerance;\n    const text = (Math.abs(degrees)<0.05 ? 0 : degrees).toFixed(1)+'°';\n    const signature = text + aligned;\n    if (signature === p.last) return;\n    const c = Math.cos(r), s = Math.sin(r);\n    p.axis.setTransform_([c,s,-s,c,0,0]);\n    p.line.setBackgroundColor_(aligned ? mint : white);\n    p.label.setTextColor_(aligned ? mint : white);\n    p.label.setText_(text);\n    p.gauge.setHidden_(false);\n    p.last = signature;\n  }\n  function install() {\n    if (installed || !cls(preview)) return;\n    installed = true;\n    for (const selector of ['layoutSubviews','didMoveToWindow'])\n      hook(preview,selector,(self,orig) => {\n        const result = orig();\n        layout(self);\n        return result;\n      });\n    if (cls('CAMLevelViewModel'))\n      hook('CAMLevelViewModel','applyDeviceMotion:captureOrientation:',(self,orig,sample) => {\n        const result = orig();\n        if (enabled && meter && panels.length) latest = {time:Date.now(),angle:angle(sample)};\n        return result;\n      });\n  }\n  function start() {\n    if (timer) timer();\n    timer = latest = null;\n    panels.slice().forEach(discard);\n    if (!enabled) return;\n    grid = !!(pref('grid') ?? true);\n    meter = !!(pref('meter') ?? true);\n    width = limit('width',1,0.5,3);\n    tolerance = limit('tolerance',0.5,0.1,3);\n    if (!grid && !meter) return;\n    install();\n    if (!installed) {\n      timer = every(2,() => { if (cls(preview)) start(); });\n      return;\n    }\n    views(preview).forEach(layout);\n    if (meter) timer = every(0.08,() => panels.slice().forEach(tick));\n  }\n  onSwitch(on => { enabled = !!on; start(); });\n  onPrefs(start);\n  start();\n})();\n"
+}

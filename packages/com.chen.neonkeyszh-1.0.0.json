@@ -1,0 +1,59 @@
+{
+ "id": "com.chen.neonkeyszh",
+ "name": "键盘外观 霓虹描边 NeonKeys 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "给键盘与可见键帽呼吸 RGB 或赛博朋克配色描边。注入备忘录（可在 Apps 页改注入到其他 App），关闭该 App 后需重新注入才生效。 与键盘外观/键盘特效同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobilenotes",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "palette",
+   "title": "配色",
+   "options": [
+    "赛博朋克",
+    "RGB"
+   ],
+   "default": "赛博朋克"
+  },
+  {
+   "kind": "switch",
+   "key": "caps",
+   "title": "描边键帽",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "period",
+   "title": "颜色循环（秒）",
+   "min": 2,
+   "max": 12,
+   "default": 5,
+   "step": 1
+  },
+  {
+   "kind": "slider",
+   "key": "width",
+   "title": "描边宽（pt）",
+   "min": 0.5,
+   "max": 3,
+   "default": 1.5,
+   "step": 0.5
+  },
+  {
+   "kind": "slider",
+   "key": "opacity",
+   "title": "不透明度（%）",
+   "min": 0,
+   "max": 100,
+   "default": 80,
+   "step": 5
+  },
+  {
+   "kind": "note",
+   "title": "需要开启 Stay without jinsb，且键盘由本 App 承载。安全输入框与远程键盘会跳过。"
+  }
+ ],
+ "script": "function __jinsbZhPref(k) { const v = pref(k); const m = {\"palette\": {\"赛博朋克\": \"Cyberpunk\"}}; const t = m[k]; return t && Object.prototype.hasOwnProperty.call(t,String(v)) ? t[String(v)] : v; }\n/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  if (typeof newClass !== 'function' || !cls('UIKBKeyplaneView')) return;\n  const app = cls('UIApplication').sharedApplication();\n  const responders = cls('UIResponder');\n  let live, stop, active = true;\n  const matches = (a,b) => a === b || !!(a && b && a.isEqual_(b));\n  const level = (key, fallback, min, max) => {\n    const value = Number(__jinsbZhPref(key) ?? fallback);\n    return Number.isFinite(value) ? Math.max(min,Math.min(value,max)) : fallback;\n  };\n  function allowed() {\n    if (app.applicationState() !== 0 || !responders.respondsToSelector_('_globalFirstResponder')) return false;\n    const input = responders._globalFirstResponder();\n    if (!input || !input.isFirstResponder() || !input.respondsToSelector_('isSecureTextEntry')) return false;\n    const secure = input.isSecureTextEntry();\n    if (secure !== false && secure !== 0) return false;\n    return !input.respondsToSelector_('textContentType') ||\n      !/password|onetimecode|creditcard/i.test(input.textContentType() || '');\n  }\n  function clear() {\n    const old = live;\n    live = null;\n    if (!old) return;\n    old.canvas.removeFromSuperview();\n    old.layers.forEach(layer=>layer.removeAnimationForKey_(animationKey));\n  }\n\n  const animationKey = 'com.exlon360.neonkeys.breathe', normal = 80;\n  const colors = {\n    RGB:[[1,0.09,0.22],[0.03,1,0.50],[0.16,0.47,1]],\n    Cyberpunk:[[1,0.08,0.65],[0.55,0.15,1],[0.02,0.95,1]]\n  };\n  function draw(host,scene) {\n    const {view,canvas,plane,frame:[,,width,height],layers} = scene;\n    const paths = cls('UIBezierPath');\n    const path = paths.bezierPathWithRoundedRect_cornerRadius_([2,2,width-4,height-4],14);\n    // Only the current layout's static rectangles. No key labels or event hooks.\n    if (__jinsbZhPref('caps') !== false && plane?.respondsToSelector_('keys')) {\n      const keys = plane.keys();\n      if (Array.isArray(keys)) {\n        for (const key of keys.slice(0,128)) {\n          if (!key?.respondsToSelector_('frame')) continue;\n          const [x,y,w,h] = key.frame();\n          if (![x,y,w,h].every(Number.isFinite) || w<14 || h<14 || h>height/2 ||\n              x<0 || y<0 || x+w>width+1 || y+h>height+1) continue;\n          path.appendPath_(paths.bezierPathWithRoundedRect_cornerRadius_([x+1,y+1,w-2,h-2],5));\n        }\n      }\n    }\n    const period = level('period',5,2,12);\n    const palette = colors[__jinsbZhPref('palette')] || colors.Cyberpunk;\n    palette.forEach((rgb,i)=>{\n      const tint = cls('UIColor').colorWithRed_green_blue_alpha_(...rgb,1);\n      const layer = cls('CAShapeLayer').layer();\n      layer.setFrame_(canvas.bounds());\n      layer.setPath_(path.CGPath());\n      layer.setFillColor_(null);\n      layer.setStrokeColor_(tint.CGColor());\n      layer.setLineWidth_(level('width',1.5,0.5,3));\n      layer.setShadowColor_(tint.CGColor());\n      layer.setShadowOpacity_(0.7);\n      layer.setShadowRadius_(3);\n      layer.setShadowOffset_([0,0]);\n      layer.setOpacity_(0);\n      const anim = cls('CAKeyframeAnimation').animationWithKeyPath_('opacity');\n      anim.setValues_([1,0.69,0.31,0.06,0.03,0.03,0.06,0.31,0.69,1]);\n      anim.setDuration_(period);\n      anim.setTimeOffset_(period*i/3);\n      anim.setRepeatCount_(1000000);\n      canvas.layer().addSublayer_(layer);\n      layer.addAnimation_forKey_(anim,animationKey);\n      layers.push(layer);\n    });\n    host.insertSubview_aboveSubview_(canvas,view);\n  }\n\n  function usable(v) {\n    if (!v?.window() || !v.superview()) return false;\n    for (let p=v; p; p=p.superview()) if (p.isHidden() || p.alpha() < 0.02) return false;\n    return true;\n  }\n  function refresh(candidate) {\n    if (!active) return;\n    try {\n      if (!allowed() || level('opacity',normal,0,100) === 0) return clear();\n      const view = usable(candidate) ? candidate : usable(live?.view) ? live.view :\n        views('UIKBKeyplaneView').find(usable);\n      if (!view) return clear();\n      const host = view.superview();\n      const frame = view.convertRect_toView_(view.bounds(),host);\n      if (frame[2] < 120 || frame[3] < 65 || !frame.every(Number.isFinite)) return clear();\n      const plane = view.keyplane();\n      if (live && matches(live.view,view) && matches(live.canvas.superview(),host) &&\n          matches(live.plane,plane) && frame.every((n,i)=>n===live.frame[i])) return;\n      clear();\n      const canvas = cls('UIView').alloc().initWithFrame_(frame);\n      canvas.setAccessibilityElementsHidden_(true);\n      canvas.setUserInteractionEnabled_(false);\n      canvas.setClipsToBounds_(true);\n      canvas.setAlpha_(level('opacity',normal,0,100)/100);\n      live = {view,plane,frame,canvas,layers:[]};\n      draw(host,live);\n    } catch (_) { clear(); }\n  }\n  function configure(on) {\n    active = !!on;\n    if (stop) stop();\n    stop = null;\n    clear();\n    if (!active || level('opacity',normal,0,100) === 0) return;\n    refresh();\n    stop = every(0.5,()=>refresh());\n  }\n  for (const selector of ['didMoveToWindow','setKeyplane:']) {\n    hook('UIKBKeyplaneView',selector,(view,orig)=>{\n      const result = orig();\n      refresh(view);\n      return result;\n    });\n  }\n  onSwitch(configure);\n  onPrefs(()=>configure(active));\n  configure(true);\n})();\n"
+}

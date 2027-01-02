@@ -1,0 +1,40 @@
+{
+  "id": "com.chen.settingspathcopyzh",
+  "name": "设置增强 复制设置路径 SettingsPathCopy 汉化版",
+  "version": "1.0.0",
+  "author": "Exlon360 · 007over汉化（Chen整理）",
+  "description": "点导航栏复制当前设置面包屑路径 标记：注入型，注入「设置」App（com.apple.Preferences），关闭该 App 后需重新注入才生效。 ⚠️注意：复制路径会覆盖系统剪贴板内容。 同类：与同类「设置增强」插件相邻收录，功能重叠时二选一，勿同时启用叠加。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "应用增强 · 其他应用",
+  "app": "com.apple.Preferences",
+  "prefs": [
+    {
+      "kind": "choice",
+      "key": "gesture",
+      "title": "导航栏手势",
+      "default": "Two-finger tap",
+      "options": [
+        "Two-finger tap",
+        "Double tap"
+      ]
+    },
+    {
+      "kind": "choice",
+      "key": "separator",
+      "title": "路径分隔符",
+      "default": "Chevron",
+      "options": [
+        "Chevron",
+        "Arrow",
+        "Slash"
+      ]
+    },
+    {
+      "kind": "switch",
+      "key": "root",
+      "title": "包含首个标题",
+      "default": true
+    }
+  ],
+  "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  if (cls('NSBundle').mainBundle().bundleIdentifier()!=='com.apple.Preferences' ||\n      typeof newClass!=='function') return;\n  const app=cls('UIApplication').sharedApplication();\n  const safe=fn=>{try {return fn();} catch (_) {return null;}};\n  const same=(a,b)=>a===b || !!(a && b && a.isEqual_(b));\n  const attached=new Map();\n  let active=true, cancel, toast;\n  function hide() {\n    if (toast) safe(()=>toast.removeFromSuperview());\n    toast=null;\n  }\n  function visible(bar) {\n    return app.applicationState()===0 && bar?.window()?.isKeyWindow() &&\n      bar.window().windowLevel()===0 && !bar.isHidden() && bar.alpha()>0.5;\n  }\n  function feedback(bar) {\n    hide();\n    const [,,w,h]=bar.bounds();\n    const label=toast=cls('UILabel').alloc().initWithFrame_([(w-142)/2,h+4,142,32]);\n    label.setUserInteractionEnabled_(false);\n    label.setText_('路径已复制');\n    label.setFont_(cls('UIFont').boldSystemFontOfSize_(14));\n    label.setTextColor_(cls('UIColor').whiteColor());\n    label.setTextAlignment_(1);\n    label.setBackgroundColor_(cls('UIColor').colorWithWhite_alpha_(0.12,0.94));\n    label.layer().setCornerRadius_(16);\n    label.setClipsToBounds_(true);\n    label.setFrame_(bar.convertRect_toView_(label.frame(),bar.window()));\n    bar.window().addSubview_(label);\n    after(1,()=>{ if (same(toast,label)) hide(); });\n  }\n  function copy(g) {\n    if (!active || g.state()!==3) return;\n    const bar=g.view();\n    if (!visible(bar) || !same(attached.get(bar),g)) return;\n    const items=bar.items();\n    if (!Array.isArray(items) || !items.length || !same(items[items.length-1],bar.topItem())) return;\n    const titles=items.map(item=>String(item.title()||'').replace(/[\\r\\n\\t]+/g,' ').trim());\n    if (titles.some(t=>!t || t.length>160)) return;\n    const separator={'Slash':' / ','Arrow':' → ','Chevron':' › '}[pref('separator')] || ' › ';\n    if (pref('root')===false && titles.length>1) titles.shift();\n    const text=titles.join(separator);\n    if (text.length>1500) return;\n    const board=cls('UIPasteboard').generalPasteboard();\n    board.setString_(text);\n    feedback(bar);\n  }\n  const target=newClass('EXSettingsPathCopy','NSObject',{\n    'copyPath:':['v@:@',(_,orig,g)=>safe(()=>copy(g))],\n    'gestureRecognizer:shouldRecognizeSimultaneouslyWithGestureRecognizer:':['B@:@@',()=>true]\n  }).alloc().init();\n  function detach(bar) {\n    const g=attached.get(bar);\n    attached.delete(bar);\n    safe(()=>bar.removeGestureRecognizer_(g));\n    safe(()=>g.setDelegate_(null));\n  }\n  function sync() {\n    const live=new Set();\n    if (active) for (const bar of views('UINavigationBar')) {\n      if (!safe(()=>visible(bar))) continue;\n      live.add(bar);\n      if (attached.has(bar)) continue;\n      safe(()=>{\n        const g=cls('UITapGestureRecognizer').alloc().initWithTarget_action_(target,'copyPath:');\n        g.setNumberOfTouchesRequired_(pref('gesture')==='Double tap'?1:2);\n        g.setNumberOfTapsRequired_(pref('gesture')==='Double tap'?2:1);\n        g.setCancelsTouchesInView_(false);\n        g.setDelegate_(target);\n        bar.addGestureRecognizer_(g);\n        attached.set(bar,g);\n      });\n    }\n    for (const bar of attached.keys()) if (!live.has(bar)) detach(bar);\n  }\n  function start(on) {\n    active=!!on;\n    hide();\n    if (cancel) cancel();\n    cancel=null;\n    for (const bar of attached.keys()) detach(bar);\n    if (active) { sync(); cancel=every(0.7,sync); }\n  }\n  onPrefs(()=>start(active));\n  onSwitch(start);\n  start(true);\n})();\n",
+  "license": "MIT"
+}

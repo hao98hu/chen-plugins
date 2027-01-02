@@ -1,0 +1,51 @@
+{
+ "id": "com.chen.lightningchargezh",
+ "name": "充电动画 闪电 LightningCharge 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "外接电源接通时一道电光从充电口划到顶边，伴单个扩散光圈。 与充电动画同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "外观动画",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "color",
+   "title": "闪电颜色",
+   "options": [
+    "青",
+    "紫",
+    "青柠",
+    "金"
+   ],
+   "default": "青"
+  },
+  {
+   "kind": "slider",
+   "key": "duration",
+   "title": "时长（秒）",
+   "min": 1,
+   "max": 3,
+   "step": 0.25,
+   "default": 1.75
+  },
+  {
+   "kind": "slider",
+   "key": "strength",
+   "title": "亮度（%）",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "default": 75
+  },
+  {
+   "kind": "switch",
+   "key": "ring",
+   "title": "扩散光圈",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "屏幕亮时每次连接播放一次。充电控制与系统声音不变。"
+  }
+ ],
+ "script": "function __jinsbZhPref(k) { const v = pref(k); const m = {\"color\": {\"青\": \"Cyan\", \"紫\": \"Violet\", \"青柠\": \"Lime\", \"金\": \"Gold\"}}; const t = m[k]; return t && Object.prototype.hasOwnProperty.call(t,String(v)) ? t[String(v)] : v; }\n/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.lightningcharge';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次激活时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let enabled = true, current, prior, last = -Infinity, stop;\n  function number(key, fallback, min, max) {\n    const n = Number(__jinsbZhPref(key) ?? fallback);\n    return Number.isFinite(n) ? Math.min(max,Math.max(min,n)) : fallback;\n  }\n  function connected() {\n    try {\n      const source = cls('SBUIController').sharedInstance();\n      const wired = source.isConnectedToExternalChargingSource();\n      if (wired == null) return null;\n      if (wired) return true;\n      return source.respondsToSelector_('isConnectedToQiPower') ? !!source.isConnectedToQiPower() : false;\n    } catch (_) { return null; }\n  }\n  function clear(ticket) {\n    if (!ticket || ticket !== current) return;\n    current = null;\n    const win = ticket.window;\n    if (!win) return;\n    try { win.setHidden_(true); } catch (_) {}\n    try { win.setWindowScene_(null); } catch (_) {}\n  }\n  function animate(layer, key, values, times, duration) {\n    const a = cls('CAKeyframeAnimation').animationWithKeyPath_(key);\n    a.setDuration_(duration);\n    a.setValues_(values);\n    a.setKeyTimes_(times);\n    layer.addAnimation_forKey_(a,'lightning.'+key);\n  }\n  function draw(ticket) {\n    if (!enabled || ticket!==current) return;\n    try {\n      const light = cls('SBBacklightController')?.sharedInstanceIfExists();\n      if (!connected() || (light && !light.screenIsOn())) return clear(ticket);\n      const scene = cls('UIApplication').sharedApplication().windowSceneManager().activeDisplayWindowScene();\n      if (!scene) return clear(ticket);\n      const bounds = scene.screen().bounds();\n      const [,,w,h] = bounds;\n      const win = ticket.window = cls('UIWindow').alloc().initWithWindowScene_(scene);\n      win.setFrame_(bounds);\n      win.setBackgroundColor_(cls('UIColor').clearColor());\n      win.setUserInteractionEnabled_(false);\n      win.setWindowLevel_(1997);\n      const colors = {Cyan:[0.09,0.86,1],Violet:[0.7,0.44,1],Lime:[0.52,1,0.24],Gold:[1,0.68,0.12]};\n      const rgb = colors[__jinsbZhPref('color')] || colors.Cyan;\n      const tint = cls('UIColor').colorWithRed_green_blue_alpha_(...rgb,1);\n      const seconds = number('duration',1.75,1,3);\n      const gain = number('strength',75,0,100)/100;\n      function stroke(path,width,color,brightness) {\n        const line = cls('CAShapeLayer').layer();\n        line.setFrame_(win.bounds());\n        line.setPath_(path.CGPath());\n        line.setFillColor_(null);\n        line.setStrokeColor_(color.CGColor());\n        line.setLineWidth_(width);\n        line.setLineCap_('round');\n        line.setLineJoin_('round');\n        line.setOpacity_(0);\n        win.layer().addSublayer_(line);\n        animate(line,'opacity',[0,gain*brightness,gain*brightness*0.76,0],[0,0.26,0.50,1],seconds);\n        return line;\n      }\n      const path = cls('UIBezierPath').bezierPath();\n      path.moveToPoint_([w/2,h]);\n      // A single rising stroke. The center zigzag keeps its silhouette on wide screens.\n      for (const [x,y] of [[-0.06,0.89],[0.025,0.82],[-0.03,0.74],[0.115,0.46],\n          [-0.115,0.54],[0.05,0.26],[-0.04,0.19],[0.055,0.10],[0,0]])\n        path.addLineToPoint_([w/2+x*Math.min(w,h),h*y]);\n      for (const [width,brightness] of [[23,0.08],[12,0.18],[5,0.9],[2,1]]) {\n        const line = stroke(path,width,width===2 ? cls('UIColor').whiteColor() : tint,brightness);\n        animate(line,'strokeEnd',[0,0.5,1,1],[0,0.23,0.42,1],seconds);\n        animate(line,'strokeStart',[0,0,1],[0,0.48,1],seconds);\n      }\n      if (__jinsbZhPref('ring')!==false) {\n        const d = Math.hypot(w,h);\n        const circle = cls('UIBezierPath').bezierPathWithOvalInRect_([(w-d)/2,(h-d)/2,d,d]);\n        const ring = stroke(circle,3,tint,0.6);\n        animate(ring,'transform.scale',[0.001,0.001,0.34,1],[0,0.22,0.5,1],seconds);\n      }\n      win.setHidden_(false);\n      after(seconds+0.08,()=>clear(ticket));\n    } catch (_) { clear(ticket); }\n  }\n  function check() {\n    if (!enabled) return;\n    const value = connected();\n    if (value===null) return;\n    const before = prior;\n    prior = value;\n    if (!value) return clear(current);\n    if (before!==false || current || Date.now()-last<3500 || !number('strength',75,0,100)) return;\n    last = Date.now();\n    const ticket = current = {};\n    after(0.25,()=>draw(ticket));\n  }\n  function changed(self,orig) {\n    const result = orig();\n    check();\n    return result;\n  }\n  const power = hook('SBUIController','ACPowerChanged',changed);\n  const battery = hook('SBUIController','updateBatteryState:',changed);\n  function configure(on) {\n    enabled = !!on;\n    clear(current);\n    if (stop) stop();\n    stop = null;\n    prior = enabled ? connected() : null;\n    if (enabled && !power && !battery && prior!==null) stop = every(2,check);\n  }\n  onSwitch(configure);\n  onPrefs(()=>clear(current));\n  configure(true);\n})();\n\n});\n"
+}

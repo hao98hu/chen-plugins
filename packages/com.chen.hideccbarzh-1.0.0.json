@@ -1,0 +1,21 @@
+{
+  "id": "com.chen.hideccbarzh",
+  "name": "隐藏锁屏右上角横条 HideCCBar 汉化版",
+  "version": "1.0.0",
+  "author": "宝贝（汉化：Chen）",
+  "description": "隐藏锁屏右上角电池下方的控制中心横条，零轮询、只挂 setHidden: 源头拦截。安装后注销主屏幕再注入；想恢复横条，关闭本插件后注销再注入。 同类：与「隐藏锁屏控制中心横条 · NoCCBar」同类、与「文件夹透明 · Baobei Collection」内含的去横条功能重叠，三选一、勿同时启用。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "锁屏与通知",
+  "prefs": [
+    {
+      "key": "hideCCBar",
+      "title": "隐藏锁屏右上角横条",
+      "kind": "switch",
+      "default": true
+    },
+    {
+      "kind": "note",
+      "title": "隐藏锁屏右上角电池下方的横条。安装后注销主屏幕再注入。想恢复横条，关闭本插件后注销再注入。"
+    }
+  ],
+  "script": "// 隐藏锁屏右上角横条 1.0.0\n// 从宝贝自用插件剥离，只做这一件事。零轮询零高频：只挂 setHidden: 源头拦截。\n\nlet enabled = true;\nconst classOk = new Set();\nfunction hasClass(name){ if(classOk.has(name)) return true; try{ if(cls(name)){classOk.add(name);return true;} }catch(_){} return false; }\nfunction allViews(name){ if(!hasClass(name)) return []; try{ return views(name)||[]; }catch(_){ return []; } }\nfunction hookIf(name,selector,cb){ if(!hasClass(name)) return false; try{ hook(name,selector,cb); return true; }catch(_){ return false; } }\n\nlet prefOn = true;\nconst ccViews = new Map();\nfunction readPrefs(){ try{ prefOn = pref(\"hideCCBar\") !== false; }catch(_){} }\nconst want = () => enabled && prefOn;\nconst hashOf = v => { try{ return String(v.hash()); }catch(_){ return \"\"; } };\nfunction ccHide(view){\n  if(!want() || !view) return;\n  try{\n    const key = hashOf(view);\n    if(!ccViews.has(key)){ ccViews.set(key, view); try{ whenGone(view, \"setHidden:\", 0); }catch(_){} }\n    if(!view.isHidden()) view.setHidden_(true);\n  }catch(_){}\n}\nfunction ccHideFromHost(host){\n  if(!want() || !host) return;\n  try{ ccHide(host.controlCenterGrabberContainerView()); }catch(_){}\n  try{ ccHide(host.controlCenterGrabberView()); }catch(_){}\n}\nfunction apply(){\n  readPrefs();\n  if(!want()){\n    for(const view of ccViews.values()){ try{ if(view.isHidden()) view.setHidden_(false); }catch(_){} }\n    ccViews.clear(); return;\n  }\n  for(const host of allViews(\"CSTeachableMomentsContainerView\")) ccHideFromHost(host);\n  for(const view of allViews(\"STUIStatusBarControlCenterGrabberView\")) ccHide(view);\n}\nlet hooked = false;\nfunction installHooks(){\n  if(hooked) return;\n  const ok = hookIf(\"STUIStatusBarControlCenterGrabberView\", \"setHidden:\", (self, orig, hidden) => orig(want() ? true : hidden));\n  for(const sel of [\"_layoutControlCenterGrabberAndGlyph\", \"_updateControlCenterGrabber\"])\n    hookIf(\"CSTeachableMomentsContainerView\", sel, (self, orig) => { const r = orig(); ccHideFromHost(self); return r; });\n  hooked = ok;\n}\nreadPrefs(); installHooks(); apply();\nonPrefs(() => apply());\nonSwitch(state => { enabled = !!state; apply(); });\nafter(1.0, () => { installHooks(); apply(); });\nlog(\"[宝贝] 隐藏锁屏右上角横条已启动 1.0.0\");\n"
+}

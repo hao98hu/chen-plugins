@@ -1,0 +1,54 @@
+{
+ "id": "com.chen.messagesbubblethemeszh",
+ "name": "信息外观 气泡渐变主题 MessagesBubbleThemes 汉化版",
+ "version": "1.0.0",
+ "author": "Exlon360 · 007over汉化（Chen整理）",
+ "description": "给信息气泡换上双色渐变、可调圆角与边缘光，可同时美化收到气泡。注入信息，关闭该 App 后需重新注入才生效。 同类：与信息气泡美化类同类，勿与同类气泡主题同时启用叠加。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.MobileSMS",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "palette",
+   "title": "发出气泡渐变",
+   "options": [
+    "Ultraviolet",
+    "Lagoon",
+    "Ember",
+    "Evergreen"
+   ],
+   "default": "Ultraviolet"
+  },
+  {
+   "kind": "switch",
+   "key": "incoming",
+   "title": "同时美化收到气泡",
+   "default": true
+  },
+  {
+   "kind": "slider",
+   "key": "radius",
+   "title": "圆角半径（pt）",
+   "min": 0,
+   "max": 20,
+   "step": 1,
+   "default": 6
+  },
+  {
+   "kind": "slider",
+   "key": "glow",
+   "title": "光晕强度（%）",
+   "min": 0,
+   "max": 100,
+   "step": 5,
+   "default": 55
+  },
+  {
+   "kind": "switch",
+   "key": "border",
+   "title": "边缘发光",
+   "default": true
+  }
+ ],
+ "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  if (cls('NSBundle').mainBundle().bundleIdentifier() !== 'com.apple.MobileSMS') return;\n  const app = cls('UIApplication').sharedApplication();\n  const same = (a,b) => a === b || !!(a && b && a.isEqual_(b));\n  const tint = (r,g,b,a=1) => cls('UIColor').colorWithRed_green_blue_alpha_(r,g,b,a);\n  const amount = (key,value,min,max) => {\n    const x = Number(pref(key) ?? value);\n    return Number.isFinite(x) ? Math.min(max,Math.max(min,x)) : value;\n  };\n  function sheet(box,type='UIView') {\n    const view = cls(type).alloc().initWithFrame_(box);\n    view.setUserInteractionEnabled_(false);\n    view.setAccessibilityElementsHidden_(true);\n    return view;\n  }\n  function visible(view) {\n    const win = view.window();\n    if (!win || !win.isKeyWindow() || win.windowLevel() !== 0) return false;\n    for (let p=view;p;p=p.superview()) if (p.isHidden() || p.alpha()<0.03) return false;\n    const [x,y,w,h] = view.convertRect_toView_(view.bounds(),win);\n    const [,,width,height] = win.bounds();\n    return x+w>0 && y+h>0 && x<width && y<height;\n  }\n  let enabled = true, stop;\n  const attached = [];\n  const finishes = {\n    Ultraviolet:[[.21,.19,.68],[.67,.06,.54],[.91,.45,1]],\n    Lagoon:[[.02,.23,.54],[.02,.42,.44],[.29,.95,1]],\n    Ember:[[.48,.055,.2],[.71,.23,.04],[1,.64,.29]],\n    Evergreen:[[.02,.27,.18],[.12,.42,.24],[.47,1,.62]],\n    Smoke:[[.13,.15,.19],[.22,.24,.3],[.61,.79,1]],\n    Pearl:[[.88,.91,.97],[.78,.83,.94],[.31,.43,.7]]\n  };\n  const gradients = new Map();\n  function candidates() {\n    if (!cls('CKTextBalloonView')) return [];\n    const result = [];\n    for (const host of views('CKTextBalloonView')) {\n      if (!visible(host) || !host.respondsToSelector_('textView')) continue;\n      if (host.respondsToSelector_('hasBackground') && !host.hasBackground()) continue;\n      const box=host.bounds(), [,,w,h]=box;\n      if (w<28 || h<20 || h>1800) continue;\n      let below=host.textView();\n      while (below && !same(below.superview(),host)) below=below.superview();\n      if (!below) continue;\n      const win=host.window();\n      const [x,,width]=host.convertRect_toView_(box,win);\n      const right=x+width*.5>win.bounds()[2]*.5;\n      const rtl = host.effectiveUserInterfaceLayoutDirection()===1;\n      const outgoing=host.respondsToSelector_('isOutgoing') ? !!host.isOutgoing() : rtl!==right;\n      if (!outgoing && pref('incoming')===false) continue;\n      const dark=host.traitCollection().userInterfaceStyle()===2;\n      const palette=outgoing ? (pref('palette') || 'Ultraviolet') : dark ? 'Smoke' : 'Pearl';\n      result.push({host,below,box,palette,key:box.join(',')+palette,image:below});\n      if (result.length>=60) break;\n    }\n    return result;\n  }\n  function gradient(key,a,b) {\n    if (!gradients.has(key)) {\n      try {\n        const point=(x,y)=>cls('CIVector').vectorWithX_Y_(x,y);\n        const color=rgb=>cls('CIColor').colorWithRed_green_blue_alpha_(...rgb,1);\n        const filter=cls('CIFilter').filterWithName_withInputParameters_('CILinearGradient',{\n          inputPoint0:point(0,96),inputPoint1:point(192,0),\n          inputColor0:color(a),inputColor1:color(b)\n        });\n        const crop=filter.outputImage().imageByCroppingToRect_([0,0,192,96]);\n        gradients.set(key,cls('UIImage').imageWithCIImage_(crop));\n      } catch (_) { gradients.set(key,null); }\n    }\n    return gradients.get(key);\n  }\n  function render({box,palette}) {\n    const [a,b,edge]=finishes[palette] || finishes.Ultraviolet;\n    const panel=sheet(box), rim=panel.layer();\n    const radius=Math.min(box[3]/2,amount('radius',6,0,20));\n    const surface=sheet(panel.bounds(),'UIImageView');\n    surface.setBackgroundColor_(tint(...a));\n    surface.setImage_(gradient(palette,a,b));\n    surface.setClipsToBounds_(true);\n    surface.layer().setCornerRadius_(radius);\n    panel.addSubview_(surface);\n    rim.setCornerRadius_(radius);\n    rim.setShadowColor_(tint(...edge).CGColor());\n    rim.setShadowOffset_([0,0]);\n    rim.setShadowOpacity_(amount('glow',55,0,100)/100);\n    rim.setShadowRadius_(5);\n    if (pref('border')!==false) {\n      rim.setBorderWidth_(1.1);\n      rim.setBorderColor_(tint(...edge,.78).CGColor());\n    }\n    return panel;\n  }\n  function clear(item) {\n    item.panel.removeFromSuperview();\n    attached.splice(attached.indexOf(item),1);\n  }\n  function refresh() {\n    if (!enabled) return;\n    const keep = new Set();\n    try {\n      if (app.applicationState() !== 0) return;\n      for (const spec of candidates()) {\n        const {host,key,image} = spec;\n        const old = attached.find(o => same(host,o.host));\n        if (old && old.key === key && same(image,old.image) && same(host,old.panel.superview())) {\n          keep.add(old);\n          continue;\n        }\n        if (old) clear(old);\n        try {\n          const panel = render(spec);\n          if (!panel) continue;\n          if (spec.below) host.insertSubview_belowSubview_(panel,spec.below);\n          else host.addSubview_(panel);\n          const item = {host,key,image,panel};\n          attached.push(item);\n          keep.add(item);\n        } catch (_) {} // Unsupported renderer. Leave the underlying view intact.\n      }\n    } catch (_) {} finally {\n      for (const item of attached.slice()) if (!keep.has(item)) clear(item);\n    }\n  }\n  function configure(on) {\n    enabled = !!on;\n    if (stop) stop();\n    stop = null;\n    for (const item of attached.slice()) clear(item);\n    gradients.clear();\n    if (!enabled) return;\n    refresh();\n    stop = every(0.36,refresh);\n  }\n  onPrefs(()=>configure(enabled));\n  onSwitch(configure);\n  configure(true);\n})();\n"
+}

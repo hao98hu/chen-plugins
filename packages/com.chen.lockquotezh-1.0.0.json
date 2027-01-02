@@ -1,0 +1,62 @@
+{
+ "id": "com.chen.lockquotezh",
+ "name": "锁屏语录 LockQuote 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "在锁屏快捷按钮上方显示自选轮换每日语录、提醒或 ASCII 图案。 ⚠️注意：锁屏上任何人都能看到内容，避免放隐私信息。 与锁屏语录/锁屏文字同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "mode",
+   "title": "显示方式",
+   "options": [
+    "每日语录",
+    "提醒",
+    "ASCII 图案"
+   ],
+   "default": "每日语录"
+  },
+  {
+   "kind": "text",
+   "key": "quotes",
+   "title": "每日语录（用 | 分隔）",
+   "default": "从一小步开始。|走远路回家。|为热爱的事留点时间。"
+  },
+  {
+   "kind": "text",
+   "key": "reminder",
+   "title": "提醒文字",
+   "default": "钥匙、钱包、耳机。"
+  },
+  {
+   "kind": "text",
+   "key": "art",
+   "title": "ASCII 图案",
+   "default": " /\\_/\\\n( o.o )\n > ^ <"
+  },
+  {
+   "kind": "slider",
+   "key": "gap",
+   "title": "快捷按钮上方高度（pt）",
+   "min": 4,
+   "max": 90,
+   "step": 2,
+   "default": 12
+  },
+  {
+   "kind": "slider",
+   "key": "opacity",
+   "title": "背景不透明度（%）",
+   "min": 0,
+   "max": 90,
+   "step": 5,
+   "default": 45
+  },
+  {
+   "kind": "note",
+   "title": "图案中用 \\\\n 换行，最多三行。此处内容锁屏时可被读到，避免放隐私。"
+  }
+ ],
+ "script": "function __jinsbZhPref(k) { const v = pref(k); const m = {\"mode\": {\"每日语录\": \"Daily quote\", \"提醒\": \"Reminder\", \"ASCII 图案\": \"ASCII art\"}}; const t = m[k]; return t && Object.prototype.hasOwnProperty.call(t,String(v)) ? t[String(v)] : v; }\n/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// JinSB owns activation. ExlonManager may additionally pause an installed script.\n((install) => {\n  const key = 'com.exlon360.manager.paused.com.exlon360.lockquote';\n  const switches = [], changes = [];\n  let active = true, started = false, running = false;\n  function paused() {\n    try { return !!cls('NSUserDefaults').standardUserDefaults().boolForKey_(key); }\n    catch (_) { return false; }\n  }\n  function update() {\n    const next = active && !paused();\n    if (next === running) return;\n    running = next;\n    if (!started) {\n      started = true;\n      install(fn => switches.push(fn), fn => changes.push(fn),\n        (name, selector, fn) => hook(name, selector,\n          (self, orig, ...args) => running ? fn(self, orig, ...args) : orig()));\n    } else {\n      for (const fn of switches) fn(running);\n    }\n  }\n  onSwitch(on => { active = on; update(); });\n  onPrefs(() => { if (running) for (const fn of changes) fn(); });\n  if (typeof onPost === 'function') {\n    try { onPost('com.exlon360.manager.changed', update); }\n    catch (_) { log('暂停变更将在下次激活时生效。'); }\n  }\n  update();\n})((onSwitch, onPrefs, hook) => {\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  let banner, active = false, stop, busy = false;\n  function detach() {\n    const old = banner;\n    banner = null;\n    if (old) old.body.removeFromSuperview();\n  }\n  function message() {\n    const mode = __jinsbZhPref('mode');\n    let text;\n    if (mode === 'ASCII art') {\n      text = String(__jinsbZhPref('art') ?? '').replace(/\\\\n/g,'\\n').split(/\\r?\\n/).slice(0,3)\n        .map(line=>Array.from(line).slice(0,32).join('')).join('\\n');\n    } else if (mode === 'Reminder') {\n      text = String(__jinsbZhPref('reminder') ?? '').trim();\n    } else {\n      const choices = String(__jinsbZhPref('quotes') ?? '').split('|').map(s=>s.trim()).filter(Boolean);\n      if (!choices.length) return '';\n      const calendar = cls('NSCalendar').currentCalendar();\n      const day = calendar.ordinalityOfUnit_inUnit_forDate_(16, 4, cls('NSDate').date());\n      if (!Number.isInteger(day) || day < 1 || day > 366) return '';\n      text = choices[(day - 1) % choices.length];\n    }\n    return text.trim() ? Array.from(text).slice(0,120).join('') : '';\n  }\n  function create(host, rect, art) {\n    const body = cls('UIView').alloc().initWithFrame_(rect);\n    const label = cls('UILabel').alloc().initWithFrame_([12,4,rect[2]-24,rect[3]-8]);\n    body.setUserInteractionEnabled_(false);\n    body.setClipsToBounds_(true);\n    body.layer().setCornerRadius_(18);\n    const opacity = Math.max(0, Math.min(90, Number(__jinsbZhPref('opacity') ?? 45)));\n    const color = cls('UIColor'), font = cls('UIFont');\n    body.setBackgroundColor_(color.colorWithWhite_alpha_(0.05,opacity/100));\n    label.setTextColor_(color.whiteColor());\n    label.setFont_(art ? font.monospacedSystemFontOfSize_weight_(13,0.25) : font.systemFontOfSize_(15));\n    label.setTextAlignment_(1);\n    label.setNumberOfLines_(art?3:2);\n    label.setAdjustsFontSizeToFitWidth_(true);\n    label.setMinimumScaleFactor_(0.74);\n    body.addSubview_(label);\n    banner = {body, label, rect};\n    host.addSubview_(body);\n  }\n  function refresh() {\n    if (!active || busy) return;\n    busy = true;\n    try {\n      const lock = cls('SBLockScreenManager').sharedInstance();\n      const sheet = lock.coverSheetViewController();\n      if (!lock.isLockScreenVisible() || lock.isUIUnlocking() || !sheet?.isMainPageVisible()\n          || sheet.isInScreenOffMode() || sheet.isPasscodeLockVisible() || sheet.isInlinePasscodeLockVisible()\n          || lock.isPasscodeEntryTransientOverlayVisible() || sheet.presentedViewController()\n          || sheet.isPresentingNotificationInLongLook()) return detach();\n      const host = sheet.viewIfLoaded(), actions = host?.quickActionsView();\n      if (!host?.window() || host.isHidden() || !actions?.window()) return detach();\n      const [,,w,h] = host.bounds();\n      const [,,bottom] = host.safeAreaInsets();\n      let y = h-bottom-82;\n      for (const sel of ['flashlightButton','cameraButton']) {\n        if (!actions.respondsToSelector_(sel)) continue;\n        const button = actions.call(sel);\n        if (!button?.window()) continue;\n        const [,top,bw,bh] = button.convertRect_toView_(button.bounds(),host);\n        if (top > h/2 && bw >= 20 && bh >= 20) y = Math.min(y,top);\n      }\n      const art = __jinsbZhPref('mode') === 'ASCII art';\n      const width = Math.min(400,w-48), height = art ? 62 : 50;\n      const top = Math.floor(y-height-Math.max(4,Math.min(90,Number(__jinsbZhPref('gap') ?? 12))));\n      const rect = [(w-width)/2, top, width, height];\n      if (!(top >= h/2 && width >= 200)) return detach();\n      const text = message();\n      if (!text) return detach();\n      if (banner && (!host.isEqual_(banner.body.superview()) ||\n          rect.some((n,i) => n !== banner.rect[i]))) detach();\n      if (!banner) create(host,rect,art);\n      if (banner.text !== text) {\n        banner.label.setText_(text);\n        banner.text = text;\n      }\n    } catch (_) { detach(); }\n    finally { busy = false; }\n  }\n  function configure(on) {\n    active = !!on;\n    if (stop) stop();\n    stop = null;\n    detach();\n    if (active) {\n      refresh();\n      stop = every(60,refresh);\n    }\n  }\n  if (cls('CSCoverSheetView')) for (const selector of ['layoutSubviews','didMoveToWindow']) {\n    hook('CSCoverSheetView', selector, (_,orig) => {\n      const result = orig();\n      refresh();\n      return result;\n    });\n  }\n  if (typeof onPost === 'function') {\n    try { onPost('com.apple.springboard.lockstate',refresh); } catch (_) {}\n  }\n  onPrefs(() => configure(active));\n  onSwitch(configure);\n  configure(true);\n})();\n\n});\n"
+}

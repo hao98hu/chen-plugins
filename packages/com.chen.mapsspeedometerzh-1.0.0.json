@@ -1,0 +1,45 @@
+{
+ "id": "com.chen.mapsspeedometerzh",
+ "name": "地图增强 速度表 MapsSpeedometer 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "Apple 地图导航时小胶囊显示当前速度，只用地图已有的新鲜速度估算。注入地图，关闭该 App 后需重新注入才生效。 ⚠️注意：速度为系统估算可能滞后，以车辆仪表为准，驾驶时勿盯屏。 与地图速度表同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.Maps",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "units",
+   "title": "速度单位",
+   "options": [
+    "MPH",
+    "KM/H"
+   ],
+   "default": "MPH"
+  },
+  {
+   "kind": "choice",
+   "key": "side",
+   "title": "屏幕边缘",
+   "options": [
+    "左",
+    "右"
+   ],
+   "default": "左"
+  },
+  {
+   "kind": "slider",
+   "key": "height",
+   "title": "距顶部距离（%）",
+   "min": 20,
+   "max": 80,
+   "step": 5,
+   "default": 50
+  },
+  {
+   "kind": "note",
+   "title": "无导航、无既有定位权限或无近期速度估算时隐藏。估算可能滞后，请以车辆仪表为准。"
+  }
+ ],
+ "script": "function __jinsbZhPref(k) { const v = pref(k); const m = {\"side\": {\"左\": \"Left\", \"右\": \"Right\"}}; const t = m[k]; return t && Object.prototype.hasOwnProperty.call(t,String(v)) ? t[String(v)] : v; }\n/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const read = (object, selector) => object?.respondsToSelector_(selector) ? object.call(selector) : null;\n  const yes = value => value === true || value === 1;\n  const no = value => value === false || value === 0;\n  let stop, host, pill;\n  function hide() {\n    if (pill) pill.removeFromSuperview();\n    pill = host = null;\n  }\n  function currentSpeed() {\n    // Read only an already authorized Maps navigation sample. No manager\n    // construction, location requests, subscriptions or coordinate reads.\n    if (![3,4].includes(read(cls('CLLocationManager'), 'authorizationStatus'))) return null;\n    const nav = read(cls('MNNavigationService'), 'sharedService');\n    if (!yes(read(nav, 'isInNavigatingState')) || !no(read(nav, 'isNavigatingFromTrace')) ||\n        !yes(read(nav, 'isTrackingCurrentLocation'))) return null;\n    const matched = read(nav, 'lastLocation');\n    if (!matched || yes(read(matched, 'locationUnreliable'))) return null;\n    const sample = read(matched, 'rawLocation') || matched;\n    const stamp = read(sample, 'timestamp');\n    const seconds = typeof stamp?.getTime === 'function' && !stamp.respondsToSelector_\n      ? stamp.getTime() / 1000 : read(stamp, 'timeIntervalSince1970');\n    if (!Number.isFinite(seconds)) return null;\n    const age = Date.now() / 1000 - seconds;\n    if (age < -1 || age > 5) return null;\n    const accuracy = read(sample, 'speedAccuracy');\n    if (!Number.isFinite(accuracy) || accuracy < 0) return null;\n    const speed = read(sample, 'speed');\n    return Number.isFinite(speed) && speed >= 0 ? speed : null;\n  }\n  function update() {\n    try {\n      const app = read(cls('UIApplication'), 'sharedApplication');\n      if (read(app, 'applicationState') !== 0) return hide();\n      const win = read(app, 'keyWindow');\n      if (!win || !no(read(win, 'isHidden')) || read(win, 'windowLevel') !== 0) return hide();\n      const speed = currentSpeed();\n      if (speed === null) return hide();\n      const [x,y,w,h] = win.bounds();\n      const [top,left,bottom,right] = win.safeAreaInsets();\n      const width = w-left-right, height = h-top-bottom;\n      if (!(width >= 160 && height >= 130)) return hide();\n      const pct = Math.max(20,Math.min(80,Number(__jinsbZhPref('height')) || 50));\n      const frame = [x+left+(__jinsbZhPref('side') === 'Right' ? width-112 : 12),\n        Math.round(y+top+height*pct/100)-19,100,38];\n      if (!host || !host.isEqual_(win)) {\n        hide();\n        const label = cls('UILabel').alloc().initWithFrame_(frame);\n        const color = cls('UIColor');\n        label.setBackgroundColor_(color.colorWithWhite_alpha_(0.06,0.87));\n        label.setTextColor_(color.whiteColor());\n        label.setTextAlignment_(1);\n        label.setFont_(cls('UIFont').boldSystemFontOfSize_(16));\n        label.setAdjustsFontSizeToFitWidth_(true);\n        label.setUserInteractionEnabled_(false);\n        label.layer().setCornerRadius_(19);\n        label.setClipsToBounds_(true);\n        host = win;\n        pill = label;\n        host.addSubview_(pill);\n      } else pill.setFrame_(frame);\n      const metric = __jinsbZhPref('units') === 'KM/H';\n      const text = Math.round(speed * (metric ? 3.6 : 3600/1609.344)) + (metric ? ' KM/H' : ' MPH');\n      if (pill.text() !== text) pill.setText_(text);\n    } catch (_) { hide(); }\n  }\n  function configure(on) {\n    if (stop) stop();\n    stop = null;\n    hide();\n    if (!on) return;\n    stop = every(0.5,update);\n    update();\n  }\n  onSwitch(configure);\n  onPrefs(() => { if (stop) update(); });\n  configure(true);\n})();\n"
+}

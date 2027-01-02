@@ -1,0 +1,46 @@
+{
+  "id": "com.chen.mapsscalecompasszh",
+  "name": "地图增强 比例尺与北向标 MapsScaleCompass 汉化版",
+  "version": "1.0.0",
+  "author": "Exlon360 · 007over汉化（Chen整理）",
+  "description": "转动或缩放地图时显示实时距离比例尺与北向箭头 标记：注入型，注入「地图」App（com.apple.Maps），关闭该 App 后需重新注入才生效。 同类：与同类「地图增强」插件相邻收录，功能重叠时二选一，勿同时启用叠加。 更新：首次收录（上游 1.0.0）。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+  "section": "应用增强 · 其他应用",
+  "app": "com.apple.Maps",
+  "prefs": [
+    {
+      "kind": "choice",
+      "key": "units",
+      "title": "比例尺单位",
+      "options": [
+        "Metric",
+        "Imperial"
+      ],
+      "default": "Metric"
+    },
+    {
+      "kind": "choice",
+      "key": "side",
+      "title": "角落位置",
+      "options": [
+        "Upper left",
+        "Upper right"
+      ],
+      "default": "Upper left"
+    },
+    {
+      "kind": "slider",
+      "key": "offset",
+      "title": "顶部内边距 (pt)",
+      "min": 8,
+      "max": 160,
+      "step": 4,
+      "default": 64
+    },
+    {
+      "kind": "note",
+      "title": "航向跟随地图相机；距离比例尺估算地图中心横向跨度。"
+    }
+  ],
+  "script": "/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  const color = cls('UIColor'), font = cls('UIFont');\n  const same = (a,b) => a === b || !!(a && b && a.isEqual_(b));\n  const read = (v,k) => v?.respondsToSelector_(k) ? v.call(k) : null;\n  function visible(map) {\n    const app = cls('UIApplication').sharedApplication();\n    const win = map?.window();\n    if (app.applicationState() !== 0 || !win || win.isHidden() || win.windowLevel() !== 0 ||\n        !same(win,app.keyWindow())) return false;\n    for (let v=map; v; v=v.superview()) if (v.isHidden() || v.alpha()<0.05) return false;\n    const [,,w,h]=map.bounds(), [,,ww,wh]=win.bounds();\n    if (!(w>=245 && h>=190 && w>=ww*0.6 && h>=wh*0.5)) return false;\n    const [x,y] = map.convertPoint_toView_([w/2,h/2],win);\n    return x>0 && y>0 && x<ww && y<wh;\n  }\n  function label(parent, frame, text, size) {\n    const v = cls('UILabel').alloc().initWithFrame_(frame);\n    v.setUserInteractionEnabled_(false);\n    v.setTextAlignment_(1);\n    v.setTextColor_(color.whiteColor());\n    v.setFont_(font.boldSystemFontOfSize_(size));\n    v.setText_(text);\n    parent.addSubview_(v);\n    return v;\n  }\n  function valid(point) {\n    return Array.isArray(point) && point.length===2 && point.every(Number.isFinite)\n      && Math.abs(point[0])<=90 && Math.abs(point[1])<=180;\n  }\n  let host, card, arrow, readout, line, timer;\n  function clear() {\n    card?.removeFromSuperview();\n    host=card=arrow=readout=line=null;\n  }\n  function span(map) {\n    const [x,y,w,h]=map.bounds();\n    const point = dx => map.convertPoint_toCoordinateFromView_([x+w/2+dx,y+h/2],map);\n    const a = point(-46), b = point(46);\n    if (!valid(a) || !valid(b)) return null;\n    // Great-circle separation of two points through the center. The squared\n    // sine naturally wraps longitude across the international date line.\n    const rad = Math.PI/180;\n    const u = Math.sin((b[0]-a[0])*rad/2)**2 +\n      Math.cos(a[0]*rad)*Math.cos(b[0]*rad)*Math.sin((b[1]-a[1])*rad/2)**2;\n    const meters = 12742017.6*Math.asin(Math.sqrt(Math.min(1,u)));\n    if (!(meters>=0.1 && meters<=1.5e7)) return null;\n    const imperial = pref('units')==='Imperial';\n    const [factor,unit] = imperial ? (meters>=1609.344 ? [1609.344,'mi'] : [0.3048,'ft'])\n      : meters>=1000 ? [1000,'km'] : [1,'m'];\n    const max=meters/factor;\n    const order=10**Math.floor(Math.log10(max));\n    const n=[5,2,1].find(v=>v*order<=max) || 1;\n    return {width:92*n*order/max,text:Number((n*order).toPrecision(3))+' '+unit};\n  }\n  function paint(map) {\n    const scale=span(map);\n    const angle=read(read(map,'camera'),'heading');\n    if (!scale || !Number.isFinite(angle) || angle<0 || angle>360) return clear();\n    const [x,y,w,h]=map.bounds(), [t,l,b,r]=map.safeAreaInsets();\n    if (w-l-r<184 || h-t-b<70) return clear();\n    const offset = Math.max(8,Math.min(160,Number(pref('offset')) || 64,h-t-b-60));\n    const rect=[x+(pref('side')==='Upper right' ? w-r-176 : l+10),y+t+offset,166,50];\n    if (!card) {\n      card=cls('UIView').alloc().initWithFrame_(rect);\n      card.setBackgroundColor_(color.colorWithWhite_alpha_(0.06,0.87));\n      card.layer().setCornerRadius_(16);\n      card.setUserInteractionEnabled_(false);\n      arrow=label(card,[7,6,38,38],'↑',27);\n      arrow.setTextColor_(color.colorWithRed_green_blue_alpha_(1,0.42,0.4,1));\n      readout=label(card,[42,6,117,22],'',12);\n      line=cls('UIView').alloc().initWithFrame_([0,0,0,0]);\n      line.setBackgroundColor_(color.whiteColor());\n      line.layer().setCornerRadius_(1.5);\n      card.addSubview_(line);\n      map.addSubview_(card);\n    } else card.setFrame_(rect);\n    const theta=-angle*Math.PI/180;\n    const a=Math.cos(theta),s=Math.sin(theta);\n    arrow.setTransform_([a,s,-s,a,0,0]);\n    arrow.setAccessibilityLabel_('北');\n    readout.setText_((Math.round(angle)%360)+'°  ·  '+scale.text);\n    line.setFrame_([100-scale.width/2,33,scale.width,3]);\n  }\n  function render() {\n    try {\n      if (!timer) return;\n      if (!visible(host)) {\n        clear();\n        host = views('MKMapView').find(visible);\n      }\n      if (host) paint(host);\n    } catch (_) { clear(); }\n  }\n  function configure(on) {\n    timer?.();\n    timer = null;\n    clear();\n    if (!on) return;\n    timer=every(0.35,render);\n    render();\n  }\n  onSwitch(configure);\n  onPrefs(()=>{ if (timer) configure(true); });\n  configure(true);\n})();\n",
+  "license": "MIT"
+}

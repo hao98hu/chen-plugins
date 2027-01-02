@@ -1,0 +1,46 @@
+{
+ "id": "com.chen.clockbigdigitszh",
+ "name": "时钟增强 床头大数字 ClockBigDigits 汉化版",
+ "version": "1.0.0",
+ "author": "exlon360 · 007over汉化（Chen整理）",
+ "description": "在时钟点「床头」显示全屏横屏发光大数字时钟，可翻转或点完成返回。注入时钟，关闭该 App 后需重新注入才生效。 ⚠️注意：保持屏幕常亮会更耗电。 与床头时钟同类勿同开 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 其他应用",
+ "app": "com.apple.mobiletimer",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "color",
+   "title": "霓虹颜色",
+   "default": "薄荷",
+   "options": [
+    "薄荷",
+    "冰蓝",
+    "琥珀",
+    "玫瑰"
+   ]
+  },
+  {
+   "kind": "switch",
+   "key": "twelve",
+   "title": "12 小时制",
+   "default": false
+  },
+  {
+   "kind": "switch",
+   "key": "seconds",
+   "title": "显示秒数",
+   "default": false
+  },
+  {
+   "kind": "switch",
+   "key": "awake",
+   "title": "床头模式保持常亮",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "在时钟点「床头」。「翻转」把数字转过来；「完成」或离开时钟关闭显示。保持常亮更耗电。"
+  }
+ ],
+ "script": "function __jinsbZhPref(k) { const v = pref(k); const m = {\"color\": {\"薄荷\": \"Mint\", \"冰蓝\": \"Ice\", \"琥珀\": \"Amber\", \"玫瑰\": \"Rose\"}}; const t = m[k]; return t && Object.prototype.hasOwnProperty.call(t,String(v)) ? t[String(v)] : v; }\n/*\nMIT License\n\nCopyright (c) 2027 Exlon360\n\nPermission is hereby granted, free of charge, to any person obtaining a copy\nof this software and associated documentation files (the \"Software\"), to deal\nin the Software without restriction, including without limitation the rights\nto use, copy, modify, merge, publish, distribute, sublicense, and/or sell\ncopies of the Software, and to permit persons to whom the Software is\nfurnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all\ncopies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR\nIMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,\nFITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE\nAUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER\nLIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,\nOUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE\nSOFTWARE.\n*/\n// SPDX-License-Identifier: MIT\n// Copyright (c) 2027 Exlon360\n(() => {\n  if (typeof newClass !== 'function') return log('ClockBigDigits 需要驻留模式.');\n  if (cls('NSBundle').mainBundle().bundleIdentifier() !== 'com.apple.mobiletimer') return;\n  const app = cls('UIApplication').sharedApplication();\n  const colors = cls('UIColor'), fonts = cls('UIFont');\n  const palette = {Mint:[.30,1,.77], Ice:[.36,.81,1], Amber:[1,.60,.19], Rose:[1,.31,.51]};\n  const center = cls('NSNotificationCenter').defaultCenter();\n  const same = (a,b) => !!a && !!b && (a === b || a.isEqual_(b));\n  let enabled = false, timer, host, entry, panel, geometry, ownedIdle = false;\n  let open = false, flipped = false, time, date, timeFormat, dateFormat, lastTime, lastDate;\n\n  function idle() {\n    const keep = open && !!__jinsbZhPref('awake');\n    if (keep && !app.isIdleTimerDisabled()) {\n      app.setIdleTimerDisabled_(true);\n      ownedIdle = true;\n    } else if (!keep && ownedIdle) {\n      if (app.isIdleTimerDisabled()) app.setIdleTimerDisabled_(false);\n      ownedIdle = false;\n    }\n  }\n\n  function clear() {\n    const old = panel || entry;\n    panel = entry = host = geometry = null;\n    time = date = timeFormat = dateFormat = lastTime = lastDate = null;\n    if (old) old.removeFromSuperview();\n  }\n  function close() {\n    open = flipped = false;\n    try { idle(); } finally { clear(); }\n  }\n  function windowForClock() {\n    if (!enabled || app.applicationState() !== 0) return null;\n    const win = app.connectedScenes().allObjects()\n      .filter(scene=>scene.activationState() === 0 && scene.respondsToSelector_('windows'))\n      .flatMap(scene=>scene.windows())\n      .find(w=>w.isKeyWindow() && !w.isHidden() && w.windowLevel() === 0);\n    if (!win?.rootViewController() || win.rootViewController().presentedViewController()) return null;\n    return win;\n  }\n\n  function button(parent,title,frame,action) {\n    const b = cls('UIButton').buttonWithType_(1);\n    b.setFrame_(frame);\n    b.setTitle_forState_(title,0);\n    b.setTitleColor_forState_(colors.whiteColor(),0);\n    b.titleLabel().setFont_(fonts.boldSystemFontOfSize_(15));\n    b.setBackgroundColor_(colors.colorWithWhite_alpha_(.125,.97));\n    b.layer().setCornerRadius_(22);\n    b.addTarget_action_forControlEvents_(target,action,64);\n    parent.addSubview_(b);\n    return b;\n  }\n  function label(parent,frame,font,tint) {\n    const v = cls('UILabel').alloc().initWithFrame_(frame);\n    v.setTextAlignment_(1);\n    v.setTextColor_(tint);\n    v.setFont_(font);\n    v.setAdjustsFontSizeToFitWidth_(true);\n    v.setMinimumScaleFactor_(.35);\n    parent.addSubview_(v);\n    return v;\n  }\n\n  function layout(win,w,h,[top,left,bottom,right]) {\n    if (!open) {\n      entry = button(win,'床头',[w-right-122,h-bottom-112,110,44],'start:');\n      return;\n    }\n    // Rotate the contents even if Clock itself remains portrait-only.\n    const portrait = h > w;\n    const width = Math.max(w,h), height = Math.min(w,h);\n    const horizontal = 12 + (portrait ? Math.max(top,bottom) : Math.max(left,right));\n    const vertical = 6 + (portrait ? Math.max(left,right) : Math.max(top,bottom));\n    const span = width - horizontal*2, room = height - vertical*2;\n    if (span < 174 || room < 170) { open = false; return layout(win,w,h,[top,left,bottom,right]); }\n    panel = cls('UIView').alloc().initWithFrame_([0,0,width,height]);\n    panel.setBackgroundColor_(colors.blackColor());\n    panel.setCenter_([w/2,h/2]);\n    const sign = flipped ? -1 : 1;\n    panel.setTransform_(portrait ? [0,sign,-sign,0,0,0] : [sign,0,0,sign,0,0]);\n    button(panel,'翻转',[horizontal,vertical,76,44],'flip:');\n    button(panel,'完成',[width-horizontal-76,vertical,76,44],'done:');\n    const tone = colors.colorWithRed_green_blue_alpha_(...(palette[__jinsbZhPref('color')] || palette.Mint),1);\n    const seconds = !!__jinsbZhPref('seconds'), twelve = !!__jinsbZhPref('twelve');\n    const size = Math.min((room-80)*.86,span/((seconds?4.46:2.91)+(twelve?1.9:0)));\n    const y = vertical+44;\n    time = label(panel,[horizontal,y,span,room-82],\n      fonts.monospacedDigitSystemFontOfSize_weight_(size,.3),tone);\n    const glow = time.layer();\n    if (glow.respondsToSelector_('setShadowColor:')) {\n      glow.setShadowColor_(tone.CGColor());\n      glow.setShadowOffset_([0,0]);\n      glow.setShadowRadius_(Math.min(18,size*.09));\n      glow.setShadowOpacity_(.55);\n    }\n    date = label(panel,[horizontal,vertical+room-38,span,38],\n      fonts.systemFontOfSize_(Math.min(24,height*.06)),tone);\n    date.setAlpha_(.76);\n    timeFormat = cls('NSDateFormatter').alloc().init();\n    timeFormat.setLocale_(cls('NSLocale').localeWithLocaleIdentifier_('en_US_POSIX'));\n    timeFormat.setDateFormat_((twelve?'h':'HH')+':mm'+(seconds?':ss':'')+(twelve?' a':''));\n    dateFormat = cls('NSDateFormatter').alloc().init();\n    dateFormat.setLocalizedDateFormatFromTemplate_('EEEE MMM d');\n    win.addSubview_(panel);\n  }\n\n  function render() {\n    try {\n      const win = windowForClock();\n      if (!win || (host && !same(win,host))) return close();\n      const [,,w,h] = win.bounds(), insets = win.safeAreaInsets();\n      const key = [w,h,...insets].join(',');\n      if (Math.min(w,h)<250) return close();\n      if (key !== geometry || !same((panel || entry)?.superview(),win)) {\n        clear();\n        layout(win,w,h,insets);\n        geometry = key;\n        host = win;\n        idle();\n      }\n      if (!open) return;\n      const now = cls('NSDate').date();\n      const digits = timeFormat.stringFromDate_(now);\n      const calendar = dateFormat.stringFromDate_(now);\n      if (digits !== lastTime) { time.setText_(digits); lastTime = digits; }\n      if (calendar !== lastDate) { date.setText_(calendar); lastDate = calendar; }\n    } catch (_) { close(); }\n  }\n  const target = newClass('EXClockBigDigitsActions','NSObject',{\n    'start:':['v@:@',(_,orig,b)=>{\n      if (!enabled || !same(b,entry) || !same(host,windowForClock())) return;\n      open = true;\n      geometry = null;\n      render();\n    }],\n    'done:':['v@:@',(_,orig,b)=>{\n      if (!panel || !same(b.superview(),panel)) return;\n      close();\n      render();\n    }],\n    'flip:':['v@:@',(_,orig,b)=>{\n      if (!panel || !same(b.superview(),panel)) return;\n      flipped = !flipped;\n      geometry = null;\n      render();\n    }],\n    'resign:':['v@:@',()=>close()]\n  }).alloc().init();\n  function configure(on) {\n    enabled = !!on;\n    timer?.();\n    timer = null;\n    center.removeObserver_(target);\n    close();\n    if (!enabled) return;\n    center.addObserver_selector_name_object_(target,'resign:','UIApplicationWillResignActiveNotification',null);\n    render();\n    timer = every(.5,render);\n  }\n  onSwitch(configure);\n  onPrefs(()=>{ if (enabled) { geometry = null; render(); } });\n  configure(true);\n})();\n"
+}
