@@ -1,0 +1,91 @@
+name: temp-unzip-952-sync1646
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Merge, unzip, verify and publish 952 entries
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -l chen-source-upload-952-sync1646.zip.000 chen-source-upload-952-sync1646.zip.001 chen-source-upload-952-sync1646.zip.002
+          cat chen-source-upload-952-sync1646.zip.000 chen-source-upload-952-sync1646.zip.001 chen-source-upload-952-sync1646.zip.002 > /tmp/chen-source-upload-952-sync1646.zip
+          ls -l /tmp/chen-source-upload-952-sync1646.zip
+          sha256sum /tmp/chen-source-upload-952-sync1646.zip
+          unzip -t /tmp/chen-source-upload-952-sync1646.zip > /tmp/unzip-test.txt
+          tail -5 /tmp/unzip-test.txt
+          rm -rf /tmp/extract952
+          mkdir -p /tmp/extract952
+          unzip -q -o /tmp/chen-source-upload-952-sync1646.zip -d /tmp/extract952
+          find /tmp/extract952 -maxdepth 3 -type f | head -50
+          python3 - <<'PY'
+          import hashlib, json, shutil
+          from pathlib import Path
+          extract = Path('/tmp/extract952')
+          candidates = [p.parent for p in extract.rglob('repo.json') if (p.parent / 'packages').is_dir() and (p.parent / 'icons').is_dir()]
+          if not candidates:
+              raise SystemExit('ERROR: no repo.json with packages/ and icons/ found in zip')
+          src = sorted(candidates, key=lambda p: len(p.parts))[0]
+          print(f'zip source root: {src}')
+          def norm(s):
+              return str(s).strip().lstrip('./')
+          def validate(base, label):
+              data = json.loads((base / 'repo.json').read_text(encoding='utf-8'))
+              pkgs = data.get('packages')
+              assert isinstance(pkgs, list), 'packages is not a list'
+              ids = [p.get('id') for p in pkgs]
+              assert len(pkgs) == 952, f'{label}: expected 952 entries, got {len(pkgs)}'
+              assert all(ids), f'{label}: empty id present'
+              assert len(set(ids)) == 952, f'{label}: unique ids {len(set(ids))} != 952'
+              files, icons = set(), set()
+              for p in pkgs:
+                  f, icon, sha = norm(p.get('file','')), norm(p.get('icon','')), str(p.get('sha256','')).lower()
+                  assert f and icon and len(sha) == 64, f"{label}: bad file/icon/sha256 for {p.get('id')}"
+                  fp, ip = base / f, base / icon
+                  assert fp.is_file(), f'{label}: missing package file {f}'
+                  assert ip.is_file(), f'{label}: missing icon {icon}'
+                  digest = hashlib.sha256(fp.read_bytes()).hexdigest()
+                  assert digest == sha, f'{label}: sha256 mismatch {f}: {digest} != {sha}'
+                  files.add(f); icons.add(icon)
+              assert (base / 'icon.png').is_file(), f'{label}: missing root icon.png'
+              print(f'{label}: entries=952 unique_ids=952 referenced_files={len(files)} referenced_icons={len(icons)} sha256_ok=952 root_icon=ok')
+              return files, icons
+          files, icons = validate(src, 'zip')
+          root = Path('.')
+          for d in ('packages', 'icons'):
+              if (root / d).exists():
+                  shutil.rmtree(root / d)
+              shutil.copytree(src / d, root / d)
+          shutil.copy2(src / 'repo.json', root / 'repo.json')
+          shutil.copy2(src / 'icon.png', root / 'icon.png')
+          referenced = files | icons
+          removed = []
+          for d in ('packages', 'icons'):
+              for fp in sorted((root / d).rglob('*')):
+                  if fp.is_file() and fp.as_posix() not in referenced:
+                      removed.append(fp.as_posix()); fp.unlink()
+              for dp in sorted((root / d).rglob('*'), reverse=True):
+                  if dp.is_dir() and not any(dp.iterdir()):
+                      dp.rmdir()
+          print(f'unreferenced removed: {len(removed)} {removed[:20]}')
+          for name in ('chen-source-upload-952-sync1646.zip.000','chen-source-upload-952-sync1646.zip.001','chen-source-upload-952-sync1646.zip.002','.github/workflows/temp-unzip-952-sync1646.yml'):
+              p = root / name
+              if p.exists():
+                  p.unlink(); print(f'removed {name}')
+          files2, icons2 = validate(root, 'repo')
+          on_disk_files = {p.as_posix() for p in (root/'packages').rglob('*') if p.is_file()}
+          on_disk_icons = {p.as_posix() for p in (root/'icons').rglob('*') if p.is_file()}
+          assert on_disk_files == {f for f in files2 if f.startswith('packages/')}, 'packages on disk != referenced'
+          assert on_disk_icons == {i for i in icons2 if i.startswith('icons/')}, 'icons on disk != referenced'
+          print(f'repo: packages_on_disk={len(on_disk_files)} icons_on_disk={len(on_disk_icons)} unreferenced=0 splits_removed=yes workflow_removed=yes')
+          PY
+          git status --short | head -100
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -m 'Update Chen plugin source (952 entries)'
+          git push origin HEAD:main
