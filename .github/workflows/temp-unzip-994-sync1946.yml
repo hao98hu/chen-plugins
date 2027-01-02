@@ -1,0 +1,139 @@
+name: temp-unzip-994-sync1946
+"on":
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Merge, unzip, verify, prune and push
+        shell: bash
+        run: |
+          set -euo pipefail
+          ls -l chen-source-upload-994-sync1946.zip.00*
+          cat chen-source-upload-994-sync1946.zip.000 chen-source-upload-994-sync1946.zip.001 chen-source-upload-994-sync1946.zip.002 > /tmp/upload.zip
+          ls -l /tmp/upload.zip
+          unzip -t /tmp/upload.zip | tail -5
+          rm -rf /tmp/unpacked && mkdir -p /tmp/unpacked
+          unzip -q -o /tmp/upload.zip -d /tmp/unpacked
+          find /tmp/unpacked -maxdepth 3 -type d | sort | head -50
+          python3 - <<'PY'
+          import json, os, shutil
+          from pathlib import Path
+          unpacked = Path('/tmp/unpacked')
+          cands = sorted(unpacked.rglob('repo.json'), key=lambda p: (len(p.parts), str(p)))
+          print('repo.json candidates:', [str(p) for p in cands])
+          assert cands, 'repo.json not found in zip'
+          src = cands[0].parent
+          print('source dir:', src)
+          print('source top:', sorted(p.name for p in src.iterdir()))
+          assert (src/'icons').is_dir(), 'icons dir missing in zip'
+          assert (src/'packages').is_dir(), 'packages dir missing in zip'
+          data = json.loads((src/'repo.json').read_text(encoding='utf-8'))
+          print('repo.json type:', type(data).__name__, 'keys:', list(data.keys())[:20] if isinstance(data, dict) else '')
+          lists = []
+          def walk(o):
+              if isinstance(o, list):
+                  if o and all(isinstance(x, dict) for x in o):
+                      lists.append(o)
+                  for x in o: walk(x)
+              elif isinstance(o, dict):
+                  for x in o.values(): walk(x)
+          walk(data)
+          if isinstance(data, dict) and data and all(isinstance(v, dict) for v in data.values()):
+              lists.append(list(data.values()))
+          lists.sort(key=len, reverse=True)
+          print('dict-list lengths:', [len(x) for x in lists[:10]])
+          entries = None
+          for cand in lists:
+              if len(cand) == 994:
+                  entries = cand; break
+          if entries is None and lists:
+              entries = lists[0]
+          assert entries is not None, 'no entries list found'
+          print('first entry keys:', list(entries[0].keys()))
+          def entry_id(e):
+              for k in ('id', 'pluginId', 'plugin_id', 'identifier', 'name'):
+                  if e.get(k) not in (None, ''):
+                      return str(e[k])
+              for k, v in e.items():
+                  if k.lower().endswith('id') and v not in (None, ''):
+                      return str(v)
+              return ''
+          ids = [entry_id(e) for e in entries]
+          print('entries:', len(entries), 'unique ids:', len(set(ids)), 'empty ids:', sum(1 for i in ids if not i))
+          assert len(entries) == 994, f'expected 994 entries, got {len(entries)}'
+          assert all(ids), 'some entries have empty id'
+          assert len(set(ids)) == 994, 'ids are not unique'
+          strings = []
+          def collect(o):
+              if isinstance(o, str): strings.append(o)
+              elif isinstance(o, list):
+                  for x in o: collect(x)
+              elif isinstance(o, dict):
+                  for x in o.values(): collect(x)
+          collect(data)
+          ref_paths, ref_bases = set(), set()
+          for s in strings:
+              t = s.strip().replace('\\', '/').split('?')[0].split('#')[0]
+              for marker in ('packages/', 'icons/'):
+                  if marker in t:
+                      ref_bases.add(t.rsplit('/', 1)[-1])
+                      if t.startswith(marker) or t.startswith('./' + marker):
+                          ref_paths.add(t[2:] if t.startswith('./') else t)
+              if '/' not in t and '.' in t and len(t) < 200:
+                  ref_bases.add(t)
+          print('referenced paths:', len(ref_paths), 'referenced basenames:', len(ref_bases))
+          # Overwrite repo.json / icons / packages (never touch floating-window files)
+          shutil.copy2(src/'repo.json', 'repo.json')
+          copied = skipped_fw = 0
+          for d in ('icons', 'packages'):
+              for p in (src/d).rglob('*'):
+                  if p.is_dir(): continue
+                  rel = p.relative_to(src)
+                  if 'floating-window' in str(rel).lower():
+                      skipped_fw += 1; continue
+                  dest = Path(rel)
+                  dest.parent.mkdir(parents=True, exist_ok=True)
+                  shutil.copy2(p, dest); copied += 1
+          print('copied files:', copied, 'skipped floating-window:', skipped_fw)
+          # Prune unreferenced old files in packages/icons
+          all_files = [p for d in ('packages', 'icons') for p in Path(d).rglob('*') if p.is_file()]
+          matched = [p for p in all_files if p.as_posix() in ref_paths or p.name in ref_bases]
+          print('files before prune:', len(all_files), 'matched by reference:', len(matched))
+          use_id_fallback = len(matched) < 500
+          print('use id fallback:', use_id_fallback)
+          id_set = set(ids)
+          deleted, kept = [], 0
+          for p in all_files:
+              rel = p.as_posix()
+              if 'floating-window' in rel.lower():
+                  kept += 1; continue
+              if rel in ref_paths or p.name in ref_bases:
+                  kept += 1; continue
+              if use_id_fallback and (p.stem in id_set or any(p.name.startswith(i) for i in id_set)):
+                  kept += 1; continue
+              p.unlink(); deleted.append(rel)
+          for d in ('packages', 'icons'):
+              for p in sorted(Path(d).rglob('*'), reverse=True):
+                  if p.is_dir() and not any(p.iterdir()): p.rmdir()
+          print('kept:', kept, 'deleted unreferenced:', len(deleted))
+          for rel in deleted[:100]: print('  deleted', rel)
+          missing = sorted(r for r in ref_paths if not Path(r).exists())
+          print('missing referenced paths:', len(missing), missing[:50])
+          assert not missing, 'referenced files missing after unzip'
+          for d in ('packages', 'icons'):
+              print(d, 'files after:', sum(1 for p in Path(d).rglob('*') if p.is_file()))
+          print('VERIFIED 994 entries, 994 unique ids')
+          PY
+          rm -f chen-source-upload-994-sync1946.zip.000 chen-source-upload-994-sync1946.zip.001 chen-source-upload-994-sync1946.zip.002
+          rm -f .github/workflows/temp-unzip-994-sync1946.yml
+          ls -la
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short | head -100
+          git commit -m 'Update Chen plugin source (994 entries)'
+          git push
