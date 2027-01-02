@@ -1,0 +1,47 @@
+{
+ "id": "com.chen.respringbindszh",
+ "name": "按键组合注销 Respring Binds 汉化版",
+ "version": "1.1.0",
+ "author": "mem20004 · 007over汉化（Chen整理）",
+ "description": "按键组合触发注销（Respring）：双击/三击锁屏键、锁屏键+音量键、音量+-组合，可分别开关。 ⚠️注意：会真正注销 SpringBoard，未保存状态丢失；默认三击锁屏键已开，慎防误触。 基于原版 1.1.0 汉化，功能不变（未装机验证）。",
+ "section": "系统工具",
+ "prefs": [
+  {
+   "key": "lock3",
+   "title": "三击锁屏键 → 注销",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "lock2",
+   "title": "双击锁屏键 → 注销",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "lock_up",
+   "title": "锁屏键 + 音量+ → 注销",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "lock_down",
+   "title": "锁屏键 + 音量− → 注销",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "lock_down_up",
+   "title": "锁屏键 + 音量− + 音量+ → 注销",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "down_up",
+   "title": "音量− + 音量+ → 注销",
+   "kind": "switch",
+   "default": false
+  }
+ ],
+ "script": "const VERSION = '1.1.0';\nconst WINDOW = 650;\nlet on = false;\nlet lockCount = 0, lockTimer = null;\nlet lastLock = 0, lastUp = 0, lastDown = 0, lastLockEvent = 0;\n\nfunction reset() {\n  lockCount = 0;\n  lastLock = lastUp = lastDown = 0;\n  if (lockTimer) { clearTimeout(lockTimer); lockTimer = null; }\n}\n\nfunction respring() {\n  reset();\n  log('RespringBinds: triggering respring');\n  try {\n    const fb = cls('FBSystemService');\n    if (fb) {\n      fb.sharedInstance().call('exitAndRelaunch:', true);\n      return;\n    }\n  } catch (e) { log('FBSystemService fail', e); }\n  try {\n    const action = cls('SBSRelaunchAction').call('actionWithReason:options:targetURL:', 'Respring', 4, null);\n    cls('SBWorkspace').sharedInstance().call('_executeRelaunchAction:withCompletion:', action, null);\n  } catch (e2) { log('fallback fail', e2); }\n}\n\nfunction onLock() {\n  if (!on) return false;\n  const now = Date.now();\n  if (now - lastLockEvent < 150) return false;\n  lastLockEvent = now;\n  lastLock = now;\n  lockCount++;\n  if (lockTimer) { clearTimeout(lockTimer); lockTimer = null; }\n\n  if (lockCount === 2 && pref('lock2')) { respring(); return true; }\n  if (lockCount === 3 && pref('lock3')) { respring(); return true; }\n  if (pref('lock_up') && lastUp && now - lastUp < WINDOW) { respring(); return true; }\n  if (pref('lock_down') && lastDown && now - lastDown < WINDOW) { respring(); return true; }\n  if (pref('lock_down_up') && lastDown && lastUp && now - lastDown < WINDOW && now - lastUp < WINDOW) { respring(); return true; }\n\n  lockTimer = setTimeout(() => { lockCount = 0; lockTimer = null; }, 750);\n  return false;\n}\n\nfunction onVolUp() {\n  if (!on) return false;\n  const now = Date.now();\n  lastUp = now;\n  if (pref('down_up') && lastDown && now - lastDown < WINDOW) { respring(); return true; }\n  if (pref('lock_up') && lastLock && now - lastLock < WINDOW) { respring(); return true; }\n  if (pref('lock_down_up') && lastLock && lastDown && now - lastLock < WINDOW && now - lastDown < WINDOW) { respring(); return true; }\n  return false;\n}\n\nfunction onVolDown() {\n  if (!on) return false;\n  const now = Date.now();\n  lastDown = now;\n  if (pref('lock_down') && lastLock && now - lastLock < WINDOW) { respring(); return true; }\n  if (pref('lock_down_up') && lastLock && lastUp && now - lastLock < WINDOW && now - lastUp < WINDOW) { respring(); return true; }\n  return false;\n}\n\nfunction safeHook(clsName, sel, fn) {\n  try {\n    if (cls(clsName)) hook(clsName, sel, fn);\n  } catch (e) { log('hook fail', clsName, sel, e); }\n}\n\nsafeHook('SpringBoard', '_simulateLockButtonPress', (self, orig) => {\n  if (onLock()) return;\n  orig();\n});\n\nsafeHook('SBLockHardwareButton', 'hardwareButton:event:', (self, orig, button, event) => {\n  if (on && Number(event) === 1 && onLock()) return;\n  orig(button, event);\n});\n\nsafeHook('SBLockHardwareButton', 'singlePressDown', (self, orig) => {\n  if (onLock()) return;\n  orig();\n});\n\nsafeHook('SBVolumeControl', 'increaseVolume', (self, orig) => {\n  if (onVolUp()) return;\n  orig();\n});\n\nsafeHook('SBVolumeControl', 'decreaseVolume', (self, orig) => {\n  if (onVolDown()) return;\n  orig();\n});\n\nonPrefs(() => { reset(); });\nonSwitch(v => { on = !!v; reset(); log('RespringBinds', VERSION, on ? 'ON' : 'OFF'); });\n"
+}

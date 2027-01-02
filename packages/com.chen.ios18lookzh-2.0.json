@@ -1,0 +1,76 @@
+{
+ "id": "com.chen.ios18lookzh",
+ "name": "iOS 18 磨砂外观 iOS18Look 汉化版",
+ "version": "2.0",
+ "author": "Custom (emiralpturkyilmaz-dot) · 007over汉化（Chen整理）",
+ "description": "把程序坞、搜索、文件夹、通知等玻璃面换成 iOS 18 式磨砂底衬；深度模式覆盖更广但风险更高。 ⚠️实验性 同类「磨砂玻璃外观」勿与同类玻璃美化插件同时启用 更新：2.0 新增文件夹（图标与打开状态）磨砂与 Dock/文件夹色调（自动/浅色/深色）。 基于原版 2.0 汉化，功能不变（未装机验证）。",
+ "section": "外观动画",
+ "prefs": [
+  {
+   "key": "dock",
+   "title": "程序坞",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "search",
+   "title": "搜索胶囊",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "folders",
+   "title": "文件夹（图标与打开状态）",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "everywhere",
+   "title": "各处（文件夹、通知、控制中心）",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "deep",
+   "title": "深度模式（风险更高）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "material",
+   "title": "底衬",
+   "kind": "choice",
+   "default": "标准",
+   "options": [
+    "浅",
+    "标准",
+    "浓"
+   ]
+  },
+  {
+   "key": "tone",
+   "title": "Dock 与文件夹色调",
+   "kind": "choice",
+   "default": "自动",
+   "options": [
+    "自动",
+    "浅色",
+    "深色"
+   ]
+  },
+  {
+   "key": "radius",
+   "title": "程序坞圆角",
+   "kind": "slider",
+   "default": 36,
+   "min": 10,
+   "max": 50,
+   "step": 1
+  },
+  {
+   "kind": "note",
+   "title": "自动色调跟随系统浅色/深色模式。深度模式在通知等处仍有玻璃时有用；不需要就保持关闭。不触碰密码与支付界面。关闭后玻璃没回来就注销主屏幕（Respring）。"
+  }
+ ],
+ "script": "/* 007over汉化：中文选项值映射回原值，旧值直通（双值兼容） */\ntry { var __zhO = pref, __zhM = {\"material\": {\"浅\": \"Açık\", \"标准\": \"Normal\", \"浓\": \"Yoğun\"}, \"tone\": {\"自动\": \"Otomatik\", \"浅色\": \"Açık\", \"深色\": \"Koyu\"}}; pref = function (k) { var v = __zhO.apply(null, arguments), m = __zhM[k]; return m && Object.prototype.hasOwnProperty.call(m, v) ? m[v] : v; }; } catch (e) {}\n// iOS18Look: glass becomes the frost of iOS 18. SpringBoard puts glass on with sbh_apply...Glass. After that the glass is taken off\n// and a blur laid in its place; the call is written down, and repeated when switched off.\nconst TAG = 0x495318; let active = true, mine = 0; // mine: our own doing, the hooks stay out of it\nconst told = new Set(), safely = (what, fn) => { try { return fn(); } catch (e) { const s = what + \": \" + e; if (told.size < 40 && !told.has(s)) { told.add(s); log(s); } return null; } };\nconst later = fn => after(0.3, () => safely(\"later\", fn));\nconst own = fn => { mine++; try { return fn(); } finally { mine--; } };\nconst can = (o, s) => !!o && !!o.respondsToSelector_(s);\nconst EFFECT = \"UIVisualEffectView\", Effect = cls(EFFECT), Blur = cls(\"UIBlurEffect\"), Glass = cls(\"UIGlassEffect\"), DEEP = \"_setBackground:\";\nconst STYLES = { \"Açık\": 6, \"Normal\": 8, \"Yoğun\": 10 }, TONES = { \"Açık\": 5, \"Koyu\": 10 };\nconst blurFor = kind => Blur.effectWithStyle_(styleFor(kind)), styleFor = kind => (STYLES[pref(\"material\")] || 8) + (/dock|folder/.test(kind) ? TONES[pref(\"tone\")] || 0 : 0);\nconst wanted = kind => active && (kind === \"folders\" ? pref(\"folders\") !== false : !!pref(kind || \"everywhere\"));\n\n// Views and our notes on them.\nfunction book() {\nconst ids = cls(\"NSMapTable\").weakToStrongObjectsMapTable(), notes = new Map(); let last = 0;\nconst id = v => String(ids.objectForKey_(v)), all = () => ids.keyEnumerator().allObjects();\nreturn { all, get: v => notes.get(id(v)), drop(v) { notes.delete(id(v)); ids.removeObjectForKey_(v); }, set(v, note) {\nif (notes.has(id(v))) return; const k = \"n\" + ++last;\nif (!(last % 64)) { const live = new Set(all().map(id)); for (const k of [...notes.keys()]) if (!live.has(k)) notes.delete(k); }\nids.setObject_forKey_(k, v); notes.set(k, note);\n} };\n}\nconst hosts = book(), effects = book();\n\n// Passcode, Face ID, payment: not touched.\nfunction secret(v) { for (let i = 0; i < 24 && v; i++, v = v.superview()) if (/Passcode|Biometric|Emergency|SOS|PowerDown|Payment|Wallet|Pearl/i.test(String(v.class()))) return true; return false; }\nfunction round(view, kind) {\nif (kind === \"dock\") return Number(pref(\"radius\")) || 36; if (kind === \"search\") return 100;\nconst b = view.bounds(), r = Number(view.layer().cornerRadius()), low = Math.min(b[2], b[3]); if (r > 0) return r;\nreturn low > 150 ? 38 : Math.abs(b[2] - b[3]) >= 2 ? Math.min(low / 2, 26) : low < 40 ? low / 2 : low * 0.225;\n}\nfunction frost(host, note) {\nconst b = host.bounds(), style = styleFor(note.kind); if (b[2] < 1 || b[3] < 1) return; let blur = note.blur;\nif (!blur || !blur.superview()) {\nblur = note.blur = Effect.alloc().initWithEffect_(blurFor(note.kind)); blur.setTag_(TAG); blur.setUserInteractionEnabled_(false); blur.setAutoresizingMask_(18); blur.setClipsToBounds_(true);\nblur.layer().setCornerCurve_(\"continuous\"); host.insertSubview_atIndex_(blur, 0);\n} else if (note.style !== style) own(() => blur.setEffect_(blurFor(note.kind)));\nnote.style = style; if (blur.frame().some((v, i) => Math.abs(v - b[i]) > 0.5)) blur.setFrame_(b);\nconst r = Math.min(round(host, note.kind), b[2] / 2, b[3] / 2), l = blur.layer(); if (Math.abs(Number(l.cornerRadius()) - r) > 0.1) l.setCornerRadius_(r);\n}\n// Glass off, frost on.\nfunction take(host, kind, sel, args) {\nif (host.isKindOfClass_(Effect) || secret(host)) return; const note = hosts.get(host) || {}; note.kind = kind; if (sel) { note.sel = sel; note.args = args; }\nown(() => sel === DEEP ? host.call(DEEP, null) : host.sbh_removeGlass()); hosts.set(host, note); frost(host, note);\nif (note.waits) return; note.waits = true; // size, corners and parent may come later\nlater(() => { note.waits = false; if (hosts.get(host) === note && wanted(kind)) secret(host) ? release(host) : frost(host, note); });\n}\nfunction drop(host) { const note = hosts.get(host); if (!note) return; hosts.drop(host); if (note.blur) note.blur.removeFromSuperview(); }\n\n// Where glass sits: setting, depth, what puts it on again.\nconst OWNERS = { SBDockView: [\"dock\", 0, \"_applyGlass\"], SBFloatingDockPlatterView: [\"dock\", 0, \"sbh_applyDockGlass\"], SBHSearchPillView: [\"search\", 3], SBFolderScrollAccessoryView: [\"search\", 3, \"_updateGlassBackground\"],\nSBFolderIconImageView: [\"folders\", 1, \"applyOrRemoveGlassIfNecessary\"], SBFolderBackgroundView: [\"folders\", 1, \"updateGlass\"], _SBHLibraryPodIconView: [\"\", 4], SBHSearchTextField: [\"search\", 4] };\nconst PLAIN = { dock: [\"sbh_applyDockGlass\"], search: [\"sbh_applySearchPillGlassWithUserInterfaceStyle:grouping:\", 0, false], folders: [\"sbh_applyFolderGlass\"], \"\": [\"sbh_applyAppLibraryPodGlass\"] };\nfunction owner(v) { for (let i = 0; v && i < 5; i++, v = v.superview()) { const o = OWNERS[String(v.class())]; if (o) return [v, o[2]]; } return []; }\nfunction release(host) {\nconst note = hosts.get(host), p = PLAIN[note.kind], bare = () => !host.sbh_hasGlass(); drop(host);\nown(() => {\nif (note.sel) safely(\"back\", () => host.call(note.sel, ...note.args)); if (note.sel === DEEP || !bare()) return;\nconst [v, sel] = owner(host); if (sel && can(v, sel)) safely(\"back\", () => v.call(sel)); if (bare() && can(host, p[0])) host.call(...p);\n});\n}\nfunction glassIn(view, depth) {\nif (!view || Number(view.tag()) === TAG) return null; if (can(view, \"sbh_hasGlass\") && view.sbh_hasGlass()) return view;\nif (depth) for (const s of view.subviews()) { const g = glassIn(s, depth - 1); if (g) return g; }\nreturn null;\n}\nfunction visit(view, name) {\nconst [kind, depth] = OWNERS[name]; if (!wanted(kind)) return; const top = name === \"SBDockView\" && can(view, \"backgroundView\") ? view.backgroundView() : view, g = glassIn(top, depth);\nif (g) take(g, kind); else { const note = top && hosts.get(top); if (note) frost(top, note); }\n}\n\n// Glass of UIKit (notifications, menus): a blur as effect.\nfunction shape(view, note) {\nconst b = view.bounds(), l = view.layer(), r = Number(l.cornerRadius()); if (note.cut || r > 0 && !note.tint || b[3] <= 1 || b[2] >= device.width - 4) return;\nnote.cut = [r, !!view.clipsToBounds()]; l.setCornerRadius_(round(view, \"\")); l.setCornerCurve_(\"continuous\"); view.setClipsToBounds_(true);\n}\n// Coloured glass keeps its colour.\nfunction paint(view, note, tint) { if (!tint && !note.tint) return; const c = view.contentView(); if (!note.tint) note.under = c.backgroundColor(); note.tint = tint; c.setBackgroundColor_(tint || note.under); }\nfunction swap(view) {\nconst e = view.effect(); if (!e || !e.isKindOfClass_(Glass) || secret(view)) return; const note = effects.get(view) || {}; note.e = e; effects.set(view, note);\nown(() => view.setEffect_(blurFor(\"\"))); paint(view, note, can(e, \"tintColor\") ? e.tintColor() : null); shape(view, note);\nlater(() => { if (effects.get(view) === note && note.e) secret(view) ? unswap(view) : shape(view, note); });\n}\nfunction unswap(view) {\nconst note = effects.get(view); effects.drop(view); paint(view, note, null); if (note.cut) { view.layer().setCornerRadius_(note.cut[0]); view.setClipsToBounds_(note.cut[1]); }\nif (note.e) own(() => view.setEffect_(note.e));\n}\n\nconst on = (name, sel, fn) => { const c = cls(name); return !!c && !!c.instancesRespondToSelector_(sel) && hook(name, sel, (self, orig, ...args) => { const r = orig(); if (active && !mine) safely(sel, () => fn(self, ...args)); return r; }); };\nconst done = [\"SBDockView _applyGlass\", \"SBDockView _updateBackgroundUserInterfaceStyle\", \"SBDockView layoutSubviews\", \"SBHSearchPillView layoutSubviews\", \"SBFolderBackgroundView updateGlass\"].map(s => { const [n, m] = s.split(\" \"); return on(n, m, v => visit(v, n)); });\nif (Glass) done.push(on(EFFECT, \"didMoveToWindow\", v => { if (wanted(\"\") && v.window()) swap(v); }), on(EFFECT, \"setEffect:\", (v, e) => {\nif (e && e.isKindOfClass_(Glass)) { if (wanted(\"\") && v.window()) swap(v); return; }\nconst note = effects.get(v); if (note) { note.e = null; paint(v, note, null); }\n}));\n// Icons and widgets have glass only if the user chose clear ones: that stays.\nlet names = \"Dock Dock:UserInterfaceStyle: SearchPill:UserInterfaceStyle:grouping: Folder Folder:Grouping: Folder:Grouping:userInterfaceStyle: AppLibraryPod CloseBox\".split(\" \").map(s => \"sbh_apply\" + s.replace(/:|$/, m => m ? \"GlassWith\" : \"Glass\"));\nsafely(\"names\", () => { for (const h of String(cls(\"UIView\")._shortMethodDescription()).match(/sbh_apply\\w*Glass[^;\\n]*/g) || []) names.push(h.replace(/\\([^)]*\\)\\s*\\w+\\s*/g, \"\").trim()); });\nconst hooked = [...new Set(names)].filter(n => /^\\w+(:(\\w+:)*)?$/.test(n) && !/AppIcon|Widget|Rim/.test(n)).filter(n => { const kind = /Dock/.test(n) ? \"dock\" : /Search/.test(n) ? \"search\" : /Folder/.test(n) ? \"folders\" : \"\"; return on(\"UIView\", n, (v, ...args) => { if (wanted(kind) && v.sbh_hasGlass()) take(v, kind, n, args); }); });\n// An opening folder loses its glass: the frost goes, too.\ndone.push(on(\"UIView\", \"sbh_removeGlass\", drop));\nlet deep = false; const diving = () => wanted(\"\") && !!pref(\"deep\");\nfunction dive() {\nif (deep || !diving()) return; deep = true; const ours = v => (hosts.get(v) || {}).sel === DEEP;\non(\"UIView\", DEEP, (v, thing) => {\nif (!thing || !/Glass/.test(String(thing.class()))) { if (ours(v)) drop(v); return; }\nconst go = () => safely(\"deep\", () => { if (diving() && v.window() && (ours(v) || !hosts.get(v)) && !owner(v)[0]) take(v, \"\", DEEP, [thing]); }); if (v.window()) go(); else if (diving()) after(0.1, go);\n});\n}\nfunction all() {\nsafely(\"deep\", dive); let n = 0;\nfor (const v of hosts.all()) safely(\"host\", () => { const note = hosts.get(v); if (note) wanted(note.kind) && (note.sel !== DEEP || diving()) ? frost(v, note) : release(v); });\nfor (const v of effects.all()) safely(\"effect\", () => { const note = effects.get(v); if (note) if (!wanted(\"\")) unswap(v); else if (note.e) own(() => v.setEffect_(blurFor(\"\"))); });\nif (!active) return 0;\nfor (const name of Object.keys(OWNERS)) for (const v of views(name)) { safely(name, () => visit(v, name)); n++; }\nif (Glass && wanted(\"\")) for (const v of views(EFFECT)) safely(\"effect\", () => swap(v));\nreturn n;\n}\nlog(\"iOS18Look 2.0 hooks \" + JSON.stringify(done) + \" glass \" + hooked.length + \" seen \" + safely(\"start\", all)); onPrefs(all); onSwitch(s => { active = s; all(); });"
+}

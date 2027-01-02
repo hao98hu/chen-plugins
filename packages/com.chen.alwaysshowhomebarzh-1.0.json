@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.alwaysshowhomebarzh",
+ "name": "常显 Home 横条 AlwaysShowHomeBar 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "主屏幕始终显示 Home 横条。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [],
+ "script": "try { always(\"SBHomeScreenViewController\", \"prefersHomeIndicatorAutoHidden\", 0); } catch (e) {}\n"
+}

@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.instantanimationszh",
+ "name": "界面动画瞬时 InstantAnimations 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "多数界面动画压成瞬间切换。 同类：与 SpringSpeed、FastAnimations 同类，勿同时启用。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "外观动画",
+ "prefs": [],
+ "script": "let on = true;\nconst methods = [\n  [\"SBIconAnimationAnimator\", \"duration\"],\n  [\"SBIconZoomAnimator\", \"duration\"],\n  [\"SBIconFadeAnimator\", \"duration\"],\n  [\"SBIconCrossfadeAnimator\", \"duration\"],\n  [\"SBAppSwitcherViewController\", \"animationDuration\"],\n  [\"SBHomeScreenViewController\", \"animationDuration\"],\n  [\"SBIconController\", \"defaultAnimationDuration\"],\n  [\"SBUIController\", \"defaultAnimationDuration\"],\n  [\"SBLockScreenViewController\", \"animationDuration\"],\n  [\"SBFolderController\", \"animationDuration\"],\n  [\"SBFolderView\", \"animationDuration\"],\n  [\"SBIconListView\", \"animationDuration\"],\n  [\"SBAppSwitcherController\", \"animationDuration\"],\n  [\"UIStatusBar\", \"animationDuration\"],\n];\nfor (const [c, s] of methods) {\n  try { hook(c, s, (self, orig) => (on ? 0 : orig())); } catch (e) {}\n}\nonSwitch(s => { on = s; });\n"
+}

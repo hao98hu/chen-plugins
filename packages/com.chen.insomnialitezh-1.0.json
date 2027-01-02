@@ -1,0 +1,17 @@
+{
+ "id": "com.chen.insomnialitezh",
+ "name": "保持亮屏 InsomniaLite 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "保持屏幕常亮，可限仅充电时。 ⚠️注意：常亮耗电并可能烧屏，勿长时间开启。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "系统工具",
+ "prefs": [
+  {
+   "key": "chargingOnly",
+   "title": "仅充电时",
+   "kind": "switch",
+   "default": false
+  }
+ ],
+ "script": "let on = true;\nfunction charging() {\n  try {\n    const d = cls(\"UIDevice\").currentDevice();\n    if (!d) return false;\n    d.setBatteryMonitoringEnabled_(true);\n    const s = Number(d.batteryState());\n    return s === 2 || s === 3;\n  } catch (e) { return false; }\n}\nfunction want() { return on && (!pref(\"chargingOnly\") || charging()); }\nhook(\"UIApplication\", \"setIdleTimerDisabled:\", (self, orig, value) => orig(want() ? true : value));\nfunction apply() {\n  if (!want()) return;\n  try { cls(\"UIApplication\").sharedApplication().setIdleTimerDisabled_(true); } catch (e) {}\n}\napply();\nonPrefs(apply);\nonSwitch(s => { on = s; if (on) apply(); });\nevery(5, () => { if (want()) apply(); });\n"
+}

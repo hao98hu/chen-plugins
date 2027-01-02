@@ -1,0 +1,23 @@
+{
+ "id": "com.chen.reducemotionzh",
+ "name": "减弱动态效果 ReduceMotion 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "关闭 SpringBoard 动态与视差效果。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "外观动画",
+ "prefs": [
+  {
+   "key": "disableParallax",
+   "title": "停止窗口视差",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "disableIconMotion",
+   "title": "停止图标动态效果",
+   "kind": "switch",
+   "default": true
+  }
+ ],
+ "script": "let on = true;\nhook(\"UIWindow\", \"setMotionEffect:\", (self, orig, effect) => {\n  if (on && pref(\"disableParallax\")) return orig(null);\n  return orig(effect);\n});\nfor (const c of [\"SBIconView\", \"SBIconListView\", \"SBAppSwitcherPageView\"]) {\n  hook(c, \"setMotionEffect:\", (self, orig, effect) => {\n    if (on && pref(\"disableIconMotion\")) return orig(null);\n    return orig(effect);\n  });\n}\nfor (const s of [\"setParallaxFactor:\", \"_setParallaxFactor:\", \"setZoomFactor:\"]) {\n  hook(\"SBWallpaperController\", s, (self, orig, value) => orig(on && pref(\"disableParallax\") ? 0 : value));\n}\nfunction apply() {\n  if (!on) return;\n  for (const c of [\"UIWindow\", \"SBIconView\", \"SBIconListView\", \"SBAppSwitcherPageView\"]) {\n    for (const v of views(c)) {\n      try { v.setMotionEffect_(null); } catch (e) {}\n    }\n  }\n}\napply();\nonPrefs(apply);\nonSwitch(s => { on = s; apply(); });\nevery(2, () => { if (on) apply(); });\n"
+}

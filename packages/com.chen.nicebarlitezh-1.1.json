@@ -1,0 +1,88 @@
+{
+ "id": "com.chen.nicebarlitezh",
+ "name": "状态栏文字槽位 NiceBar Lite 汉化版",
+ "version": "1.1",
+ "author": "Mashry · 007over汉化（Chen整理）",
+ "description": "状态栏上下左右中五个文字槽位，可填任意文字与变量：电量/时间/日期/上传/温度/剩余空间。 基于原版 1.1 汉化，功能不变（未装机验证）。",
+ "section": "状态栏与灵动岛",
+ "prefs": [
+  {
+   "key": "tl",
+   "title": "左上",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "tr",
+   "title": "右上",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "bl",
+   "title": "左下",
+   "kind": "text",
+   "default": "{date}"
+  },
+  {
+   "key": "br",
+   "title": "右下",
+   "kind": "text",
+   "default": "{disk}"
+  },
+  {
+   "key": "bc",
+   "title": "下中",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "n1",
+   "title": "可填任意文字，变量：{bat} 电量 {time} 时间 {date} 日期 {up} 上传 {heat} 温度 {disk} 剩余空间",
+   "kind": "note"
+  },
+  {
+   "key": "size",
+   "title": "字号",
+   "kind": "slider",
+   "default": 10,
+   "min": 8,
+   "max": 16,
+   "step": 1
+  },
+  {
+   "key": "side",
+   "title": "侧边距",
+   "kind": "slider",
+   "default": 18,
+   "min": 0,
+   "max": 80,
+   "step": 1
+  },
+  {
+   "key": "top",
+   "title": "顶部偏移",
+   "kind": "slider",
+   "default": 2,
+   "min": 0,
+   "max": 30,
+   "step": 1
+  },
+  {
+   "key": "bottom",
+   "title": "底部偏移",
+   "kind": "slider",
+   "default": 0,
+   "min": -30,
+   "max": 20,
+   "step": 1
+  },
+  {
+   "key": "dark",
+   "title": "黑色文字",
+   "kind": "switch",
+   "default": false
+  }
+ ],
+ "script": "// NiceBar Lite for jinsb: five text slots drawn inside the status bar.\nconst TAG = 0x4e42;\nconst slots = [\"tl\", \"tr\", \"bl\", \"br\", \"bc\"];\nlet on = true;\n\nconst safe = fn => { try { return String(fn()); } catch (e) { return \"?\"; } };\nconst date = format => safe(() => {\n  const f = cls(\"NSDateFormatter\").alloc().init();\n  f.setDateFormat_(format);\n  return f.stringFromDate_(cls(\"NSDate\").date());\n});\nconst tokens = {\n  bat: () => safe(() => Math.round(cls(\"UIDevice\").currentDevice().batteryLevel() * 100) + \"%\"),\n  time: () => date(\"h:mm:ss\"),\n  date: () => date(\"EEE d MMM\"),\n  up: () => safe(() => {\n    const s = cls(\"NSProcessInfo\").processInfo().systemUptime();\n    return Math.floor(s / 3600) + \"h \" + Math.floor((s % 3600) / 60) + \"m\";\n  }),\n  heat: () => safe(() => [\"Normal\", \"Warm\", \"Hot\", \"Critical\"][cls(\"NSProcessInfo\").processInfo().thermalState()]),\n  disk: () => safe(() => {\n    const a = cls(\"NSFileManager\").defaultManager().attributesOfFileSystemForPath_error_(\"/var\", null);\n    return (Number(a.NSFileSystemFreeSize) / 1e9).toFixed(1) + \" GB\";\n  }),\n};\nconst text = raw => String(raw || \"\").replace(/\\{(\\w+)\\}/g, (all, key) => tokens[key] ? tokens[key]() : all);\n\nfunction draw() {\n  for (const bar of views(\"STUIStatusBar\")) {\n    const b = bar.bounds(), width = b[2], height = b[3];\n    const size = Number(pref(\"size\")), w = width * 0.3, h = size + 4;\n    const side = Number(pref(\"side\")), top = Number(pref(\"top\")), bottom = height - h + Number(pref(\"bottom\"));\n    const frames = {\n      tl: [side, top, w, h], tr: [width - w - side, top, w, h],\n      bl: [side, bottom, w, h], br: [width - w - side, bottom, w, h],\n      bc: [(width - w) / 2, bottom, w, h],\n    };\n    slots.forEach((slot, i) => {\n      let label = bar.viewWithTag_(TAG + i);\n      const value = on ? text(pref(slot)) : \"\";\n      if (!label) {\n        if (!value) return;\n        label = cls(\"UILabel\").alloc().initWithFrame_(frames[slot]);\n        label.setTag_(TAG + i);\n        label.setUserInteractionEnabled_(false);\n        label.setAdjustsFontSizeToFitWidth_(true);\n        bar.addSubview_(label);\n        whenGone(label, \"setHidden:\", 1);\n      }\n      label.setHidden_(!value);\n      label.setFrame_(frames[slot]);\n      label.setTextAlignment_(slot === \"bc\" ? 1 : slot[1] === \"l\" ? 0 : 2);\n      label.setFont_(cls(\"UIFont\").boldSystemFontOfSize_(size));\n      label.setTextColor_(pref(\"dark\") ? cls(\"UIColor\").blackColor() : cls(\"UIColor\").whiteColor());\n      label.setText_(value);\n    });\n  }\n}\ndraw();\nonPrefs(draw);\nonSwitch(state => { on = state; draw(); });\nevery(1, draw);\n"
+}

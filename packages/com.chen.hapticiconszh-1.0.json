@@ -1,0 +1,24 @@
+{
+ "id": "com.chen.hapticiconszh",
+ "name": "图标触感反馈 HapticIcons 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "按下 App 图标时短振动反馈。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "效率与手势",
+ "prefs": [
+  {
+   "key": "style",
+   "title": "触感样式",
+   "kind": "choice",
+   "default": "中",
+   "options": [
+    "轻",
+    "中",
+    "重",
+    "柔和",
+    "刚硬"
+   ]
+  }
+ ],
+ "script": "// 007over汉化：选项中文值映射回原值，旧英文/原文值仍可识别（双值兼容）\nconst __ZH_CHOICE={\"style\": {\"轻\": \"Light\", \"中\": \"Medium\", \"重\": \"Heavy\", \"柔和\": \"Soft\", \"刚硬\": \"Rigid\"}};\nfunction __zhChoice(k,def){const v=pref(k);const m=__ZH_CHOICE[k];return (m&&m[v])||v||def;}\nlet on = true;\nconst styles = { Light: 0, Medium: 1, Heavy: 2, Soft: 3, Rigid: 4 };\nconst cache = {};\nfunction fire() {\n  try {\n    let style = styles[__zhChoice(\"style\")];\n    if (style === undefined) style = 1;\n    let gen = cache[style];\n    if (!gen) {\n      gen = cls(\"UIImpactFeedbackGenerator\").alloc().initWithStyle_(style);\n      cache[style] = gen;\n    }\n    gen.prepare();\n    gen.impactOccurred();\n  } catch (e) {}\n}\nhook(\"SBIconView\", \"setHighlighted:\", (self, orig, highlighted) => {\n  orig(highlighted);\n  if (on && highlighted) fire();\n});\nonSwitch(s => { on = s; });\n"
+}

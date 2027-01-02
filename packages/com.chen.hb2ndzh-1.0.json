@@ -1,0 +1,81 @@
+{
+ "id": "com.chen.hb2ndzh",
+ "name": "状态栏双行 HB2nd 汉化版",
+ "version": "1.0",
+ "author": "bsxhb · 007over汉化（Chen整理）",
+ "description": "状态栏时间下方加一行日期，格式、字号、颜色可调，a 可显示诗意时段（拂晓、黄昏等）。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "状态栏与灵动岛",
+ "prefs": [
+  {
+   "default": true,
+   "key": "enabled",
+   "kind": "switch",
+   "title": "启用"
+  },
+  {
+   "default": "HH:mm",
+   "key": "timeFormat",
+   "kind": "text",
+   "title": "时间格式"
+  },
+  {
+   "default": "E dd/MM/yyyy",
+   "key": "dateFormat",
+   "kind": "text",
+   "title": "日期格式"
+  },
+  {
+   "default": 15,
+   "key": "timeSize",
+   "kind": "slider",
+   "max": 24,
+   "min": 8,
+   "step": 0.5,
+   "title": "时间字号"
+  },
+  {
+   "default": 8,
+   "key": "dateSize",
+   "kind": "slider",
+   "max": 16,
+   "min": 5,
+   "step": 0.5,
+   "title": "日期字号"
+  },
+  {
+   "default": "半粗",
+   "key": "timeWeight",
+   "kind": "choice",
+   "options": [
+    "常规",
+    "中等",
+    "半粗",
+    "粗体"
+   ],
+   "title": "时间粗细"
+  },
+  {
+   "default": "",
+   "key": "timeColor",
+   "kind": "text",
+   "title": "时间颜色（十六进制，空=默认）"
+  },
+  {
+   "default": "",
+   "key": "dateColor",
+   "kind": "text",
+   "title": "日期颜色（十六进制，空=默认）"
+  },
+  {
+   "default": true,
+   "key": "poetic",
+   "kind": "switch",
+   "title": "诗意时段"
+  },
+  {
+   "kind": "note",
+   "title": "格式用 Unicode 日期写法：HH:mm、h:mm a、E dd/MM/yyyy、EEEE d MMM 等。开启诗意时段后，格式里的 a 不再显示上午/下午，而是按时间显示夜深/拂晓/清晨/晨光/晌午/午后/黄昏/暮色/入夜，例如「a HH:mm」。颜色填十六进制如 #FF6B9D 或 #FF6B9D80，留空保持状态栏原色。"
+  }
+ ],
+ "script": "/* 007over汉化：中文选项值映射回原值，旧值直通（双值兼容） */\ntry { var __zhO = pref, __zhM = {\"timeWeight\": {\"常规\": \"Regular\", \"中等\": \"Medium\", \"半粗\": \"Semibold\", \"粗体\": \"Bold\"}}; pref = function (k) { var v = __zhO.apply(null, arguments), m = __zhM[k]; return m && Object.prototype.hasOwnProperty.call(m, v) ? m[v] : v; }; } catch (e) {}\n// 状态栏双行 · HB2nd — 状态栏时间下方加一行日期，颜色/字号/格式可调，\n// 格式里的 a/A 可替换为诗意时段词（拂晓/黄昏…）。bsxhb\nconst TAG = \"[HB2nd]\";\nconst VIEW = \"STUIStatusBarStringView\";\nconst WEIGHTS = { Regular: 0, Medium: 0.23, Semibold: 0.3, Bold: 0.4 };\n// 状态栏时钟文本的形态：\"17:48\"、\"5:48 PM\"、\"17.48\"，除此之外不认。\nconst CLOCK = /^[\\p{L}.\\p{Z}]{0,8}\\p{Nd}{1,2}[:.]\\p{Nd}{2}([:.]\\p{Nd}{2})?[\\p{L}.\\p{Z}]{0,8}$/u;\n\nfunction say() { try { log(TAG, Array.prototype.join.call(arguments, \" \")); } catch (e) {} }\nfunction safe(fn, fallback) { try { const v = fn(); return v === undefined ? fallback : v; } catch (e) { return fallback; } }\nfunction listOf(x) {\n  if (!x) return [];\n  if (Array.isArray(x)) return x;\n  return safe(() => {\n    const out = [], n = typeof x.count === \"function\" ? x.count() : 0;\n    for (let i = 0; i < n; i++) out.push(x.objectAtIndex_(i));\n    return out;\n  }, []);\n}\n\n// ------------------------------------------------------------------ 设置\nconst cfg = { enabled: true, timeFormat: \"HH:mm\", dateFormat: \"E dd/MM/yyyy\",\n              timeSize: 15, dateSize: 8, timeWeight: \"Semibold\",\n              timeColor: \"\", dateColor: \"\", poetic: true };\nfunction loadSettings() {\n  const e = pref(\"enabled\"); cfg.enabled = e === null || e === undefined ? true : !!e;\n  cfg.timeFormat = String(pref(\"timeFormat\") || \"HH:mm\");\n  cfg.dateFormat = String(pref(\"dateFormat\") || \"E dd/MM/yyyy\");\n  const ts = Number(pref(\"timeSize\")); cfg.timeSize = ts >= 4 ? ts : 15;\n  const ds = Number(pref(\"dateSize\")); cfg.dateSize = ds >= 4 ? ds : 8;\n  cfg.timeWeight = WEIGHTS[pref(\"timeWeight\")] === undefined ? \"Semibold\" : pref(\"timeWeight\");\n  cfg.timeColor = String(pref(\"timeColor\") || \"\");\n  cfg.dateColor = String(pref(\"dateColor\") || \"\");\n  const p = pref(\"poetic\"); cfg.poetic = p === null || p === undefined ? true : !!p;\n}\n\n// ------------------------------------------------------------------ 诗意时段\nfunction poeticWord(hour) {\n  if (hour <= 3) return \"夜深\";\n  if (hour <= 5) return \"拂晓\";\n  if (hour <= 7) return \"清晨\";\n  if (hour <= 10) return \"晨光\";\n  if (hour <= 12) return \"晌午\";\n  if (hour <= 15) return \"午后\";\n  if (hour <= 17) return \"黄昏\";\n  if (hour <= 19) return \"暮色\";\n  if (hour <= 22) return \"入夜\";\n  return \"夜深\";\n}\n// 把格式串里独立的 a/A token（连续 a 串也算一个）换成带引号的字面量时段词，\n// 已在单引号内的内容不动，其它字母不受影响。\nfunction applyPoetic(format, hour) {\n  if (!cfg.poetic) return format;\n  const word = \"'\" + poeticWord(hour) + \"'\";\n  let out = \"\", quoted = false;\n  for (let i = 0; i < format.length; i++) {\n    const c = format[i];\n    if (c === \"'\") {\n      if (format[i + 1] === \"'\") { out += \"''\"; i++; continue; }\n      quoted = !quoted; out += c; continue;\n    }\n    if (!quoted && (c === \"a\" || c === \"A\")) {\n      while (i + 1 < format.length && (format[i + 1] === \"a\" || format[i + 1] === \"A\")) i++;\n      out += word; continue;\n    }\n    out += c;\n  }\n  return out;\n}\n\n// ------------------------------------------------------------------ 构建双行\nconst timeFmt = safe(() => cls(\"NSDateFormatter\").alloc().init(), null);\nconst dateFmt = safe(() => cls(\"NSDateFormatter\").alloc().init(), null);\nif (dateFmt) safe(() => dateFmt.setLocale_(cls(\"NSLocale\").autoupdatingCurrentLocale()));\nconst clocks = safe(() => cls(\"NSHashTable\").weakObjectsHashTable(), null);\n\nfunction parseColor(s) {\n  const m = /^#?([0-9a-f]{6})([0-9a-f]{2})?$/i.exec(String(s || \"\").trim());\n  if (!m) return null;\n  const v = parseInt(m[1], 16);\n  return safe(() => cls(\"UIColor\").colorWithRed_green_blue_alpha_(\n    ((v >> 16) & 255) / 255, ((v >> 8) & 255) / 255, (v & 255) / 255,\n    m[2] ? parseInt(m[2], 16) / 255 : 1), null);\n}\nfunction styledLine(text, points, weight, tint) {\n  const attrs = { NSFont: cls(\"UIFont\").systemFontOfSize_weight_(points, weight) };\n  if (tint) attrs.NSColor = tint;\n  return cls(\"NSAttributedString\").alloc().initWithString_attributes_(text, attrs);\n}\nfunction build() {\n  const now = cls(\"NSDate\").date();\n  const hour = new Date().getHours();\n  timeFmt.setDateFormat_(applyPoetic(cfg.timeFormat, hour));\n  dateFmt.setDateFormat_(applyPoetic(cfg.dateFormat, hour));\n  const both = cls(\"NSMutableAttributedString\").alloc().init();\n  both.appendAttributedString_(styledLine(String(timeFmt.stringFromDate_(now) || \"\"),\n    cfg.timeSize, WEIGHTS[cfg.timeWeight], parseColor(cfg.timeColor)));\n  both.appendAttributedString_(cls(\"NSAttributedString\").alloc().initWithString_(\"\\n\"));\n  both.appendAttributedString_(styledLine(String(dateFmt.stringFromDate_(now) || \"\"),\n    cfg.dateSize, 0, parseColor(cfg.dateColor)));\n  return both;\n}\n\n// ------------------------------------------------------------------ 显示与恢复\nlet originalText = \"\", savedStyle = null, shownPlain = \"\", lastMinute = -1, lastWord = \"\";\nconst isClockText = t => typeof t === \"string\" && t.length >= 4 && t.length <= 20 && CLOCK.test(t);\nconst isOurs = view => !!(clocks && safe(() => clocks.containsObject_(view), false));\n\nfunction show(view, built) {\n  safe(() => {\n    view.setTextAlignment_(1);\n    view.setNumberOfLines_(2);\n    view.setAttributedText_(built || build());\n    if (clocks) clocks.addObject_(view);\n  });\n}\nfunction adopt() {\n  if (!cfg.enabled) return;\n  for (const view of listOf(safe(() => views(VIEW), []))) {\n    const text = safe(() => view.text(), null);\n    if (isClockText(text)) { originalText = text; show(view); }\n  }\n}\nfunction restore() {\n  if (!clocks) return;\n  for (const view of listOf(safe(() => clocks.allObjects(), []))) {\n    safe(() => {\n      view.setNumberOfLines_(1);\n      view.setText_(originalText);\n      if (savedStyle) view.applyStyleAttributes_(savedStyle);\n    });\n  }\n  safe(() => clocks.removeAllObjects());\n  shownPlain = \"\";\n}\nfunction refresh(force) {\n  if (!cfg.enabled || !timeFmt || !dateFmt) return;\n  const now = new Date();\n  const minute = Math.floor(now.getTime() / 60000);\n  const word = cfg.poetic ? poeticWord(now.getHours()) : \"\";\n  const perSecond = /[sS]/.test(cfg.timeFormat + cfg.dateFormat);\n  if (!force && !perSecond && minute === lastMinute && word === lastWord) return;\n  lastMinute = minute; lastWord = word;\n  const built = safe(build, null);\n  if (!built) return;\n  const plain = safe(() => built.string(), \"\");\n  if (!force && plain === shownPlain) return;\n  shownPlain = plain;\n  if (!clocks) return;\n  for (const view of listOf(safe(() => clocks.allObjects(), [])))\n    if (safe(() => view.window() || view.superview(), null)) show(view, built);\n}\n\n// ------------------------------------------------------------------ hooks\nfunction install(sel, fn) {\n  const ok = safe(() => hook(VIEW, sel, fn), false);\n  say(\"hook\", sel, ok ? \"ok\" : \"FAILED\");\n  return ok;\n}\n// 状态栏样式会把两行都刷成大字号：我们的时钟只记录样式，不让它套用。\ninstall(\"applyStyleAttributes:\", (self, orig, attributes) => {\n  const text = safe(() => self.text(), null);\n  if (!cfg.enabled || (!isOurs(self) && !isClockText(text) && !(text && text.indexOf(\"\\n\") >= 0))) { orig(); return; }\n  if (attributes) savedStyle = attributes;\n});\ninstall(\"setText:\", (self, orig, text) => {\n  if (cfg.enabled && isClockText(text)) { originalText = text; show(self); return; }\n  orig();\n});\ninstall(\"setAttributedText:\", (self, orig, text) => {\n  const plain = text ? safe(() => text.string(), null) : null;\n  if (cfg.enabled && isClockText(plain)) { originalText = plain; show(self); return; }\n  orig();\n});\ninstall(\"didMoveToWindow\", (self, orig) => {\n  orig();\n  if (cfg.enabled && safe(() => self.window() && self.numberOfLines() === 2, false))\n    safe(() => self.setAttributedText_(build()));\n});\n\n// ------------------------------------------------------------------ 生命周期\nloadSettings();\nadopt();\nrefresh(true);\nevery(1, () => refresh(false));\nonPrefs(() => {\n  loadSettings();\n  say(\"settings: enabled=\" + cfg.enabled + \" poetic=\" + cfg.poetic +\n      \" time=\" + cfg.timeFormat + \" date=\" + cfg.dateFormat);\n  if (cfg.enabled) { adopt(); refresh(true); } else restore();\n});\nonSwitch(on => {\n  if (on) { loadSettings(); adopt(); refresh(true); }\n  else restore();\n});\nsay(\"loaded, poetic=\" + cfg.poetic);\n"
+}

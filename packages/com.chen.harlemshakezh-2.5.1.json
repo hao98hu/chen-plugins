@@ -1,0 +1,50 @@
+{
+ "id": "com.chen.harlemshakezh",
+ "name": "哈林摇图标舞 HarlemShake 汉化版",
+ "version": "2.5.1",
+ "author": "Winaero · 007over汉化（Chen整理）",
+ "description": "30 秒 Harlem Shake：图标独舞后全屏旋转、壁纸抖动，可经快捷指令播放音乐；摇一摇或开关触发。 ⚠️注意：音乐需自备 harlem.mp3 并建同名快捷指令（默认名 HarlemShake），否则无声。 基于原版 2.5.1 汉化，功能不变（未装机验证）。",
+ "section": "趣味娱乐",
+ "prefs": [
+  {
+   "key": "triggerNow",
+   "title": "立即开始（拨动开关）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "playMusic",
+   "title": "经快捷指令播放音乐（HarlemShake）",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "shortcutName",
+   "title": "快捷指令名",
+   "kind": "text",
+   "default": "HarlemShake"
+  },
+  {
+   "key": "spinWallpaper",
+   "title": "高潮时旋转缩放壁纸",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "intensity",
+   "title": "舞蹈强度",
+   "kind": "slider",
+   "min": 0.5,
+   "max": 2.0,
+   "step": 0.25,
+   "default": 1.0
+  },
+  {
+   "key": "shakeToTrigger",
+   "title": "摇一摇触发",
+   "kind": "switch",
+   "default": true
+  }
+ ],
+ "script": "let enabled = true;\nlet active = false;\nlet elapsed = 0.0;\nlet lastBeat = -1;\nlet soloIcon = null;\nlet allTargets = [];\nlet wallTargets = [];\nlet phases = [];\n\nfunction triggerShortcutAudio() {\n    if (!Boolean(pref(\"playMusic\"))) return;\n    let name = pref(\"shortcutName\");\n    if (!name || name === \"\") name = \"HarlemShake\";\n\n    try {\n        let encoded = encodeURIComponent(name);\n        let urlStr = \"shortcuts://x-callback-url/run-shortcut?name=\" + encoded + \"&x-success=springboard://\";\n        let nsUrl = cls(\"NSURL\");\n        let uiApp = cls(\"UIApplication\");\n        if (nsUrl && uiApp) {\n            let url = nsUrl.URLWithString_(urlStr);\n            let app = uiApp.sharedApplication();\n            if (url && app && typeof app.openURL_ === \"function\") {\n                app.openURL_(url);\n                log(\"[HarlemShake] Triggered Apple Shortcut: \" + name);\n            }\n        }\n    } catch (e) {\n        log(\"[HarlemShake] Shortcut trigger err: \" + e);\n    }\n}\n\nfunction playHapticBeat(isDrop) {\n    let fbCls = cls(\"UIImpactFeedbackGenerator\");\n    if (fbCls) {\n        try {\n            let gen = fbCls.alloc().initWithStyle_(isDrop ? 2 : 0);\n            gen.prepare();\n            gen.impactOccurred();\n        } catch (e) {}\n    }\n}\n\nfunction makeTransform(angle, scale, tx, ty) {\n    let cosA = Math.cos(angle) * scale;\n    let sinA = Math.sin(angle) * scale;\n    return [cosA, sinA, -sinA, cosA, tx, ty];\n}\n\nfunction resetAllViews() {\n    for (let i = 0; i < allTargets.length; i++) {\n        try { allTargets[i].setTransform_([1, 0, 0, 1, 0, 0]); } catch (e) {}\n    }\n    for (let w = 0; w < wallTargets.length; w++) {\n        try { wallTargets[w].setTransform_([1, 0, 0, 1, 0, 0]); } catch (e) {}\n    }\n    allTargets = [];\n    wallTargets = [];\n    soloIcon = null;\n    phases = [];\n}\n\nfunction collectHomeElements() {\n    let list = [];\n    let classes = [\"SBIconView\", \"SBDockView\", \"SBRootFolderDock\", \"WGWidgetPlatterView\"];\n    for (let c = 0; c < classes.length; c++) {\n        let found = views(classes[c]);\n        if (!found) continue;\n        for (let i = 0; i < found.length; i++) {\n            let v = found[i];\n            if (v && !v.isHidden() && v.alpha() > 0.1 && v.window()) {\n                list.push(v);\n                phases.push({\n                    seed: Math.random() * 6.28,\n                    spinSpeed: (6.0 + Math.random() * 6.0) * (Math.random() > 0.5 ? 1.0 : -1.0),\n                    zoomFreq: 10.0 + Math.random() * 8.0,\n                    orbitR: 12.0 + Math.random() * 14.0\n                });\n            }\n        }\n    }\n    return list;\n}\n\nfunction collectWallpapers() {\n    let walls = [];\n    let wClasses = [\"SBFWallpaperView\", \"SBWallpaperView\"];\n    for (let c = 0; c < wClasses.length; c++) {\n        let found = views(wClasses[c]);\n        if (!found) continue;\n        for (let i = 0; i < found.length; i++) {\n            let v = found[i];\n            if (v && !v.isHidden() && v.window()) {\n                let f = v.frame();\n                if (f && f[3] > 600) {\n                    walls.push(v);\n                }\n            }\n        }\n    }\n    return walls;\n}\n\nfunction startHarlemShake() {\n    if (!enabled || active) return;\n    resetAllViews();\n\n    allTargets = collectHomeElements();\n    wallTargets = collectWallpapers();\n    if (allTargets.length === 0) return;\n\n    let iconsOnly = views(\"SBIconView\");\n    if (iconsOnly && iconsOnly.length > 0) {\n        let visibleIcons = [];\n        for (let i = 0; i < iconsOnly.length; i++) {\n            if (!iconsOnly[i].isHidden() && iconsOnly[i].window()) {\n                visibleIcons.push(iconsOnly[i]);\n            }\n        }\n        if (visibleIcons.length > 0) {\n            soloIcon = visibleIcons[Math.floor(Math.random() * visibleIcons.length)];\n        }\n    }\n    if (!soloIcon) soloIcon = allTargets[0];\n\n    elapsed = 0.0;\n    lastBeat = -1;\n    active = true;\n    triggerShortcutAudio();\n    log(\"[HarlemShake] 2.5.0 Dance + Shortcut Audio started!\");\n}\n\nfunction stopHarlemShake() {\n    active = false;\n    resetAllViews();\n    log(\"[HarlemShake] Dance finished!\");\n}\n\nhook(\"UIWindow\", \"motionEnded:withEvent:\", (self, orig, motion, event) => {\n    orig(motion, event);\n    if (enabled && Boolean(pref(\"shakeToTrigger\")) && motion === 1) {\n        if (!active) {\n            startHarlemShake();\n        } else {\n            stopHarlemShake();\n        }\n    }\n});\n\nevery(0.032, () => {\n    try {\n        if (!active) return;\n        if (!enabled) {\n            stopHarlemShake();\n            return;\n        }\n\n        elapsed += 0.032;\n        let power = pref(\"intensity\") || 1.0;\n\n        let beatRate = elapsed < 16.0 ? 2.3 : 4.6;\n        let currentBeat = Math.floor(elapsed * beatRate);\n        if (currentBeat !== lastBeat) {\n            lastBeat = currentBeat;\n            playHapticBeat(elapsed >= 16.0);\n        }\n\n        // ФАЗА 1 (0 .. 16.0 сек): Соло одной иконки по кругу (Вверх -> Вправо -> Вниз -> Влево)\n        if (elapsed < 16.0) {\n            if (soloIcon) {\n                let cycle = (elapsed * 2.3) % 4.0;\n                let dist = 16.0 * power;\n                let tx = 0.0;\n                let ty = 0.0;\n                let tilt = 0.0;\n\n                if (cycle < 1.0) {\n                    ty = -dist * Math.sin(cycle * Math.PI);\n                } else if (cycle < 2.0) {\n                    let s = Math.sin((cycle - 1.0) * Math.PI);\n                    tx = dist * s;\n                    tilt = 0.22 * s * power;\n                } else if (cycle < 3.0) {\n                    ty = dist * Math.sin((cycle - 2.0) * Math.PI);\n                } else {\n                    let s = Math.sin((cycle - 3.0) * Math.PI);\n                    tx = -dist * s;\n                    tilt = -0.22 * s * power;\n                }\n\n                soloIcon.setTransform_(makeTransform(tilt, 1.08, tx, ty));\n            }\n            return;\n        }\n\n        // ФАЗА 2 (16.0 .. 30.0 сек): 360° вращение иконок и обоев\n        if (elapsed >= 16.0 && elapsed < 30.0) {\n            let dropTime = elapsed - 16.0;\n\n            for (let i = 0; i < allTargets.length; i++) {\n                let p = phases[i];\n                if (!p) continue;\n\n                let angle = dropTime * p.spinSpeed * power + p.seed;\n                let scale = 1.0 + Math.sin(dropTime * p.zoomFreq + p.seed) * 0.35 * power;\n                let orbitAngle = dropTime * 7.5 + p.seed;\n                let tx = Math.cos(orbitAngle) * p.orbitR * power;\n                let ty = Math.sin(orbitAngle) * p.orbitR * power;\n\n                allTargets[i].setTransform_(makeTransform(angle, scale, tx, ty));\n            }\n\n            if (Boolean(pref(\"spinWallpaper\"))) {\n                for (let w = 0; w < wallTargets.length; w++) {\n                    let wAngle = dropTime * 2.2 * power;\n                    let wScale = 1.35 + Math.sin(dropTime * 9.0) * 0.25 * power;\n                    wallTargets[w].setTransform_(makeTransform(wAngle, wScale, 0, 0));\n                }\n            }\n            return;\n        }\n\n        stopHarlemShake();\n    } catch (e) {}\n});\n\nonPrefs(() => {\n    if (Boolean(pref(\"triggerNow\"))) {\n        setPref(\"triggerNow\", false);\n        startHarlemShake();\n    }\n});\n\nonSwitch((on) => {\n    enabled = on;\n    if (!on && active) stopHarlemShake();\n});\n\nlog(\"[HarlemShake] 2.5.0 with Apple Shortcuts audio trigger ready!\");\n"
+}

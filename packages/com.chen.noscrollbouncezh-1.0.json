@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.noscrollbouncezh",
+ "name": "关滚动回弹 NoScrollBounce 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "滚动到底不再回弹。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "系统工具",
+ "prefs": [],
+ "script": "let on = true;\nhook(\"UIScrollView\", \"setBounces:\", (self, orig, value) => orig(on ? false : value));\nhook(\"UIScrollView\", \"setAlwaysBounceVertical:\", (self, orig, value) => orig(on ? false : value));\nhook(\"UIScrollView\", \"setAlwaysBounceHorizontal:\", (self, orig, value) => orig(on ? false : value));\nfunction apply() {\n  if (!on) return;\n  for (const v of views(\"UIScrollView\")) {\n    try { v.setBounces_(false); } catch (e) {}\n  }\n}\napply();\nonSwitch(s => { on = s; if (on) apply(); });\nevery(3, apply);\n"
+}

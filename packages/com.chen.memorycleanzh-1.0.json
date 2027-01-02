@@ -1,0 +1,20 @@
+{
+ "id": "com.chen.memorycleanzh",
+ "name": "定时内存警告 MemoryClean 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "定时发送内存警告并清 URL 缓存，试图释放内存。 ⚠️注意：内存警告可能让后台 App 被系统回收，未保存内容丢失；默认每 2 分钟一次。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "系统工具",
+ "prefs": [
+  {
+   "key": "minutes",
+   "title": "间隔（分钟）",
+   "kind": "slider",
+   "default": 2,
+   "min": 1,
+   "max": 15,
+   "step": 1
+  }
+ ],
+ "script": "let on = true;\nlet last = 0;\nfunction clean() {\n  try { cls(\"NSURLCache\").sharedURLCache().removeAllCachedResponses(); } catch (e) {}\n  try {\n    cls(\"NSNotificationCenter\").defaultCenter().postNotificationName_object_(\n      \"UIApplicationDidReceiveMemoryWarningNotification\", null\n    );\n  } catch (e) {}\n  try {\n    const app = cls(\"UIApplication\").sharedApplication();\n    if (app && app.respondsToSelector_(\"_performMemoryWarning\")) app.call(\"_performMemoryWarning\");\n  } catch (e) {}\n}\nfunction minutes() {\n  const v = Number(pref(\"minutes\"));\n  return Math.max(1, Math.min(15, isFinite(v) ? v : 2)) * 60000;\n}\nfunction tick() {\n  if (!on) return;\n  const now = Date.now();\n  if (now - last >= minutes()) {\n    last = now;\n    clean();\n  }\n}\nlast = Date.now();\nonPrefs(() => { last = 0; tick(); });\nonSwitch(s => { on = s; if (on) { last = 0; tick(); } });\nevery(10, tick);\n"
+}

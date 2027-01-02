@@ -1,0 +1,76 @@
+{
+ "id": "com.chen.atraizh",
+ "name": "桌面页签与背景 atrai++ 汉化版",
+ "version": "1.0",
+ "author": "Dan Perks, after Atria by ren7995 / CySxL / moderntweaks · 007over汉化（Chen整理）",
+ "description": "可移动的桌面分页标签 + 图标页后的模糊/半透明背景，Atria 标签与背景功能的 JS 移植（Duo 机型）。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "only": "duo",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "启用",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "showLabel",
+   "title": "显示分页标签",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "labelText",
+   "title": "标签文字（%d = 页码）",
+   "kind": "text",
+   "default": "%d"
+  },
+  {
+   "key": "labelX",
+   "title": "标签 X 偏移",
+   "kind": "slider",
+   "default": 0,
+   "min": -300,
+   "max": 300,
+   "step": 1
+  },
+  {
+   "key": "labelY",
+   "title": "标签 Y 偏移",
+   "kind": "slider",
+   "default": 40,
+   "min": -300,
+   "max": 300,
+   "step": 1
+  },
+  {
+   "key": "labelSize",
+   "title": "标签字号",
+   "kind": "slider",
+   "default": 18,
+   "min": 8,
+   "max": 60,
+   "step": 1
+  },
+  {
+   "key": "showBackground",
+   "title": "显示分页背景",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "backgroundAlpha",
+   "title": "背景不透明度",
+   "kind": "slider",
+   "default": 0.3,
+   "min": 0,
+   "max": 1,
+   "step": 0.05
+  },
+  {
+   "kind": "note",
+   "title": "标签偏移以页面中心为原点（pt）；背景铺满整个图标页。"
+  }
+ ],
+ "script": "// atrai++ — a JS port of Atria's moveable page label + page background for jinsb.\n// Credit: Atria by ren7995, CySxL's iOS 16/17 fork, moderntweaks' iOS 27 / iPhone Duo fork.\n\nconst LABEL_TAG = 0xA7A10001;\nconst BG_TAG    = 0xA7A10002;\nconst SHADOW_TAG = 0xA7A10003;\n\nfunction num(k, fallback) {\n  const v = pref(k);\n  return v === undefined || v === null ? fallback : Number(v);\n}\n\nfunction bool(k, fallback) {\n  const v = pref(k);\n  return v === undefined || v === null ? fallback : !!v;\n}\n\nfunction pageIndexFor(list) {\n  try {\n    const win = list.window();\n    if (!win) return 0;\n    const all = views(\"SBIconListView\").filter(v => {\n      try { return v.window() === win; } catch (e) { return false; }\n    });\n    all.sort((a, b) => {\n      try { return a.frame()[0] - b.frame()[0]; } catch (e) { return 0; }\n    });\n    for (let i = 0; i < all.length; i++) {\n      if (all[i] === list) return i + 1;\n    }\n  } catch (e) {}\n  return 0;\n}\n\nfunction updateList(list) {\n  if (!bool(\"enabled\", true)) {\n    // hide our additions when the tweak is off\n    try {\n      const l = list.viewWithTag_(LABEL_TAG);\n      if (l) l.setHidden_(true);\n      const b = list.viewWithTag_(BG_TAG);\n      if (b) b.setHidden_(true);\n    } catch (e) {}\n    return;\n  }\n\n  // Background view, pinned behind the icons.\n  let bg;\n  try {\n    bg = list.viewWithTag_(BG_TAG);\n  } catch (e) { bg = null; }\n  if (!bg) {\n    try {\n      bg = cls(\"UIView\").new();\n      bg.setTag_(BG_TAG);\n      bg.setAutoresizingMask_(18); // flexible width + height\n      list.insertSubview_atIndex_(bg, 0);\n    } catch (e) { bg = null; }\n  }\n  if (bg) {\n    try {\n      bg.setFrame_(list.bounds());\n      bg.setHidden_(!bool(\"showBackground\", false));\n      const alpha = num(\"backgroundAlpha\", 0.3);\n      bg.setBackgroundColor_(cls(\"UIColor\").colorWithWhite_alpha_(0, Math.max(0, Math.min(1, alpha))));\n      bg.layer().setCornerRadius_(18);\n    } catch (e) {}\n  }\n\n  // Page label.\n  let label;\n  try {\n    label = list.viewWithTag_(LABEL_TAG);\n  } catch (e) { label = null; }\n  if (!label) {\n    try {\n      label = cls(\"UILabel\").new();\n      label.setTag_(LABEL_TAG);\n      label.setTextAlignment_(1); // NSTextAlignmentCenter\n      label.setNumberOfLines_(1);\n      label.setAdjustsFontSizeToFitWidth_(true);\n      label.setMinimumScaleFactor_(0.5);\n      list.addSubview_(label);\n    } catch (e) { label = null; }\n  }\n  if (label) {\n    try {\n      const show = bool(\"showLabel\", true);\n      label.setHidden_(!show);\n      if (show) {\n        const size = num(\"labelSize\", 18);\n        label.setFont_(cls(\"UIFont\").boldSystemFontOfSize_(size));\n        label.setTextColor_(cls(\"UIColor\").labelColor());\n        let text = String(pref(\"labelText\") || \"\");\n        if (text.includes(\"%d\")) {\n          const idx = pageIndexFor(list);\n          text = text.replace(\"%d\", idx ? String(idx) : \"?\");\n        }\n        label.setText_(text);\n        label.sizeToFit();\n        const bounds = list.bounds();\n        const w = Math.max(60, label.frame()[2] + 20);\n        const h = Math.max(30, label.frame()[3] + 10);\n        const cx = bounds[0] + bounds[2] / 2 + num(\"labelX\", 0);\n        const cy = bounds[1] + bounds[3] / 2 + num(\"labelY\", 40);\n        label.setFrame_([cx - w / 2, cy - h / 2, w, h]);\n      }\n    } catch (e) {}\n  }\n}\n\nfunction applyAll() {\n  for (const list of views(\"SBIconListView\")) {\n    try { updateList(list); } catch (e) {}\n  }\n}\n\n// Hook layoutSubviews so the label/background follow rotation, scrolling and page changes.\ntry {\n  hook(\"SBIconListView\", \"layoutSubviews\", (self, orig) => {\n    orig();\n    try { updateList(self); } catch (e) {}\n  });\n} catch (e) {\n  log(\"atrai++: could not hook SBIconListView.layoutSubviews\", e);\n}\n\napplyAll();\nonPrefs(applyAll);\nonSwitch(on => applyAll());\nevery(5, applyAll);\n\nlog(\"atrai++ loaded on\", device.model, \"iOS\", device.system);\n"
+}

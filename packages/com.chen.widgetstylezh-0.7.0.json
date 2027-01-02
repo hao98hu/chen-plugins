@@ -1,0 +1,82 @@
+{
+ "id": "com.chen.widgetstylezh",
+ "name": "小组件样式 WidgetStyle 汉化版",
+ "version": "0.7.0",
+ "author": "JoeMama383 · 007over汉化（Chen整理）",
+ "description": "让主屏幕小组件有自己的外观而应用图标不变：可选默认、深色、清透或染色，并微调色调与背景。 基于原版 0.7.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "kind": "choice",
+   "key": "mode",
+   "title": "样式",
+   "default": "染色",
+   "options": [
+    "默认",
+    "深色",
+    "清透",
+    "染色"
+   ]
+  },
+  {
+   "kind": "choice",
+   "key": "appearance",
+   "title": "外观",
+   "default": "深色",
+   "options": [
+    "浅色",
+    "深色",
+    "自动"
+   ]
+  },
+  {
+   "kind": "choice",
+   "key": "surface",
+   "title": "背景",
+   "default": "系统",
+   "options": [
+    "系统",
+    "炭灰",
+    "OLED 纯黑"
+   ]
+  },
+  {
+   "kind": "slider",
+   "key": "sat",
+   "title": "饱和度 (%) · 0 为中性",
+   "default": 0,
+   "min": 0,
+   "max": 100,
+   "step": 1
+  },
+  {
+   "kind": "slider",
+   "key": "hue",
+   "title": "色相 (°)",
+   "default": 265,
+   "min": 0,
+   "max": 360,
+   "step": 1
+  },
+  {
+   "kind": "slider",
+   "key": "value",
+   "title": "亮度 (%)",
+   "default": 100,
+   "min": 0,
+   "max": 100,
+   "step": 1
+  },
+  {
+   "kind": "text",
+   "key": "hex",
+   "title": "十六进制颜色覆盖",
+   "default": ""
+  },
+  {
+   "kind": "note",
+   "title": "染色从白色开始，提高饱和度才能看到颜色。清空十六进制字段则用滑杆。外观适用于清透与染色。炭灰与 OLED 纯黑需要可移除的染色背景。改动自动生效。"
+  }
+ ],
+ "script": "/* 007over汉化：中文选项值映射回原值，旧值直通（双值兼容） */\ntry { var __zhO = pref, __zhM = {\"mode\": {\"默认\": \"Default\", \"深色\": \"Dark\", \"清透\": \"Clear\", \"染色\": \"Tinted\"}, \"appearance\": {\"浅色\": \"Light\", \"深色\": \"Dark\", \"自动\": \"Auto\"}, \"surface\": {\"系统\": \"System\", \"炭灰\": \"Charcoal\", \"OLED 纯黑\": \"OLED Black\"}}; pref = function (k) { var v = __zhO.apply(null, arguments), m = __zhM[k]; return m && Object.prototype.hasOwnProperty.call(m, v) ? m[v] : v; }; } catch (e) {}\n(function(){\n  const A=cls('SBHIconImageAppearance'), S=cls('SBHIconImageStyleConfiguration'), C=cls('UIColor');\n  const W=cls('SBWidgetIcon'), Stack=cls('SBHWidgetStackViewController'), Host=cls('SBHWidgetContainerViewController');\n  const weak=()=>cls('NSHashTable').weakObjectsHashTable(), map=()=>cls('NSMapTable').weakToStrongObjectsMapTable();\n  const stacks=weak(), widgets=weak(), plates=weak(), changed=weak(), oldStyle=map(), oldLook=map();\n  const wroteStyle=map(), wroteLook=map();\n  const has=(o,k)=>!!o&&o.respondsToSelector_(k), is=(o,k)=>!!o&&!!k&&o.isKindOfClass_(k);\n  const get=(o,k)=>has(o,k)?o.call(k):null, eq=(x,y)=>x===y||!!(x&&y&&x.isEqual_(y));\n  const logLine=s=>log('[WidgetStyle 0.7.0] '+s), messages=new Set();\n  const once=s=>{if(!messages.has(s)&&messages.size<14){messages.add(s);logLine(s);}};\n  let on=false,busy=false,gen=0,look=null,style=null,fill=null;\n  let spec='', pending=false, automatic=false;\n  const num=(k,hi,d)=>{const v=pref(k);return v==null||v===''||!Number.isFinite(+v)?d:Math.max(0,Math.min(hi,+v));};\n  function rgb(){\n    const x=String(pref('hex')||'').trim().replace(/^#/,'');\n    if(/^[a-f0-9]{6}$/i.test(x))return [0,2,4].map(i=>parseInt(x.slice(i,i+2),16)/255);\n    const h=num('hue',360,265)/60, s=num('sat',100,0)/100, v=num('value',100,100)/100;\n    return [5,3,1].map(n=>{const k=(n+h)%6;return v*(1-s*Math.max(0,Math.min(k,4-k,1)));});\n  }\n  function dark(){\n    const t=get(get(cls('UIScreen'),'mainScreen'),'traitCollection');\n    return get(t,'userInterfaceStyle')!==1;\n  }\n  function settings(){\n    const mode=pref('mode')||'Tinted', variant=pref('appearance')||'Dark';\n    automatic=(mode==='Tinted'||mode==='Clear')&&variant==='Auto';\n    const night=automatic?dark():variant!=='Light';\n    const surface=mode==='Tinted'?pref('surface')||'System':'System';\n    const color=mode==='Tinted'?rgb():[];\n    return {mode,night,surface,color,id:JSON.stringify([mode,night,surface,color])};\n  }\n  function build(p){\n    const tint=p.mode==='Tinted';\n    const sel=tint?(p.night?'tintedDarkAppearanceWithTintColor:':'tintedLightAppearanceWithTintColor:'):\n      p.mode==='Clear'?(p.night?'clearDarkAppearance':'clearLightAppearance'):\n      p.mode==='Dark'?'darkAppearance':'lightAppearance';\n    if(!has(A,sel))throw Error('Unavailable '+sel);\n    const next=tint?A.call(sel,C.colorWithRed_green_blue_alpha_(...p.color,1)):A.call(sel);\n    if(!next||(tint&&!get(next,'hasTintColor')))throw Error('Appearance unavailable');\n    const config=has(S,'styleConfigurationWithIconImageAppearance:')?S.styleConfigurationWithIconImageAppearance_(next):null;\n    const color=p.surface==='OLED Black'?C.blackColor():p.surface==='Charcoal'?C.colorWithWhite_alpha_(23/255,1):null;\n    return {next,config,color};\n  }\n  function set(o,key,sel,value,prev){\n    if(!value||!has(o,key)||!has(o,sel))return false;\n    const cur=o.call(key);\n    if(eq(cur,value))return false;\n    const touched=prev===oldStyle?wroteStyle:wroteLook;\n    if(!touched.objectForKey_(o)){\n      if(cur)prev.setObject_forKey_(cur,o);else prev.removeObjectForKey_(o);\n    }\n    changed.addObject_(o);touched.setObject_forKey_(value,o);\n    o.call(sel,value);\n    if(!eq(o.call(key),value))once('Override rejected '+key);\n    return true;\n  }\n  function restore(o){\n    if(!changed.containsObject_(o))return;\n    const ownStyle=wroteStyle.objectForKey_(o), ownLook=wroteLook.objectForKey_(o);\n    if(ownStyle&&eq(get(o,'overrideIconImageStyleConfiguration'),ownStyle)&&has(o,'setOverrideIconImageStyleConfiguration:'))\n      o.setOverrideIconImageStyleConfiguration_(oldStyle.objectForKey_(o)||null);\n    if(ownLook&&eq(get(o,'overrideIconImageAppearance'),ownLook)&&has(o,'setOverrideIconImageAppearance:'))\n      o.setOverrideIconImageAppearance_(oldLook.objectForKey_(o)||null);\n    changed.removeObject_(o);wroteStyle.removeObjectForKey_(o);wroteLook.removeObjectForKey_(o);\n    oldStyle.removeObjectForKey_(o);oldLook.removeObjectForKey_(o);\n  }\n  function tint(o){\n    if(!o)return false;\n    const s=set(o,'overrideIconImageStyleConfiguration','setOverrideIconImageStyleConfiguration:',style,oldStyle);\n    const a=set(o,'overrideIconImageAppearance','setOverrideIconImageAppearance:',look,oldLook);\n    return a||s;\n  }\n  function surface(m,cfg){\n    if(!fill||!get(cfg,'isAccented')||!get(cfg,'isBackgroundRemovable'))return;\n    const bg=get(m,'backgroundView'), content=get(get(m,'widgetViewController'),'viewIfLoaded');\n    if(!bg||!content||eq(bg,content)||content.isDescendantOfView_(bg)||bg.isDescendantOfView_(content))return;\n    const base=get(bg,'contentView')||bg;\n    if(!is(base,cls('UIView')))return;\n    const b=base.bounds();\n    if(!b||b.length!==4||b[2]<30||b[3]<30)return;\n    for(const p of plates.allObjects()||[])if(eq(p.superview(),base))return;\n    const p=cls('UIView').alloc().initWithFrame_(b);\n    p.setUserInteractionEnabled_(false);p.setAccessibilityElementsHidden_(true);\n    p.setAutoresizingMask_(18);p.setBackgroundColor_(fill);\n    p.layer().setCornerRadius_(bg.layer().cornerRadius());\n    if(has(p.layer(),'setCornerCurve:'))p.layer().setCornerCurve_('continuous');\n    plates.addObject_(p);base.addSubview_(p);\n  }\n  function container(h){\n    if(!is(h,Host)||!get(h,'isViewLoaded'))return;\n    if(!eq(get(h,'effectiveIconImageAppearance'),look)&&tint(h)&&has(h,'updateStyleConfiguration'))h.updateStyleConfiguration();\n    const m=get(h,'widgetStyleManager');\n    if(!m){once('Waiting for widget style manager');return;}\n    let cfg=get(m,'widgetIconStyleConfiguration');\n    const current=get(cfg,'imageAppearance')||get(m,'imageAppearance');\n    const matched=current?eq(current,look):get(look,'hasTintColor')&&get(cfg,'isAccented')&&!wroteLook.objectForKey_(m);\n    if(cfg&&!matched&&has(m,'updateConfiguration')&&tint(m)){\n      m.updateConfiguration();cfg=get(m,'widgetIconStyleConfiguration');\n    }\n    if(cfg){\n      once('Accented='+get(cfg,'isAccented')+' removable='+get(cfg,'isBackgroundRemovable')+' background='+get(cfg,'backgroundType'));\n      surface(m,cfg);\n    }\n  }\n  function apply(v){\n    const i=get(v,'icon'), widget=is(i,W), app=!widget&&get(i,'isApplicationIcon');\n    const c=i&&!app?get(v,'customIconImageViewController'):null;\n    if(!i||app||!(widget||is(c,Stack)||is(c,Host)||get(i,'isWidgetIcon'))){\n      if(widgets.containsObject_(v)){restore(v);widgets.removeObject_(v);}\n      return;\n    }\n    if(automatic&&!widgets.containsObject_(v))schedule();\n    widgets.addObject_(v);\n    tint(v);\n    if(is(c,Stack)){\n      stacks.addObject_(c);\n      if(!eq(get(c,'effectiveIconImageAppearance'),look))tint(c);\n      const children=get(c,'childViewControllers')||[];\n      for(const h of children)container(h);\n      const current=get(c,'isViewLoaded')?get(c,'currentWidgetViewController'):null;\n      const parent=is(current,Host)?current:get(current,'parentViewController');\n      if(is(parent,Host)&&!children.some(o=>eq(o,parent)))container(parent);\n    }else container(c);\n    const effective=get(c,'effectiveIconImageAppearance')||get(v,'effectiveIconImageAppearance');\n    once('Native tinted='+!!get(effective,'hasTintColor')+' stack='+is(c,Stack));\n  }\n  function run(fn){\n    if(busy)return;\n    busy=true;\n    try{fn();}catch(e){once(String(e));}finally{busy=false;}\n  }\n  function all(list,fn){for(const o of list||[])try{fn(o);}catch(e){once(String(e));}}\n  function clearPlates(){\n    all(plates.allObjects(),p=>p.removeFromSuperview());plates.removeAllObjects();\n  }\n  function refresh(enable){\n    if(!enable){\n      on=false;gen++;pending=false;spec='';automatic=false;\n      clearPlates();all(changed.allObjects(),restore);widgets.removeAllObjects();stacks.removeAllObjects();\n      return;\n    }\n    let p;\n    try{p=settings();}catch(e){once(String(e));return;}\n    if(spec===p.id)return;\n    let result;\n    try{result=build(p);}catch(e){once(String(e));return;}\n    const token=++gen;\n    pending=false;messages.clear();clearPlates();\n    const first=!spec;\n    look=result.next;style=result.config;fill=result.color;spec=p.id;\n    run(()=>all(first||!widgets.count()?views('SBIconView'):widgets.allObjects(),apply));\n    logLine(p.mode+' | widgets='+widgets.count());\n    if(first||fill)after(0.8,()=>{\n      if(on&&gen===token)run(()=>all(widgets.count()?widgets.allObjects():views('SBIconView'),apply));\n    });\n  }\n  function schedule(){\n    if(pending||!on)return;\n    pending=true;\n    const token=gen;\n    after(0.16,()=>{if(on&&gen===token){pending=false;refresh(true);}});\n  }\n  onSwitch(enable=>{on=!!enable;refresh(on);});\n  onPrefs(schedule);\n  for(const sel of ['setIcon:','didMoveToWindow','configureCustomIconImageViewController:']){\n    if(!has(cls('SBIconView'),'instancesRespondToSelector:')||!cls('SBIconView').instancesRespondToSelector_(sel))continue;\n    try{hook('SBIconView',sel,(v,orig)=>{const r=orig();if(on&&look&&spec)run(()=>apply(v));return r;});}catch(e){once(String(e));}\n  }\n  if(has(Stack,'instancesRespondToSelector:')&&Stack.instancesRespondToSelector_('widgetContainerViewControllerContentViewControllerDidActivate:')){\n    try{hook('SBHWidgetStackViewController','widgetContainerViewControllerContentViewControllerDidActivate:',(s,orig,h)=>{\n      const r=orig();if(on&&spec&&stacks.containsObject_(s))run(()=>container(h));return r;\n    });}catch(e){once(String(e));}\n  }\n  if(has(cls('SBIconView'),'instancesRespondToSelector:')&&cls('SBIconView').instancesRespondToSelector_('windowSceneUserInterfaceStyleChanged')){\n    try{hook('SBIconView','windowSceneUserInterfaceStyleChanged',(v,orig)=>{\n      const r=orig();if(automatic&&widgets.containsObject_(v))schedule();return r;\n    });}catch(e){once(String(e));}\n  }\n  on=true;refresh(true);\n})();\n"
+}

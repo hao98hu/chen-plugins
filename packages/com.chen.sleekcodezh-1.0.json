@@ -1,0 +1,26 @@
+{
+ "id": "com.chen.sleekcodezh",
+ "name": "密码页去背景 SleekCode 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "去掉密码输入页背景与模糊。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "锁屏与通知",
+ "prefs": [
+  {
+   "key": "clearBackground",
+   "title": "透明背景",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "backgroundOpacity",
+   "title": "背景不透明度（%）",
+   "kind": "slider",
+   "default": 0,
+   "min": 0,
+   "max": 100,
+   "step": 5
+  }
+ ],
+ "script": "let on = true;\nconst saved = new WeakMap();\nconst roots = [\n  \"SBUIPasscodeLockView\", \"SBUIPasscodeLockViewWithKeyboard\",\n  \"SBUIPasscodeLockViewLongNumericKeypad\", \"SBUIPasscodeLockViewSimpleFixedDigitKeypad\",\n  \"SBLockScreenPasscodeView\",\n];\nfunction alpha() {\n  if (!on || !pref(\"clearBackground\")) return 1;\n  const v = Number(pref(\"backgroundOpacity\"));\n  return Math.max(0, Math.min(100, isFinite(v) ? v : 0)) / 100;\n}\nfunction style(view, a, depth) {\n  if (depth > 3) return;\n  for (const sub of view.subviews()) {\n    const n = String(sub.class());\n    if (n.indexOf(\"Background\") >= 0 || n.indexOf(\"Backdrop\") >= 0 || n.indexOf(\"Blur\") >= 0) {\n      try { sub.setAlpha_(a); } catch (e) {}\n    }\n    style(sub, a, depth + 1);\n  }\n}\nfunction apply() {\n  const a = alpha();\n  for (const c of roots) {\n    for (const root of views(c)) {\n      if (!saved.has(root)) {\n        try { saved.set(root, root.backgroundColor()); } catch (e) {}\n      }\n      try {\n        if (on && pref(\"clearBackground\")) root.setBackgroundColor_(cls(\"UIColor\").clearColor());\n        else if (saved.has(root)) root.setBackgroundColor_(saved.get(root));\n      } catch (e) {}\n      style(root, a, 0);\n    }\n  }\n}\napply();\nonPrefs(apply);\nonSwitch(s => { on = s; apply(); });\nevery(2, () => { if (on) apply(); });\n"
+}

@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.nocornerszh",
+ "name": "去图层圆角 NoCorners 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "去掉各图层圆角改方角。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "外观动画",
+ "prefs": [],
+ "script": "let on = true;\nhook(\"CALayer\", \"setCornerRadius:\", (self, orig, value) => orig(on ? 0 : value));\nfunction apply() {\n  if (!on) return;\n  for (const c of [\"SBIconView\", \"SBDockView\", \"SBAppSwitcherPageView\", \"SBFolderView\", \"NCNotificationBannerView\"]) {\n    for (const v of views(c)) {\n      try { v.layer().setCornerRadius_(0); } catch (e) {}\n    }\n  }\n}\napply();\nonSwitch(s => { on = s; if (on) apply(); });\nevery(2, apply);\n"
+}

@@ -1,0 +1,20 @@
+{
+ "id": "com.chen.cacheclearzh",
+ "name": "定时清 URL 缓存 CacheClear 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "定时清空 NSURLCache 网络缓存（非 App 全部缓存）。 ⚠️注意：只清 URL 缓存，清不掉 App 数据与图片缓存。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "系统工具",
+ "prefs": [
+  {
+   "key": "minutes",
+   "title": "间隔（分钟）",
+   "kind": "slider",
+   "default": 5,
+   "min": 1,
+   "max": 30,
+   "step": 1
+  }
+ ],
+ "script": "let on = true;\nlet last = 0;\nfunction clear() {\n  try { cls(\"NSURLCache\").sharedURLCache().removeAllCachedResponses(); } catch (e) {}\n  try { cls(\"NSURLCache\").setSharedURLCache_(cls(\"NSURLCache\").alloc().initWithMemoryCapacity_diskCapacity_diskPath_(0, 0, null)); } catch (e) {}\n}\nfunction minutes() {\n  const v = Number(pref(\"minutes\"));\n  return Math.max(1, Math.min(30, isFinite(v) ? v : 5)) * 60000;\n}\nfunction tick() {\n  if (!on) return;\n  const now = Date.now();\n  if (now - last >= minutes()) { last = now; clear(); }\n}\nlast = Date.now();\nonPrefs(() => { last = 0; tick(); });\nonSwitch(s => { on = s; if (on) { last = 0; tick(); } });\nevery(15, tick);\n"
+}

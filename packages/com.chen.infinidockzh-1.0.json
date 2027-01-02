@@ -1,0 +1,30 @@
+{
+ "id": "com.chen.infinidockzh",
+ "name": "Dock 扩容分页 Infinidock 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "Dock 放更多图标，放不下时分页滑动。 ⚠️实验性：靠 hook 图标数上限，不同机型效果不一。 同类：与 DockPlus、ArcDock 同类，勿同时启用。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "程序坞与多任务",
+ "prefs": [
+  {
+   "key": "count",
+   "title": "Dock 图标数",
+   "kind": "slider",
+   "default": 8,
+   "min": 5,
+   "max": 12,
+   "step": 1
+  },
+  {
+   "key": "paging",
+   "title": "Dock 分页",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "jinsb 内置 Dock5 仅限 iPhone Duo；本插件所有机型可用。"
+  }
+ ],
+ "script": "let on = true;\nfunction count() {\n  const v = Number(pref(\"count\"));\n  return Math.max(5, Math.min(12, isFinite(v) ? v : 8));\n}\nfor (const c of [\"SBDockIconListView\", \"SBFloatingDockView\", \"SBDockView\"]) {\n  for (const s of [\"maxIconCount\", \"maximumIconCount\", \"maxNumberOfIcons\"]) {\n    hook(c, s, (self, orig) => (on ? count() : orig()));\n  }\n  for (const s of [\"isPagingEnabled\", \"pagingEnabled\"]) {\n    hook(c, s, (self, orig) => (on && pref(\"paging\") ? 1 : orig()));\n  }\n}\nonSwitch(s => { on = s; });\n"
+}

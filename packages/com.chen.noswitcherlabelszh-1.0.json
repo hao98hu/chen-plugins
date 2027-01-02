@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.noswitcherlabelszh",
+ "name": "隐藏多任务名称 NoSwitcherLabels 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "隐藏多任务卡片下方 App 名。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "程序坞与多任务",
+ "prefs": [],
+ "script": "let on = true;\nfunction hideIn(root, depth) {\n  if (depth > 3) return;\n  for (const sub of root.subviews()) {\n    const n = String(sub.class());\n    if (/Label|Title/i.test(n)) {\n      try { sub.setHidden_(on); } catch (e) {}\n      continue;\n    }\n    hideIn(sub, depth + 1);\n  }\n}\nfunction apply() {\n  for (const page of views(\"SBAppSwitcherPageView\")) {\n    hideIn(page, 0);\n  }\n}\napply();\nonSwitch(s => { on = s; apply(); });\nevery(1.5, () => { if (on) apply(); });\n"
+}

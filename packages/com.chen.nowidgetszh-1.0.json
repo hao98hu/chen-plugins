@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.nowidgetszh",
+ "name": "隐藏小组件 NoWidgets 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "隐藏主屏幕与锁屏小组件。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [],
+ "script": "let on = true;\nconst classes = [\n  \"WGWidgetView\", \"_WGWidgetView\", \"WGWidgetViewControllerView\",\n  \"SBWidgetViewControllerHostView\", \"SBWidgetView\", \"SBHSWidgetView\", \"SBLockScreenWidgetView\",\n];\nfunction apply() {\n  for (const c of classes) {\n    for (const v of views(c)) {\n      try { v.setHidden_(on); } catch (e) {}\n    }\n  }\n}\napply();\nonSwitch(s => { on = s; apply(); });\nevery(2, () => { if (on) apply(); });\n"
+}

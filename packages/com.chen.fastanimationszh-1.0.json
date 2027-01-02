@@ -1,0 +1,24 @@
+{
+ "id": "com.chen.fastanimationszh",
+ "name": "界面动画加速 FastAnimations 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "加速系统界面动画。 同类：与 SpringSpeed、InstantAnimations 同类，勿同时启用。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "外观动画",
+ "prefs": [
+  {
+   "key": "speed",
+   "title": "动画速度（倍）",
+   "kind": "slider",
+   "default": 2,
+   "min": 1,
+   "max": 5,
+   "step": 0.5
+  },
+  {
+   "kind": "note",
+   "title": "数值越大越快，1 为不改变动画。"
+  }
+ ],
+ "script": "let on = true;\nfunction speed() {\n  if (!on) return 1;\n  const v = Number(pref(\"speed\"));\n  return Math.max(1, Math.min(5, isFinite(v) ? v : 2));\n}\nconst methods = [\n  [\"SBIconAnimationAnimator\", \"duration\"],\n  [\"SBIconZoomAnimator\", \"duration\"],\n  [\"SBIconFadeAnimator\", \"duration\"],\n  [\"SBIconCrossfadeAnimator\", \"duration\"],\n  [\"SBAppSwitcherViewController\", \"animationDuration\"],\n  [\"SBHomeScreenViewController\", \"animationDuration\"],\n  [\"SBIconController\", \"defaultAnimationDuration\"],\n  [\"SBUIController\", \"defaultAnimationDuration\"],\n  [\"SBLockScreenViewController\", \"animationDuration\"],\n];\nfor (const [c, s] of methods) {\n  hook(c, s, (self, orig) => {\n    const d = Number(orig());\n    return isFinite(d) ? d / speed() : d;\n  });\n}\nfunction apply() {\n  const s = speed();\n  for (const w of views(\"UIWindow\")) {\n    try { w.layer().setSpeed_(s); } catch (e) {}\n  }\n}\napply();\nonPrefs(apply);\nonSwitch(s => { on = s; apply(); });\nevery(3, () => { if (on) apply(); });\n"
+}

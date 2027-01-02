@@ -1,0 +1,17 @@
+{
+ "id": "com.chen.statusbartriozh",
+ "name": "三合一状态栏 StatusBar Trio 汉化版",
+ "version": "1.7",
+ "author": "Wang Wenbo（汉化：Chen）",
+ "description": "三合一状态栏：圆环电量、Wi-Fi、信号点一体显示。 同类：与 Duo 状态栏类同类，勿同时启用。 基于原版 1.7 汉化，功能不变（未装机验证）。",
+ "section": "状态栏与灵动岛",
+ "prefs": [
+  {
+   "key": "enabled",
+   "title": "启用",
+   "kind": "switch",
+   "default": true
+  }
+ ],
+ "script": "let on=true;let win=null;let battLabel=null;let greenArc=null;let grayArc=null;let dots=[];let scene=null;function arcPath(cx,cy,r,a0,a1){return cls('UIBezierPath').bezierPathWithArcCenter_radius_startAngle_endAngle_clockwise_([cx,cy],r,a0,a1,true).CGPath();}function makeArc(color,w){const l=cls('CAShapeLayer').layer();l.setFillColor_(cls('UIColor').clearColor().CGColor());l.setStrokeColor_(color.CGColor());l.setLineWidth_(w);l.setLineCap_('round');return l;}function hideSystem(){['_UIStatusBarCellularSignalView','_UIStatusBarBatteryView','_UIStatusBarStringView'].forEach(c=>{try{views(c).forEach(v=>{const t=v.text?v.text():'';if(c!=='_UIStatusBarStringView'||t==='5G'||t==='4G'||t==='LTE')v.setAlpha_(0);});}catch(e){}});}function ensure(){try{if(win)return true;const hw=views('SBHomeScreenWindow');scene=hw.length?hw[0].windowScene():null;win=scene?cls('UIWindow').alloc().initWithWindowScene_(scene):cls('UIWindow').alloc().initWithFrame_([0,0,130,44]);win.setFrame_([device.width-130,0,130,44]);win.setWindowLevel_(10000);win.setUserInteractionEnabled_(false);win.setBackgroundColor_(cls('UIColor').clearColor());const bg=cls('UIView').alloc().initWithFrame_([0,0,130,44]);bg.setBackgroundColor_(cls('UIColor').systemBackgroundColor());win.addSubview_(bg);grayArc=makeArc(cls('UIColor').systemGray4Color(),2.5);greenArc=makeArc(cls('UIColor').systemGreenColor(),2.5);win.layer().addSublayer_(grayArc);win.layer().addSublayer_(greenArc);for(let i=0;i<2;i++){const a=makeArc(cls('UIColor').labelColor(),2);a.setPath_(arcPath(113,17,7.5-i*3.5,-2.35,-0.79));win.layer().addSublayer_(a);}const wd=cls('UIView').alloc().initWithFrame_([111.5,15.5,3,3]);wd.setBackgroundColor_(cls('UIColor').labelColor());wd.layer().setCornerRadius_(1.5);win.addSubview_(wd);battLabel=cls('UILabel').alloc().initWithFrame_([98,-3,30,10]);battLabel.setTextAlignment_(1);battLabel.setFont_(cls('UIFont').boldSystemFontOfSize_(7.5));battLabel.setTextColor_(cls('UIColor').labelColor());win.addSubview_(battLabel);for(let i=0;i<4;i++){const d=cls('UIView').alloc().initWithFrame_([102+i*5.5,28,3.5,3.5]);d.setBackgroundColor_(cls('UIColor').labelColor());d.layer().setCornerRadius_(1.75);win.addSubview_(d);dots.push(d);}win.setHidden_(false);return true;}catch(e){log('[Trio] '+e);return false;}}function tick(){if(!ensure())return;const show=on&&pref('enabled')!==false;win.setHidden_(!show);if(show)hideSystem();let pct=0;let charging=false;try{const d=cls('UIDevice').currentDevice();d.setBatteryMonitoringEnabled_(true);pct=Math.max(0,Math.round(d.batteryLevel()*100));charging=d.batteryState()===2;}catch(e){}battLabel.setText_(pct+(charging?'⚡':''));const a0=Math.PI*0.75;const total=Math.PI*1.5;const a1=a0+total*pct/100;greenArc.setPath_(arcPath(113,15,12,a0,a1));grayArc.setPath_(arcPath(113,15,12,a1,a0+total));let bars=4;try{const v=views('_UIStatusBarCellularSignalView');if(v.length&&v[0].numberOfActiveBars)bars=v[0].numberOfActiveBars();}catch(e){}dots.forEach((d,i)=>d.setAlpha_(i<bars?1:0.25));}every(2,tick);tick();onSwitch(s=>{on=s;tick();});log('[Trio] on v1.7');"
+}

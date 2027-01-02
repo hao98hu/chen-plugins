@@ -1,0 +1,16 @@
+{
+ "id": "com.chen.wcfixglassinputiconzh",
+ "name": "微信输入栏图标修复 WCFixGlassInputIcon 汉化版",
+ "version": "1.1",
+ "author": "huami1314 原作，JS 重写（汉化：Chen）",
+ "description": "修复微信液态玻璃界面切后台回来后输入栏语音/表情/加号图标消失（原作 huami1314，微信 8.0.81 测试）。 基于原版 1.1 汉化，功能不变（未装机验证）。",
+ "section": "应用增强 · 微信",
+ "app": "com.tencent.xin",
+ "prefs": [
+  {
+   "kind": "note",
+   "title": "在应用页选微信注入，打开聊天输入栏生效。"
+  }
+ ],
+ "script": "// WCFixGlassInputIcon 的 JS 重写版\n// 原 dylib 逻辑: hook MMInputToolView 的 setupSplitGlassContainer,\n// 之后遍历 slotGlassContainerView 子视图, 对动态图片强制刷新并重新 setImage。\nlet on = true;\nlet lastRun = 0;\nonSwitch(v => { on = v; });\n\nfunction walk(view) {\n  if (!view) return;\n  try {\n    if (view.isKindOfClass_(cls(\"UIImageView\"))) {\n      const img = view.image();\n      if (img) {\n        let dyn = false;\n        try { dyn = !!img.isDynamicImage(); } catch (e) {}\n        if (dyn) {\n          try { img.setForceUpdateOnTraitChange_(1); } catch (e) {}\n          try { view.setImage_(img); } catch (e) {}\n        }\n      }\n    }\n  } catch (e) {}\n  try {\n    const subs = view.subviews();\n    if (subs) for (const s of subs) walk(s);\n  } catch (e) {}\n}\n\nfunction fix(toolView) {\n  if (!on || !toolView) return;\n  try { walk(toolView.slotGlassContainerView()); } catch (e) {}\n}\n\nhook(\"MMInputToolView\", \"setupSplitGlassContainer\", (self, orig) => {\n  orig();\n  fix(self);\n});\n\n// 回到前台/重新布局时再刷一次, 节流避免频繁遍历\nhook(\"MMInputToolView\", \"layoutSubviews\", (self, orig) => {\n  orig();\n  const now = Date.now();\n  if (now - lastRun > 2000) { lastRun = now; fix(self); }\n});\n\nlog(\"WCFixGlassInputIcon loaded\");\n"
+}

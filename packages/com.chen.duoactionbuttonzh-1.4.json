@@ -1,0 +1,143 @@
+{
+ "id": "com.chen.duoactionbuttonzh",
+ "name": "Duo 状态图标操作键 DuoActionButton 汉化版",
+ "version": "1.4",
+ "author": "beinglida · 007over汉化（Chen整理）",
+ "description": "把 iPhone Duo 状态图标（Wi-Fi/时钟/电池）变成第二颗操作按钮：单击、双击、长按各绑一个动作（手电筒/相机/截图/锁屏/App/快捷指令等）。 ⚠️注意：仅 Duo 机型（only: duo）；长按未填 App 时无动作。 基于原版 1.4 汉化，功能不变（未装机验证）。",
+ "section": "效率与手势",
+ "only": "duo",
+ "prefs": [
+  {
+   "key": "single",
+   "title": "单击",
+   "kind": "choice",
+   "default": "手电筒",
+   "options": [
+    "无动作",
+    "手电筒",
+    "相机",
+    "静音模式",
+    "截图",
+    "锁屏",
+    "剪贴板日志",
+    "打开 App",
+    "快捷指令"
+   ]
+  },
+  {
+   "key": "singleTarget",
+   "title": "单击：App 或快捷指令名",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "double",
+   "title": "双击",
+   "kind": "choice",
+   "default": "相机",
+   "options": [
+    "无动作",
+    "手电筒",
+    "相机",
+    "静音模式",
+    "截图",
+    "锁屏",
+    "剪贴板日志",
+    "打开 App",
+    "快捷指令"
+   ]
+  },
+  {
+   "key": "doubleTarget",
+   "title": "双击：App 或快捷指令名",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "hold",
+   "title": "长按",
+   "kind": "choice",
+   "default": "打开 App",
+   "options": [
+    "无动作",
+    "手电筒",
+    "相机",
+    "静音模式",
+    "截图",
+    "锁屏",
+    "剪贴板日志",
+    "打开 App",
+    "快捷指令"
+   ]
+  },
+  {
+   "key": "holdTarget",
+   "title": "长按：App 或快捷指令名",
+   "kind": "text",
+   "default": ""
+  },
+  {
+   "key": "timeout",
+   "title": "等待第二下时长（秒）",
+   "kind": "slider",
+   "default": 0.3,
+   "min": 0.2,
+   "max": 1,
+   "step": 0.05
+  },
+  {
+   "key": "vibrate",
+   "title": "执行动作时振动",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "strength",
+   "title": "振动强度",
+   "kind": "choice",
+   "default": "强",
+   "options": [
+    "轻",
+    "中",
+    "强",
+    "很强"
+   ]
+  },
+  {
+   "key": "torch",
+   "title": "手电筒动画",
+   "kind": "choice",
+   "default": "跟随 iOS",
+   "options": [
+    "跟随 iOS",
+    "无模糊",
+    "无动画"
+   ]
+  },
+  {
+   "kind": "link",
+   "title": "GitHub: beinglida/DuoActionButton",
+   "url": "https://github.com/beinglida/DuoActionButton"
+  },
+  {
+   "kind": "link",
+   "title": "X: @dreamer_in_ca",
+   "url": "https://x.com/dreamer_in_ca"
+  },
+  {
+   "kind": "link",
+   "title": "Telegram: t.me/SDKShift",
+   "url": "https://t.me/SDKShift"
+  },
+  {
+   "kind": "note",
+   "title": "选「打开 App」时填主屏幕上的 App 名（如 Safari）或 Bundle ID（如 com.google.ios.youtube），填一部分即可；选「快捷指令」填指令名。长按未填 App 时无动作。双击设为「无动作」时单击立即执行。"
+  },
+  {
+   "kind": "note",
+   "older": true,
+   "title": "作者：beinglida\nX：@dreamer_in_ca\nTelegram：t.me/SDKShift\nGitHub：beinglida/DuoActionButton"
+  }
+ ],
+ "script": "// 007over汉化：选项中文值映射回原值，旧英文/原文值仍可识别（双值兼容）\nconst __ZH_CHOICE={\"single\": {\"无动作\": \"Nothing\", \"手电筒\": \"Flashlight\", \"相机\": \"Camera\", \"静音模式\": \"Silent mode\", \"截图\": \"Screenshot\", \"锁屏\": \"Lock\", \"剪贴板日志\": \"ClipLog\", \"打开 App\": \"App\", \"快捷指令\": \"Shortcut\"}, \"double\": {\"无动作\": \"Nothing\", \"手电筒\": \"Flashlight\", \"相机\": \"Camera\", \"静音模式\": \"Silent mode\", \"截图\": \"Screenshot\", \"锁屏\": \"Lock\", \"剪贴板日志\": \"ClipLog\", \"打开 App\": \"App\", \"快捷指令\": \"Shortcut\"}, \"hold\": {\"无动作\": \"Nothing\", \"手电筒\": \"Flashlight\", \"相机\": \"Camera\", \"静音模式\": \"Silent mode\", \"截图\": \"Screenshot\", \"锁屏\": \"Lock\", \"剪贴板日志\": \"ClipLog\", \"打开 App\": \"App\", \"快捷指令\": \"Shortcut\"}, \"strength\": {\"轻\": \"Light\", \"中\": \"Medium\", \"强\": \"Strong\", \"很强\": \"Very strong\"}, \"torch\": {\"跟随 iOS\": \"As in iOS\", \"无模糊\": \"Without blur\", \"无动画\": \"None\"}};\nfunction __zhChoice(k,def){const v=pref(k);const m=__ZH_CHOICE[k];return (m&&m[v])||v||def;}\n// DuoActionButton - the status icons of the iPhone Duo (Wi-Fi, clock, battery) as a second Action button.\n// One tap, two taps and a long press do what the settings say. A script for jinsb: it lives in SpringBoard.\nconst app = () => cls(\"UIApplication\").sharedApplication();\nconst items = x => { if (!x) return []; if (Array.isArray(x)) return x; const a = []; for (let i = 0, n = Number(x.count()); i < n; i++) a.push(x.objectAtIndex_(i)); return a; };\nconst safe = (what, fn) => { try { return fn(); } catch (e) { log(what + \": \" + e); } };\n// An app is given by its bundle identifier, by its name, or by a part of either. An exact match counts more than a part, a name\n// more than an identifier, and of several the one with the shortest name.\nconst found = {};\nfunction bundleID(what) {\n  if (found[what]) return found[what]; const all = cls(\"SBApplicationController\").sharedInstance();\n  if (all.applicationWithBundleIdentifier_(what)) return found[what] = what;\n  const ask = what.toLowerCase(); let best = null, rank = Infinity;\n  for (const a of items(all.allApplications())) {\n    if (a.hasHiddenTag()) continue; const id = String(a.bundleIdentifier() || \"\"), name = String(a.displayName() || \"\").trim(), n = name.toLowerCase(), i = id.toLowerCase();\n    const r = (n === ask ? 0 : i === ask ? 1 : n.startsWith(ask) ? 2 : n.includes(ask) ? 3 : i.includes(ask) ? 4 : Infinity) * 1000 + name.length; if (r < rank) { rank = r; best = id; }\n  }\n  if (!best) { log(\"no app \" + what); return null; } log(what + \" is \" + best); return found[what] = best;\n}\n// Opens an app on the display in use. -launchApplicationWithIdentifier:suspended: names no display, and the iPhone Duo has two; the way\n// accessibility opens an app asks for the scene of the display in use first (SpringBoard of 27.2.1).\nfunction openApp(id) {\n  const a = cls(\"SBApplicationController\").sharedInstance().applicationWithBundleIdentifier_(id); if (!a) { log(\"no app \" + id); return; } let way = \"the display in use\";\n  try { cls(\"SBMainWorkspace\").sharedInstance()._activateApplicationFromAccessibility_(a); }\n  catch (e) { log(\"open: \" + e); way = \"the older way\"; app().launchApplicationWithIdentifier_suspended_(id, false); }\n  after(1.5, () => safe(\"open\", () => { const s = a.processState(); log(id + \" (\" + way + \"): \" + (!s ? \"not running\" : s.isForeground() ? \"in front\" : \"running, not in front\")); }));\n}\nconst ACTIONS = {\n  \"Flashlight\": () => { const c = cls(\"SBUIFlashlightController\").sharedInstance(); c.setLevel_(c.level() ? 0 : 4); },\n  \"Camera\": () => openApp(\"com.apple.camera\"),\n  \"Silent mode\": () => { const r = app().ringerControl(); r.setRingerMuted_withFeedback_reason_clientType_(!r._accessibilityIsRingerMuted(), true, \"DuoActionButton\", 0); },\n  \"Screenshot\": () => app().takeScreenshot(),\n  \"Lock\": () => app()._simulateLockButtonPress(),\n  \"ClipLog\": () => post(\"com.34306.cliplog.toggle\"),                  // (the tweak ClipLog of jinsb has to be on)\n  \"App\": what => { const id = what && bundleID(what); if (id) openApp(id); },\n  \"Shortcut\": what => { if (what) app().openURL_options_completionHandler_(cls(\"NSURL\").URLWithString_(\"shortcuts://run-shortcut?name=\" + encodeURIComponent(what)), {}, null); },\n};\nlet taps = 0, turn = 0;                          // taps so far; every tap makes the earlier waits void\n\n// A short tap of the Taptic Engine, as a button gives one. iOS gives its own with silent mode: not two of them.\n// [style of UIImpactFeedbackGenerator, how many]: heavy is the strongest single one there is, so more than that is several in a row.\nconst STRENGTH = { \"Light\": [0, 1], \"Medium\": [1, 1], \"Strong\": [2, 1], \"Very strong\": [2, 4] }, engines = {};\nconst strength = () => { const s = String(__zhChoice(\"strength\")); return STRENGTH[s] ? s : \"Strong\"; }, vibrates = () => { const on = pref(\"vibrate\"); return on !== false && on !== 0; };\nfunction buzz() {\n  const [style, times] = STRENGTH[strength()], one = () => safe(\"vibration\", () => { if (!engines[style]) engines[style] = cls(\"UIImpactFeedbackGenerator\").alloc().initWithStyle_(style); engines[style].impactOccurred(); });\n  one(); for (let n = 1; n < times; n++) after(n * 0.05, one);\n}\nlet felt = strength() + vibrates();\nonPrefs(() => { const now = strength() + vibrates(); if (now === felt) return; felt = now; if (vibrates()) after(0, buzz); });        // a new choice can be felt at once\nconst target = how => String(pref(how + \"Target\") || \"\").trim();\nfunction fire(how) {                             // \"single\", \"double\" or \"hold\"\n  taps = 0; turn++; const action = __zhChoice(how);\n  log(how + \": \" + action); if (!ACTIONS[action]) return; const what = target(how);\n  if (what || (action !== \"App\" && action !== \"Shortcut\")) { if (vibrates() && action !== \"Silent mode\") buzz(); }\n  ACTIONS[action](what);\n}\nfunction tapped() {\n  const mine = ++turn;\n  if (++taps >= 2) { fire(\"double\"); return; }\n  if (__zhChoice(\"double\") === \"Nothing\") { fire(\"single\"); return; }          // nothing to wait for\n  const wait = Number(pref(\"timeout\"));\n  after(wait >= 0.15 && wait <= 1.5 ? wait : 0.3, () => { if (mine === turn) fire(\"single\"); });\n}\n\n// iOS opens Control Centre with a tap. Its three gesture recognizers (an app, the layout of several, the window of the status\n// bar) all end in this one message (SpringBoard of 27.2.1). The swipe from the corner has a way of its own and is left alone.\nif (!hook(\"SBControlCenterCoordinator\", \"handleIndirectStatusBarAction\", (self, orig) => {\n  if (self.isPresented()) return orig();\n  after(0, tapped); return true;                 // (not while SpringBoard waits in this call)\n})) log(\"not on this version of iOS: a tap stays as it is\");\n\n// In an app iOS may look for a double tap itself. Its recognizer then takes both taps, and the hook above hears of neither.\nhook(\"SBDeviceApplicationSceneViewController\", \"_statusBarDoubleTapTop:\", () => { after(0, () => fire(\"double\")); });\n\n// ---- a long press ----\n// iOS has its tap on the status bar itself (STUIStatusBar; SpringBoard of 27.2.1), on the home screen and over an app alike: ours is on\n// the same view, so it is there wherever the tap is. The card an app lies in and the windows of the home screen have one too, which says\n// no everywhere but on the status icons. (MilkyWay has one on the cards, for the app switcher. Ours is a little quicker, and UIKit lets\n// only one begin.)\nconst CARD = \"SBFluidSwitcherItemContainer\", ICONS = \"STUIStatusBarForegroundView\", HOME = \"SBRootFolderView\", BAR = \"STUIStatusBar\", NAME = \"DuoActionButton.hold\", ROOM = 6;\nlet holder = null, heldAt = 0;\nfunction holdWanted() { const action = __zhChoice(\"hold\"); return !!ACTIONS[action] && (action !== \"App\" && action !== \"Shortcut\" || target(\"hold\") !== \"\"); }       // without an app the press is left to others\nconst onScreen = v => { const w = v.window(), r = v.convertRect_toView_(v.bounds(), w), at = w.convertPoint_toWindow_([r[0], r[1]], null); return [at[0], at[1], r[2], r[3]]; };\nconst fullSize = (v, r) => { const b = v.bounds(), a = b[2] * b[3]; return a > 0 && Math.abs(r[2] * r[3] / a - 1) < 0.03; };       // (a card in the app switcher is smaller)\nfunction overIcons(g) {\n  const on = g.view(), w = on && on.window(); if (!w || !fullSize(on, onScreen(on))) return false; if (String(on.class()) === BAR) return true;      // (it takes touches on its icons alone)\n  const p = w.convertPoint_toWindow_(g.locationInView_(w), null), scene = w.windowScene();\n  const inside = (r, room) => p[0] >= r[0] - room && p[0] <= r[0] + r[2] + room && p[1] >= r[1] - room && p[1] <= r[1] + r[3] + room;\n  const shown = v => { const u = v.window(); return u && !u.isHidden() && !v.isHidden() && v.alpha() >= 0.01 && u.windowScene() === scene; };       // (the iPhone Duo has a scene for each display)\n  if (!views(ICONS).some(v => { if (!shown(v)) return false; const r = onScreen(v); return fullSize(v, r) && inside(r, ROOM); })) return false;\n  return !views(CARD).some(c => { if (c.window() !== w || !shown(c)) return false; const r = onScreen(c); return !fullSize(c, r) && inside(r, 0); });       // a card of the app switcher lies there\n}\nfunction barOf(v) {                              // the status bar an icon is in; null for the one of Control Centre\n  let bar = null; for (let n = 0; v && n < 16; n++, v = v.superview()) { const c = String(v.class()); if (!bar && c === BAR) bar = v; if (c.startsWith(\"CCUI\")) return null; } return bar;\n}\nconst onIcon = v => !!v && String(v.class()).startsWith(\"STUIStatusBarImageView\");\nfunction detach(v) { for (const g of items(v.gestureRecognizers())) if (g.name() === NAME) v.removeGestureRecognizer_(g); }\nfunction attach(v) {                             // v: a card or a window\n  if (!holder || items(v.gestureRecognizers()).some(g => g.name() === NAME)) return;\n  const g = cls(\"UILongPressGestureRecognizer\").alloc().initWithTarget_action_(holder, \"held:\");\n  g.setName_(NAME); g.setMinimumPressDuration_(0.4); g.setDelegate_(holder); v.addGestureRecognizer_(g);\n}\nfunction places(fn) {\n  for (const c of views(CARD)) safe(\"card\", () => fn(c));\n  for (const v of views(ICONS)) safe(\"status bar\", () => { const bar = barOf(v); if (bar) fn(bar); });\n  for (const name of [HOME, ICONS]) for (const v of views(name)) safe(\"window\", () => { const w = v.window(); if (w) fn(w); });\n}\nsafe(\"long press\", () => {\n  holder = newClass(\"DuoActionButtonHold\", \"NSObject\", {\n    \"held:\": [\"v24@0:8@16\", (self, orig, g) => { if (g.state() !== 1 || Date.now() - heldAt < 300) return; heldAt = Date.now(); log(\"held on \" + String(g.view().class())); after(0, () => fire(\"hold\")); }],\n    \"gestureRecognizerShouldBegin:\": [\"B24@0:8@16\", (self, orig, g) => safe(\"long press\", () => holdWanted() && overIcons(g)) === true],\n    \"gestureRecognizer:shouldRequireFailureOfGestureRecognizer:\": [\"B32@0:8@16@24\", (self, orig, g, other) => safe(\"long press\", () => other.isKindOfClass_(cls(\"UILongPressGestureRecognizer\")) && onIcon(other.view())) === true],       // NetHUD's long press on the bell goes first\n  }).alloc().init();\n  hook(CARD, \"didMoveToWindow\", (self, orig) => { orig(); safe(\"card\", () => { if (self.window()) attach(self); }); });\n  for (const name of [HOME, ICONS]) hook(name, \"didMoveToWindow\", (self, orig) => { orig(); safe(\"window\", () => { const w = self.window(); if (!w) return; if (name === ICONS) { const bar = barOf(self); if (bar) attach(bar); } attach(w); }); });\n  let bars = 0; places(v => { detach(v); attach(v); if (String(v.class()) === BAR) bars++; }); log(\"long press: on \" + bars + \" status bar(s)\");        // (one that an earlier run left has no target any more)\n});\n\n// ---- what iOS shows while the flashlight is on ----\n// It is an activity of the Dynamic Island. SpringBoard (27.2.1) makes it when it hears of the new level; not told, it shows nothing. The\n// blur comes from three places: the container of the island and the views in it, each with a radius of its own, and a layer under the\n// island that blurs what lies around it while it is large (the variableBlurView of its controller).\nlet lit = false, litAt = 0;\nconst light = () => __zhChoice(\"torch\"), noBlur = () => light() === \"Without blur\" && (lit || Date.now() - litAt < 2000);\nsafe(\"flashlight\", () => { lit = cls(\"SBUIFlashlightController\").sharedInstance().level() > 0; });\nfor (const sel of [\"flashlightLevelDidChange:\", \"flashlightAvailabilityDidChange:\"]) if (!hook(\"SBFlashlightActivityManager\", sel, (self, orig) => {\n  safe(\"flashlight\", () => { const now = cls(\"SBUIFlashlightController\").sharedInstance().level() > 0; if (now !== lit) { lit = now; litAt = Date.now(); told = false; after(2.1, () => safe(\"blur around\", settle)); } for (const v of views(AROUND)) around(v); });\n  if (light() === \"None\" && lit) return;          // (off is always passed on: what is there has to go)\n  orig();\n})) log(\"no \" + sel);\nlet told = false;\nconst AROUND = \"SBSystemApertureBackgroundBlurView\", still = new Map();      // the views whose blur rests\nconst backdrops = (layer, depth = 0) => (layer.isKindOfClass_(cls(\"CABackdropLayer\")) ? [layer] : []).concat(depth < 4 ? items(layer.sublayers()).flatMap(l => backdrops(l, depth + 1)) : []);\nfunction around(v, off = noBlur()) {              // a backdrop layer that is not enabled shows nothing; iOS hides and moves the view as ever\n  const id = String(v.hash()); if (still.has(id) === off) return; const layers = backdrops(v.layer()); for (const l of layers) l.setEnabled_(!off);\n  if (off) still.set(id, v); else still.delete(id); log(\"blur around the island \" + (off ? \"off\" : \"on\") + \" (\" + String(v.class()) + \", \" + layers.length + \" layer(s))\");\n}\nfunction settle(all) { for (const v of [...still.values()]) if (all === true || !noBlur()) around(v, false); }\nif (!hook(\"SBSystemApertureViewController\", \"variableBlurView\", (self, orig) => { const v = orig(); if (v && (still.size || noBlur())) safe(\"blur around\", () => around(v)); return v; })) log(\"no variableBlurView\");\nonPrefs(() => safe(\"blur around\", settle));\nfor (const [name, sel] of [[\"SBSystemApertureContainerView\", \"setBlurRadius:\"], [\"UIView\", \"setSauiBlurRadius:\"]]) if (!hook(name, sel, (self, orig, radius) => {\n  if (!(radius > 0) || !noBlur()) return orig(); if (!told) { told = true; log(\"blur of \" + radius + \" left out (\" + name + \")\"); } orig(0);\n})) log(\"no \" + sel);\n\nonSwitch(on => { taps = 0; turn++; if (!on) safe(\"blur around\", () => settle(true)); if (holder) places(on ? attach : detach); });      // switched off, the hooks pass everything on: a tap opens Control Centre again\n"
+}

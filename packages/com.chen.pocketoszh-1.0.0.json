@@ -1,0 +1,157 @@
+{
+ "id": "com.chen.pocketoszh",
+ "name": "四空间桌面 PocketOS 汉化版",
+ "version": "1.0.0",
+ "author": "Kh1zSn0w · 007over汉化（Chen整理）",
+ "description": "四个独立启动空间，各有收藏、Dock、主题与专注计时；边缘标签呼出、三指滑动切换（竖屏 iPhone 预览版）。 ⚠️实验性：竖屏预览版，横屏/大屏未适配。 基于原版 1.0.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "kind": "note",
+   "title": "在主屏幕点边缘标签呼出；点「编辑」再点任意槽位选 App；滑动切换空间；回主屏幕关闭图层。"
+  },
+  {
+   "key": "edge",
+   "title": "主屏幕边缘标签",
+   "default": "右侧",
+   "kind": "choice",
+   "options": [
+    "右侧",
+    "左侧",
+    "关闭"
+   ]
+  },
+  {
+   "key": "swipe",
+   "title": "主屏幕三指滑动",
+   "default": true,
+   "kind": "switch"
+  },
+  {
+   "key": "motion",
+   "title": "滑动转场",
+   "default": true,
+   "kind": "switch"
+  },
+  {
+   "key": "haptic",
+   "title": "点按反馈",
+   "default": true,
+   "kind": "switch"
+  },
+  {
+   "key": "return",
+   "title": "记住上次空间",
+   "default": true,
+   "kind": "switch"
+  },
+  {
+   "key": "duration",
+   "title": "专注计时（分钟）",
+   "default": "25",
+   "kind": "choice",
+   "options": [
+    "5",
+    "15",
+    "25",
+    "45",
+    "60"
+   ]
+  },
+  {
+   "key": "name0",
+   "title": "个人空间标题",
+   "default": "个人",
+   "kind": "text"
+  },
+  {
+   "key": "style0",
+   "title": "个人空间背景",
+   "default": "泻湖",
+   "kind": "choice",
+   "options": [
+    "泻湖",
+    "余烬",
+    "墨",
+    "紫罗兰",
+    "森林",
+    "玫瑰",
+    "壁纸"
+   ]
+  },
+  {
+   "key": "name1",
+   "title": "游戏空间标题",
+   "default": "游戏",
+   "kind": "text"
+  },
+  {
+   "key": "style1",
+   "title": "游戏空间背景",
+   "default": "余烬",
+   "kind": "choice",
+   "options": [
+    "泻湖",
+    "余烬",
+    "墨",
+    "紫罗兰",
+    "森林",
+    "玫瑰",
+    "壁纸"
+   ]
+  },
+  {
+   "key": "name2",
+   "title": "极简空间标题",
+   "default": "极简",
+   "kind": "text"
+  },
+  {
+   "key": "style2",
+   "title": "极简空间背景",
+   "default": "墨",
+   "kind": "choice",
+   "options": [
+    "泻湖",
+    "余烬",
+    "墨",
+    "紫罗兰",
+    "森林",
+    "玫瑰",
+    "壁纸"
+   ]
+  },
+  {
+   "key": "name3",
+   "title": "桌面空间标题",
+   "default": "桌面",
+   "kind": "text"
+  },
+  {
+   "key": "style3",
+   "title": "桌面空间背景",
+   "default": "紫罗兰",
+   "kind": "choice",
+   "options": [
+    "泻湖",
+    "余烬",
+    "墨",
+    "紫罗兰",
+    "森林",
+    "玫瑰",
+    "壁纸"
+   ]
+  },
+  {
+   "kind": "note",
+   "title": "重置只清除 PocketOS 的槽位分配；编辑槽位前先把重置开关关掉。"
+  },
+  {
+   "key": "reset",
+   "title": "启用时清除自定义槽位",
+   "default": false,
+   "kind": "switch"
+  }
+ ],
+ "script": "// 007over汉化：选项中文值映射回原值，旧英文/原文值仍可识别（双值兼容）\nconst __ZH_CHOICE={\"edge\": {\"右侧\": \"Right\", \"左侧\": \"Left\", \"关闭\": \"Off\"}, \"style0\": {\"泻湖\": \"Lagoon\", \"余烬\": \"Ember\", \"墨\": \"Ink\", \"紫罗兰\": \"Violet\", \"森林\": \"Forest\", \"玫瑰\": \"Rose\", \"壁纸\": \"Wallpaper\"}, \"style1\": {\"泻湖\": \"Lagoon\", \"余烬\": \"Ember\", \"墨\": \"Ink\", \"紫罗兰\": \"Violet\", \"森林\": \"Forest\", \"玫瑰\": \"Rose\", \"壁纸\": \"Wallpaper\"}, \"style2\": {\"泻湖\": \"Lagoon\", \"余烬\": \"Ember\", \"墨\": \"Ink\", \"紫罗兰\": \"Violet\", \"森林\": \"Forest\", \"玫瑰\": \"Rose\", \"壁纸\": \"Wallpaper\"}, \"style3\": {\"泻湖\": \"Lagoon\", \"余烬\": \"Ember\", \"墨\": \"Ink\", \"紫罗兰\": \"Violet\", \"森林\": \"Forest\", \"玫瑰\": \"Rose\", \"壁纸\": \"Wallpaper\"}};\nfunction __zhChoice(k,def){const v=pref(k);const m=__ZH_CHOICE[k];return (m&&m[v])||v||def;}\n// PocketOS 1.0 | JinSB 2.0 | Home Screen only\n// Keep the real icon model untouched. All frames are local to the root folder.\nconst profiles = [\"个人\", \"游戏\", \"极简\", \"桌面\"];\nconst themes = {\n  Lagoon: [\"092430\",\"164354\",\"70F1DC\"], Ember: [\"260F1B\",\"48202A\",\"FF956D\"],\n  Ink: [\"08090B\",\"1D1E22\",\"ECEAE3\"], Violet: [\"17142F\",\"302952\",\"B5AEFF\"],\n  Forest: [\"0C201B\",\"193A30\",\"C0F78B\"], Rose: [\"2D152B\",\"502541\",\"FFA7CF\"],\n  Wallpaper: [\"090F19\",\"202D40\",\"ACEDFF\"]\n};\nconst presets = [\n  [\"Photos\",\"Camera\",\"Safari\",\"Notes\",\"Maps\",\"Music\",\"Calendar\",\"Clock\",\"Phone\",\"Messages\",\"Mail\",\"Settings\"],\n  [\"Roblox\",\"DRAGON BALL LEGENDS\",\"Minecraft\",\"Steam\",\"Discord\",\"YouTube\",\"Twitch\",\"Spotify\",\"Games\",\"Music\",\"Messages\",\"Settings\"],\n  [\"Notes\",\"Books\",\"Clock\",\"Calendar\",\"Phone\",\"Messages\",\"Camera\",\"Maps\"],\n  [\"Files\",\"Safari\",\"Notes\",\"Mail\",\"Calendar\",\"Reminders\",\"Calculator\",\"Shortcuts\",\"Messages\",\"Photos\",\"Clock\",\"Settings\"]\n];\nconst targetClass = \"SBFloatingDockController\";\nconst action = \"handlePresentFloatingDockHoverGesture:\";\nconst prefix = \"pocketos.v1.\";\nconst alloc = type => cls(type).alloc();\nlet enabled = true, root, host, target, store, handle, screen, feedback;\nlet width, height, page = 0, editing = false, slot = -1, group = 0;\nlet apps = [], slots = [], buttons = [], colors = [], clockLabel, dateLabel, timerLabel;\nlet timerEnd = 0, stopClock, gestures = [], revision = 0;\nconst palette = new Map();\n\nfunction color(hex, opacity = 1) {\n  const key = hex + \":\" + opacity;\n  if (!palette.has(key)) {\n    const rgb = [0,2,4].map(i => parseInt(hex.slice(i,i+2),16) / 255);\n    palette.set(key, cls(\"UIColor\").call(\"colorWithRed:green:blue:alpha:\", ...rgb, opacity));\n  }\n  return palette.get(key);\n}\nfunction box(parent, frame, fill, radius, type = \"UIView\") {\n  const view = alloc(type).initWithFrame_(frame);\n  if (fill) view.setBackgroundColor_(fill);\n  if (radius) view.layer().setCornerRadius_(radius);\n  parent.addSubview_(view);\n  return view;\n}\nfunction text(parent, frame, value, size, tint, align = 1, weight = 0.35) {\n  const label = box(parent,frame,null,0,\"UILabel\");\n  label.setFont_(cls(\"UIFont\").call(\"systemFontOfSize:weight:\",size,weight));\n  label.setTextAlignment_(align);\n  label.setTextColor_(tint);\n  label.setText_(value);\n  label.setAdjustsFontSizeToFitWidth_(true);\n  label.setMinimumScaleFactor_(0.7);\n  return label;\n}\nfunction bind(view, name, direction, fingers = 1) {\n  const recognizer = alloc(direction ? \"UISwipeGestureRecognizer\" : \"UITapGestureRecognizer\")\n    .call(\"initWithTarget:action:\", target, action);\n  recognizer.setName_(prefix + name);\n  if (direction) {\n    recognizer.setDirection_(direction);\n    recognizer.setNumberOfTouchesRequired_(fingers);\n  }\n  view.addGestureRecognizer_(recognizer);\n  if (view === root) gestures.push(recognizer);\n}\nfunction button(frame, title, fn, active = false) {\n  const [x,y,w,h] = frame;\n  const bg = box(screen, frame, active ? colors[2] : colors[1], Math.min(17,h/2));\n  text(bg,[5,0,w-10,h],title,14,active ? color(\"0A1020\") : color(\"FFFFFF\"));\n  buttons.push({x,y,w,h,fn});\n  return bg;\n}\nfunction readApps() {\n  const controller = cls(\"SBApplicationController\").sharedInstance();\n  const list = key => controller.call(\"valueForKeyPath:\", \"allInstalledApplications.\" + key);\n  const ids = list(\"bundleIdentifier\"), names = list(\"displayName\"), system = list(\"hasHiddenTag\");\n  const hidden = cls(\"APApplication\").hiddenAppBundleIdentifiers();\n  const blocked = new Set(!hidden ? [] : Array.isArray(hidden) ? hidden : hidden.allObjects());\n  if (![ids,names,system].every(a => Array.isArray(a) && a.length === ids.length)) throw Error(\"应用列表不可用\");\n  apps = [];\n  ids.forEach((id,i) => {\n    if (typeof id === \"string\" && typeof names[i] === \"string\" && names[i] && !system[i] && !blocked.has(id))\n      apps.push({id,name:names[i]});\n  });\n  apps.sort((a,b) => a.name.localeCompare(b.name));\n}\nfunction loadSlots() {\n  const saved = store.stringForKey_(\"slots.\" + page);\n  if (saved) {\n    const ids = JSON.parse(saved);\n    if (Array.isArray(ids) && ids.length === presets[page].length)\n      return ids.map(id => apps.find(a => a.id === id));\n  }\n  return presets[page].map(name => apps.find(a => a.name.toLowerCase() === name.toLowerCase()));\n}\nfunction assign(app) {\n  if (slot < 0 || pref(\"reset\")) return;\n  const previous = slots.indexOf(app);\n  if (app && previous >= 0) slots[previous] = slots[slot];\n  slots[slot] = app;\n  store.call(\"setObject:forKey:\", JSON.stringify(slots.map(a => a ? a.id : null)), \"slots.\" + page);\n  slot = -1;\n  render();\n}\nfunction select(i) {\n  const item = slots[i];\n  if (editing || !item) {\n    if (pref(\"reset\")) return;\n    slot = i;\n    group = 0;\n    render();\n    return;\n  }\n  closeSpace();\n  cls(\"UIApplication\").sharedApplication().call(\"launchApplicationWithIdentifier:suspended:\",item.id,false);\n}\nfunction tile(i, frame, wide, dock) {\n  const [x,y,w,h] = frame, item = slots[i];\n  const card = box(screen,frame,wide ? colors[1] : null,18);\n  buttons.push({x,y,w,h,fn:() => select(i)});\n  const size = Math.min(dock ? 50 : wide ? 42 : 56, h-(wide || dock ? 10 : 25),w-16);\n  const iconFrame = [wide ? 10 : (w-size)/2,wide || dock ? (h-size)/2 : 3,size,size];\n  const image = item && cls(\"UIImage\").call(\"_applicationIconImageForBundleIdentifier:format:scale:\",item.id,2,device.scale);\n  if (image) {\n    const icon = box(card,iconFrame,null,size*0.23,\"UIImageView\");\n    icon.setClipsToBounds_(true);\n    icon.setImage_(image);\n  } else {\n    const empty = box(card,iconFrame,color(\"FFFFFF\",0.09),size*0.24);\n    text(empty,[0,0,size,size],item ? item.name.slice(0,1) : \"+\",22,colors[2]);\n  }\n  if (!dock) {\n    const label = wide ? [size+19,0,w-size-25,h] : [2,size+4,w-4,19];\n    text(card,label,item ? item.name : \"Add\",wide ? 14 : 12,color(\"FFFFFF\"),wide ? 0 : 1);\n  }\n  if (editing && item) text(card,[w-19,0,18,19],\"•\",18,colors[2]);\n}\nfunction picker(top, bottom) {\n  const rows = Math.max(3,Math.floor((bottom-top-112)/50)), count = rows*2;\n  const pages = Math.max(1,Math.ceil(apps.length/count));\n  group = Math.max(0, Math.min(group,pages-1));\n  button([18,top,78,42],\"Back\",() => { slot = -1; render(); });\n  button([width-100,top,82,42],\"Clear\",() => assign(null));\n  text(screen,[100,top,width-204,42],\"选择应用\",16,colors[2]);\n  const col = (width-44)/2;\n  apps.slice(group*count,(group+1)*count).forEach((app,i) => {\n    button([18+(i%2)*(col+8),top+56+Math.floor(i/2)*50,col,44],app.name,() => assign(app),slots[slot] === app);\n  });\n  const y = bottom-48;\n  button([18,y,82,44],\"Previous\",() => move(-1));\n  button([width-100,y,82,44],\"Next\",() => move(1));\n  text(screen,[102,y,width-204,44],(group+1)+\" / \"+pages,15,colors[2]);\n}\nfunction updateClock() {\n  const now = new Date(), pad = n => String(n).padStart(2,\"0\");\n  if (clockLabel) clockLabel.setText_(pad(now.getHours())+\":\"+pad(now.getMinutes()));\n  if (dateLabel) dateLabel.setText_(now.toLocaleDateString(\"en-US\",{weekday:\"short\",month:\"short\",day:\"numeric\"}));\n  if (timerLabel) {\n    const left = Math.ceil((timerEnd-Date.now())/1000);\n    timerLabel.setText_(!timerEnd ? \"专注  \"+pref(\"duration\")+\"m\" : left <= 0 ? \"完成  ✓\" : pad(Math.floor(left/60))+\":\"+pad(left%60));\n  }\n}\nfunction workspace(top,bottom) {\n  const name = i => String(pref(\"name\"+i) || profiles[i]).trim().slice(0,24) || profiles[i];\n  const span = width-36, tab = (span-12)/4;\n  button([18,top,76,44],\"主屏幕\",closeSpace);\n  button([width-94,top,76,44],editing ? \"完成\" : \"编辑\",() => { editing = !editing; render(); },editing);\n  text(screen,[98,top,width-196,44],\"P O C K E T   /   0\"+(page+1),12,colors[2]);\n  const nav = bottom-44, dock = nav-84;\n  for (let i=0;i<4;i++) button([18+i*(tab+4),nav,tab,44],name(i),() => switchTo(i),i===page);\n  const hero = Math.min(170,Math.max(86,(dock-top-64)*0.38));\n  const head = box(screen,[18,top+56,span,hero],colors[1],24);\n  const mid = hero/2;\n  text(head,[16,mid-39,span*0.54-16,27],editing ? \"点按槽位\" : name(page),21,colors[2],0);\n  clockLabel = text(head,[14,mid-14,span*0.54-16,51],\"\",44,color(\"FFFFFF\"),0);\n  dateLabel = text(head,[span*0.54,mid-35,span*0.46-12,25],\"\",14,color(\"FFFFFF\"));\n  const timerFrame = [18+span*0.54,top+56+mid-6,span*0.46-12,42];\n  const timer = box(screen,timerFrame,colors[2],16);\n  timerLabel = text(timer,[0,0,timerFrame[2],42],\"\",14,color(\"081020\"));\n  buttons.push({x:timerFrame[0],y:timerFrame[1],w:timerFrame[2],h:42,fn:() => {\n    timerEnd = timerEnd ? 0 : Date.now()+Number(pref(\"duration\"))*60000;\n    updateClock();\n  }});\n  updateClock();\n  const wide = page >= 2, cols = wide ? 2 : 4;\n  const n = slots.length-4, rows = n/cols;\n  const start = top+hero+68, available = dock-start-8;\n  const row = Math.min(wide ? 76 : 101,available/rows);\n  const first = start + (available-row*rows)/2;\n  const cell = (span-(cols-1)*6)/cols;\n  for(let i=0;i<n;i++) tile(i,[18+(i%cols)*(cell+6),first+Math.floor(i/cols)*row,cell,row-4],wide,false);\n  box(screen,[18,dock,span,72],colors[1],26);\n  for(let i=0;i<4;i++) tile(n+i,[18+i*span/4,dock+3,span/4,66],false,true);\n}\nfunction render(direction = 0) {\n  const old = screen;\n  const style = __zhChoice(\"style\"+page);\n  colors = (themes[style] || themes.Ink).map((hex,i) => color(hex, i===0 && style===\"Wallpaper\" ? 0.55 : 1));\n  buttons = [];\n  clockLabel = dateLabel = timerLabel = null;\n  screen = box(host,[0,0,width,height],colors[0],0);\n  try {\n    host.setHidden_(false);\n    bind(screen,\"tap\");\n    bind(screen,\"left\",2);\n    bind(screen,\"right\",1);\n    bind(screen,\"down\",8);\n    const top = height >= 780 ? 66 : 34, bottom = height-42;\n    if (slot >= 0) picker(top,bottom);\n    else workspace(top,bottom);\n    if (direction && pref(\"motion\")) {\n      screen.setTransform_([1,0,0,1,direction*32,0]);\n      screen.setAlpha_(0.65);\n      const view = cls(\"UIView\");\n      view.call(\"beginAnimations:context:\",null,null);\n      try {\n        view.setAnimationDuration_(0.19);\n        view.setAnimationCurve_(2);\n        screen.setTransform_([1,0,0,1,0,0]);\n        screen.setAlpha_(1);\n      } finally { view.call(\"commitAnimations\"); }\n    }\n  } finally { if (old) old.removeFromSuperview(); }\n}\nfunction switchTo(i,direction = 0) {\n  page = (i+4)%4;\n  if (pref(\"return\")) store.call(\"setInteger:forKey:\",page,\"last\");\n  slot = -1;\n  slots = loadSlots();\n  render(direction);\n}\nfunction move(delta) {\n  if (slot >= 0) { group += delta; render(delta); }\n  else switchTo(page+delta,delta);\n}\nfunction closeSpace() {\n  if (stopClock) { stopClock(); stopClock = null; }\n  if (screen) { screen.removeFromSuperview(); screen = null; }\n  if (host) host.setHidden_(true);\n  if (handle) handle.setHidden_(!enabled);\n  buttons = [];\n  editing = false;\n  slot = -1;\n  clockLabel = dateLabel = timerLabel = null;\n}\nfunction openSpace() {\n  if (!root || screen || !enabled || cls(\"SBLockScreenManager\").sharedInstance().isUILocked()) return;\n  root.bringSubviewToFront_(host);\n  readApps();\n  if (handle) handle.setHidden_(true);\n  const last = Number(store.integerForKey_(\"last\"));\n  switchTo(pref(\"return\") && last>=0 && last<4 ? last : 0);\n  stopClock = every(1,() => { if (screen && slot < 0) updateClock(); });\n}\nfunction dispatch(name,g) {\n  if (!enabled) return;\n  if (name === \"open\") return openSpace();\n  if (name === \"next\" || name === \"previous\") {\n    if (!screen) openSpace();\n    if (screen) move(name === \"next\" ? 1 : -1);\n    return;\n  }\n  if (!screen) return;\n  if (name === \"down\") return closeSpace();\n  if (name === \"left\" || name === \"right\") return move(name===\"left\" ? 1 : -1);\n  const [x,y] = g.locationInView_(screen);\n  const hit = buttons.find(b => x>=b.x && x<b.x+b.w && y>=b.y && y<b.y+b.h);\n  if (!hit) return;\n  if (feedback && pref(\"haptic\")) feedback.impactOccurred();\n  hit.fn();\n}\nfunction failClosed(error) {\n  log(\"PocketOS: \"+String(error));\n  closeSpace();\n}\nhook(targetClass,action,(self,orig,g) => {\n  if (!g) return orig();\n  const name = String(g.name());\n  if (!name.startsWith(prefix)) return orig();\n  try { if (g.call(\"state\") === 3) dispatch(name.slice(prefix.length),g); }\n  catch (error) { failClosed(error); }\n});\nfunction setup() {\n  closeSpace();\n  if (host) { host.removeFromSuperview(); host = null; }\n  if (handle) { handle.removeFromSuperview(); handle = null; }\n  for (const g of gestures) root.removeGestureRecognizer_(g);\n  gestures = [];\n  if (!enabled) return;\n  root = cls(\"SBIconController\").sharedInstance().iconManager().rootFolderController().rootFolderView();\n  const bounds = root.bounds();\n  width = bounds[2];\n  height = bounds[3];\n  if (!(width>=320 && height>=600 && height>width)) throw Error(\"需要竖屏 iPhone 主屏幕\");\n  if (!store) store = alloc(\"NSUserDefaults\").initWithSuiteName_(\"io.kh1zsn0w.pocketos\");\n  if (pref(\"reset\")) for(let i=0;i<4;i++) store.removeObjectForKey_(\"slots.\"+i);\n  host = box(root,[0,0,width,height],null,0);\n  host.setHidden_(true);\n  whenGone(host,\"setHidden:\",1);\n  target = alloc(targetClass);\n  feedback = alloc(\"UIImpactFeedbackGenerator\").initWithStyle_(0);\n  if (pref(\"swipe\")) {\n    bind(root,\"previous\",1,3);\n    bind(root,\"next\",2,3);\n  }\n  const edge = __zhChoice(\"edge\");\n  if (edge !== \"Off\" || !pref(\"swipe\")) {\n    handle = box(root,[edge===\"Left\" ? 0 : width-26,Math.round(height*0.56),26,60],color(\"10192B\",0.94),12);\n    whenGone(handle,\"setHidden:\",1);\n    for (let i=0;i<3;i++) box(handle,[6,18+9*i,14,4],color([\"70F1DC\",\"6DADFF\",\"A99BFF\"][i]),2);\n    bind(handle,\"open\");\n  }\n  log(\"PocketOS ready\");\n}\nfunction refresh() {\n  const id = ++revision;\n  after(0.15,() => {\n    if (revision!==id) return;\n    try { setup(); } catch (error) { failClosed(error); }\n  });\n}\nonPrefs(refresh);\nonSwitch(value => {\n  enabled = !!value;\n  ++revision;\n  if (enabled) refresh();\n  else setup(); // JinSB stops scheduling delayed callbacks once disabled.\n});\nafter(1.2,refresh);\n\n"
+}

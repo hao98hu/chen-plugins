@@ -1,0 +1,27 @@
+{
+ "id": "com.chen.noblurzh",
+ "name": "去界面模糊 NoBlur 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "去掉系统界面模糊效果。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "外观动画",
+ "prefs": [
+  {
+   "key": "removeEffectViews",
+   "title": "去除视觉效果视图",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "removeLegacyBackdrops",
+   "title": "去除旧版背景层",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "旧版背景层针对旧视图；若仍有模糊请开启。"
+  }
+ ],
+ "script": "let on = true;\nconst saved = new WeakMap();\nhook(\"UIVisualEffectView\", \"setEffect:\", (self, orig, effect) => {\n  if (on && pref(\"removeEffectViews\")) {\n    try { if (!saved.has(self)) saved.set(self, effect); } catch (e) {}\n    return orig(null);\n  }\n  return orig(effect);\n});\nfunction removeEffect(v) {\n  if (!saved.has(v)) {\n    try { saved.set(v, v.effect()); } catch (e) {}\n  }\n  try { v.setEffect_(null); } catch (e) {}\n}\nfunction restoreEffect(v) {\n  if (saved.has(v)) {\n    try { v.setEffect_(saved.get(v)); } catch (e) {}\n  }\n}\nfunction apply() {\n  if (on && pref(\"removeEffectViews\")) {\n    for (const v of views(\"UIVisualEffectView\")) removeEffect(v);\n  } else {\n    for (const v of views(\"UIVisualEffectView\")) restoreEffect(v);\n  }\n  for (const v of views(\"_UIBackdropView\")) {\n    try { v.setAlpha_(on && pref(\"removeLegacyBackdrops\") ? 0 : 1); } catch (e) {}\n  }\n}\napply();\nonPrefs(apply);\nonSwitch(s => { on = s; apply(); });\nevery(2, () => { if (on) apply(); });\n"
+}

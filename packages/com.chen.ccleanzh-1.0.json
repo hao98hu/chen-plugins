@@ -1,0 +1,20 @@
+{
+ "id": "com.chen.ccleanzh",
+ "name": "控制中心背景透明 CClean 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "控制中心背景全/半透明。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "控制中心",
+ "prefs": [
+  {
+   "key": "opacity",
+   "title": "背景不透明度（%）",
+   "kind": "slider",
+   "default": 0,
+   "min": 0,
+   "max": 100,
+   "step": 5
+  }
+ ],
+ "script": "let on = true;\nfunction alpha() {\n  if (!on) return 1;\n  const v = Number(pref(\"opacity\"));\n  return Math.max(0, Math.min(100, isFinite(v) ? v : 0)) / 100;\n}\nfunction hideIn(root, a, depth) {\n  if (depth > 2) return;\n  for (const sub of root.subviews()) {\n    const n = String(sub.class());\n    if (/Background|Backdrop|Blur/i.test(n)) {\n      try { sub.setAlpha_(a); } catch (e) {}\n    }\n    hideIn(sub, a, depth + 1);\n  }\n}\nfunction apply() {\n  const a = alpha();\n  for (const c of [\"CCUIControlCenterBackgroundView\", \"CCUIBackgroundView\", \"CCUIControlCenterBackdropView\"]) {\n    for (const v of views(c)) {\n      try { v.setAlpha_(a); } catch (e) {}\n    }\n  }\n  for (const c of [\"CCUIControlCenterContainerView\", \"CCUIControlCenterView\", \"CCUIModuleCollectionView\"]) {\n    for (const root of views(c)) {\n      hideIn(root, a, 0);\n    }\n  }\n}\napply();\nonPrefs(apply);\nonSwitch(s => { on = s; apply(); });\nevery(2, () => { if (on) apply(); });\n"
+}

@@ -1,0 +1,26 @@
+{
+ "id": "com.chen.cctintzh",
+ "name": "控制中心染色 CCTint 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "控制中心控件染成自选颜色。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "控制中心",
+ "prefs": [
+  {
+   "key": "color",
+   "title": "控制中心颜色",
+   "kind": "choice",
+   "default": "蓝",
+   "options": [
+    "蓝",
+    "紫",
+    "绿",
+    "粉",
+    "橙",
+    "白",
+    "青"
+   ]
+  }
+ ],
+ "script": "// 007over汉化：选项中文值映射回原值，旧英文/原文值仍可识别（双值兼容）\nconst __ZH_CHOICE={\"color\": {\"蓝\": \"Blue\", \"紫\": \"Purple\", \"绿\": \"Green\", \"粉\": \"Pink\", \"橙\": \"Orange\", \"白\": \"White\", \"青\": \"Cyan\"}};\nfunction __zhChoice(k,def){const v=pref(k);const m=__ZH_CHOICE[k];return (m&&m[v])||v||def;}\nlet on = true;\nconst colors = {\n  Blue: [0.2, 0.55, 1], Purple: [0.65, 0.4, 1], Green: [0.2, 0.85, 0.4],\n  Pink: [1, 0.35, 0.65], Orange: [1, 0.6, 0.15], White: [1, 1, 1], Cyan: [0.25, 0.85, 0.95],\n};\nfunction color() {\n  const c = colors[__zhChoice(\"color\")] || colors.Blue;\n  return cls(\"UIColor\").colorWithRed_green_blue_alpha_(c[0], c[1], c[2], 1);\n}\nfunction tintTree(view, c, depth) {\n  if (depth > 3) return;\n  for (const sub of view.subviews()) {\n    try { sub.setTintColor_(c); } catch (e) {}\n    tintTree(sub, c, depth + 1);\n  }\n}\nfunction apply() {\n  const c = on ? color() : null;\n  for (const name of [\"CCUIControlCenterContainerView\", \"CCUIControlCenterView\", \"CCUIModuleCollectionView\"]) {\n    for (const root of views(name)) {\n      try { root.setTintColor_(c); } catch (e) {}\n      tintTree(root, c, 0);\n    }\n  }\n}\napply();\nonPrefs(apply);\nonSwitch(s => { on = s; apply(); });\nevery(2, () => { if (on) apply(); });\n"
+}

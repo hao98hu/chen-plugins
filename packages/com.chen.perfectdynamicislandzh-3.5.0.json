@@ -1,0 +1,169 @@
+{
+ "id": "com.chen.perfectdynamicislandzh",
+ "name": "灵动通知 PerfectDynamicIsland 汉化版",
+ "version": "3.5.0",
+ "author": "xybp888（jinsb 移植）（汉化：Chen）",
+ "description": "原生灵动岛通知完整移植：三种样式、头像、手势、横屏禁用、停留时长与灵动光圈。 ⚠️注意：多项设置（光圈颜色/歌词等）在本包脚本中未读取、暂不生效；禁止上岛/状态屏蔽由系统控制。 同类：与 IslandNotify 灵动岛通知同类，勿同时启用。 基于原版 3.5.0 汉化，功能不变（未装机验证）。",
+ "section": "状态栏与灵动岛",
+ "only": "bar",
+ "prefs": [
+  {
+   "key": "DynamiclslandStyle",
+   "title": "灵动岛通知窗口样式",
+   "kind": "choice",
+   "options": [
+    "标准",
+    "紧凑",
+    "迷你"
+   ],
+   "default": "标准"
+  },
+  {
+   "key": "ClickDownStyle",
+   "title": "点击事件操作",
+   "kind": "choice",
+   "options": [
+    "默认事件"
+   ],
+   "default": "默认事件"
+  },
+  {
+   "key": "isAutoTextScrollEnd",
+   "title": "滚动结束隐藏",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "textScrollRate",
+   "title": "内容滚动速度",
+   "kind": "slider",
+   "min": 1,
+   "max": 30,
+   "step": 1,
+   "default": 8
+  },
+  {
+   "key": "DynamicIslandStayLength",
+   "title": "通知停留时长",
+   "kind": "slider",
+   "min": 3,
+   "max": 30,
+   "step": 1,
+   "default": 6
+  },
+  {
+   "key": "isEnableDynamiclsLandbackground",
+   "title": "退后台关灵动",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "isEnableDynamiclsLandSensor",
+   "title": "开启灵动光圈",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "SensorThickness",
+   "title": "灵动光圈粗细",
+   "kind": "slider",
+   "min": 0,
+   "max": 30,
+   "step": 1,
+   "default": 5
+  },
+  {
+   "key": "SensorAlpha",
+   "title": "灵动光圈透明",
+   "kind": "slider",
+   "min": 0,
+   "max": 1,
+   "step": 0.1,
+   "default": 0.5
+  },
+  {
+   "key": "isEnableCustomSensorColor",
+   "title": "自定光圈颜色",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "isEnableSensorRoundKTVColor",
+   "title": "光圈KTV模式",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "isSensorShadow",
+   "title": "灵动光圈泛光",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "isEnableSensorRoundColor",
+   "title": "随机光圈颜色",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "isEnableCustomInnerCircleColor",
+   "title": "自定内圈颜色",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "SensorInnerCircleThickness",
+   "title": "灵动内圈粗细",
+   "kind": "slider",
+   "min": 1,
+   "max": 30,
+   "step": 1,
+   "default": 3
+  },
+  {
+   "key": "isEnableSensorRoundInnerCircleColor",
+   "title": "随机内圈颜色",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "isEnableShowLyrics",
+   "title": "开启灵动歌词",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "LyricsFontSize",
+   "title": "歌词字体大小",
+   "kind": "slider",
+   "min": 6,
+   "max": 72,
+   "step": 1,
+   "default": 14
+  },
+  {
+   "key": "isCustomLyricsFontBold",
+   "title": "歌词字体加粗",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "test",
+   "title": "发送测试通知",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "key": "note",
+   "title": "禁止上岛/状态屏蔽在 iOS 27 原生岛由系统控制，暂不生效",
+   "kind": "note"
+  },
+  {
+   "key": "SensorColor",
+   "title": "灵动光圈颜色 #RRGGBB",
+   "kind": "text",
+   "default": "#0A84FF"
+  }
+ ],
+ "script": "// 灵动通知 for jinsb: 原生灵动岛通知。原生 element 路径参考 Notisland (YangJiiii)。\nconst VERSION = \"3.5.0\";\nconst NATIVE_ID = \"com.xybp888.perfectdynamicisland.native\";\nconst CLIENT_ID = \"com.xybp888.perfectdynamicisland\";\nlet intentAvatar = null; let gen = 0, assertObj = null, elObj = null, keep = null, owner = null, ownerBid = null, iconSrc = null, recs = [];\nfunction say(...a) { log(\"[灵动通知]\", ...a); }\nfunction Q(o, sel, ...a) { if (!o) return null; try { const r = o.call(sel, ...a); return r === undefined ? null : r; } catch (e) { return null; } }\nfunction has(o, sel) { return Q(o, \"respondsToSelector:\", sel) === true; }\nfunction str(v) { if (v == null) return null; try { return String(v) || null; } catch (e) { return null; } }\nfunction same(a, b) { return !!a && !!b && (a === b || Q(a, \"isEqual:\", b) === true); }\nconst C = {};\nfunction K(n) { if (!(n in C)) C[n] = cls(n); return C[n]; }\nfunction alloc(n) { const k = K(n); return k ? Q(k, \"alloc\") : null; }\nfunction white() { return Q(K(\"UIColor\"), \"whiteColor\"); }\nfunction grey() { return Q(white(), \"colorWithAlphaComponent:\", 0.6); }\nfunction font(s, b) { return b ? Q(K(\"UIFont\"), \"systemFontOfSize:weight:\", s, 0.3) : Q(K(\"UIFont\"), \"systemFontOfSize:\", s); }\nfunction app() { return Q(K(\"UIApplication\"), \"sharedApplication\"); }\nconst scale = device.scale || 3;\nfunction textP(t, f, col, lines) { const p = Q(alloc(\"SBUISystemApertureTextContentProvider\"), \"initWithText:style:font:textColor:\", t, 0, f, col); if (p && lines !== 1) Q(p, \"setNumberOfLines:\", lines); return p; }\nfunction imageP(img) { const a = alloc(\"SBUISystemApertureImageContentProvider\"); return img ? Q(a, \"initWithImage:\", img) : Q(a, \"initWithSystemImageName:\", \"bell.fill\"); }\nfunction identity(n) {\n  const elem = NATIVE_ID + \".\" + n;\n  for (const name of [\"SBSAElementIdentification\", \"SAElementIdentification\", \"SAUIElementIdentification\"]) {\n    const c = K(name); if (!c) continue;\n    for (const mk of [\"identificationWithClientIdentifier:elementIdentifier:\", \"elementIdentificationWithClientIdentifier:elementIdentifier:\"]) {\n      if (!has(c, mk)) continue;\n      const o = Q(c, mk, CLIENT_ID, elem);\n      if (o && has(o, \"elementIdentifier\")) return o;\n    }\n    if (Q(c, \"instancesRespondToSelector:\", \"initWithClientIdentifier:elementIdentifier:\") === true) {\n      const o = Q(Q(c, \"alloc\"), \"initWithClientIdentifier:elementIdentifier:\", CLIENT_ID, elem);\n      if (o && has(o, \"elementIdentifier\")) return o;\n    }\n  }\n  say(\"no identity\"); return null;\n}\nfunction findIn(v, k, d) { d = d || 0; if (!v || !k || d > 8) return null; if (Q(v, \"isKindOfClass:\", k) === true) return v; const subs = Q(v, \"subviews\"), n = Q(subs, \"count\") || 0; for (let i = 0; i < n; i++) { const f = findIn(Q(subs, \"objectAtIndex:\", i), k, d + 1); if (f) return f; } return null; }\nfunction avatarImage() {\n  const root = iconSrc; if (!root) return null;\n  const avv = findIn(root, K(\"NCAvatarView\")) || findIn(root, K(\"NCBadgedIconView\"));\n  if (avv) { const aiv = findIn(avv, K(\"UIImageView\")); const im = aiv ? Q(aiv, \"image\") : null; if (im) return im; }\n  const iv = findIn(root, K(\"UIImageView\"));\n  return iv ? Q(iv, \"image\") : null;\n}\nfunction hide(why) { const a = assertObj; assertObj = null; owner = null; ownerBid = null; gen++; if (a) { Q(a, \"invalidateWithReason:\", why); say(\"removed\", why); } }\nfunction openLarge(g, n) {\n  if (g !== gen || !assertObj) return;\n  const host = Q(elObj, \"alertHost\");\n  if (!host) { if (n < 12) after(0.05, () => openLarge(g, n + 1)); return; }\n  const p0 = Q(host, \"layoutModePreference\"), r0 = Q(p0, \"layoutModeChangeReason\");\n  if (p0 && typeof r0 === \"number\" && has(host, \"_updatePreferredLayoutModeAssertionWithPreference:\")) {\n    const np = Q(alloc(\"SAUILayoutModePreference\"), \"initWithPreferredLayoutMode:reason:\", 3, r0);\n    if (np) Q(host, \"_updatePreferredLayoutModeAssertionWithPreference:\", np);\n    say(\"asked large\");\n  }\n}\nfunction present(name, bid, msg, own, tag) {\n  if (assertObj) hide(\"next\");\n  const hold = Math.max(2, Math.min(15, Number(pref(\"DynamicIslandStayLength\")) || 6));\n  const st=pref(\"DynamiclslandStyle\")||\"标准\"; const size=st===\"迷你\"?\"小\":st===\"紧凑\"?\"中\":\"大\"; \n  const big = size !== \"小\"; const compact = size === \"中\";\n  const av = intentAvatar || avatarImage();\n  const icon = av || (bid ? Q(K(\"UIImage\"), \"_applicationIconImageForBundleIdentifier:format:scale:\", bid, 2, scale) : null);\n  const lead = imageP(icon), mini = imageP(icon);\n  const trail = textP(big ? \"now\" : (name || \"•\").slice(0, 10), font(13, true), big ? grey() : white(), 1);\n  const prim = textP(name || \"Notification\", font(compact ? 13 : 16, true), white(), 1);\n  const sec = textP(msg || \" \", font(13, false), Q(white(), \"colorWithAlphaComponent:\", 0.7), 1);\n  const cp = Q(alloc(\"SBUISystemApertureContentProvider\"), \"init\");\n  if (!cp || !lead || !trail) { say(\"no provider\"); return false; }\n  Q(cp, \"setLeadingContentViewProvider:\", lead);\n  Q(cp, \"setTrailingContentViewProvider:\", trail);\n  Q(cp, \"setMinimalContentViewProvider:\", mini);\n  Q(cp, \"setPrimaryContentViewProvider:\", prim);\n  Q(cp, \"setSecondaryContentViewProvider:\", sec);\n  const ident = identity(++gen);\n  if (!ident) return false;\n  const el = Q(alloc(\"SBAlertProvidedContentElement\"), \"initWithIdentifier:contentProvider:\", ident, cp);\n  if (!el) { say(\"no element\"); return false; }\n  Q(el, \"setMinimumSupportedLayoutMode:\", 1);\n  Q(el, \"setMaximumSupportedLayoutMode:\", 3);\n  Q(el, \"setPreferredLayoutMode:\", 2);\n  const coord = Q(app(), \"systemApertureCoordinator\");\n  if (!has(coord, \"registerElement:\")) { say(\"no coordinator\"); return false; }\n  const asr = Q(coord, \"registerElement:\", el);\n  if (pref(\"isEnableDynamiclsLandSensor\")) { const w = Q(app(), \"keyWindow\"); if (w) { const ring = Q(alloc(\"UIView\"), \"initWithFrame:\", big ? [14, 8, 374, 84] : [138, 11, 126, 37]); Q(ring, \"setUserInteractionEnabled:\", false); const layer = Q(ring, \"layer\"); Q(layer, \"setCornerRadius:\", big ? 42 : 18); Q(layer, \"setBorderWidth:\", Number(pref(\"SensorThickness\")) || 5); Q(layer, \"setBorderColor:\", Q(Q(K(\"UIColor\"), \"systemBlueColor\"), \"CGColor\")); Q(ring, \"setAlpha:\", Number(pref(\"SensorAlpha\")) || 0.5); Q(w, \"addSubview:\", ring); after(hold, () => Q(ring, \"removeFromSuperview\")); } }\n  say(tag, \"registered\", asr ? \"ok\" : \"null\", av ? \"avatar\" : \"icon\");\n  if (!asr) return false;\n  elObj = el; assertObj = asr; owner = own; ownerBid = bid;\n  keep = { cp, ident, lead, trail, mini, prim, sec };\n  const g = gen;\n  if (big) after(0.05, () => openLarge(g, 0));\n  after(hold, () => { if (g === gen) hide(\"time\"); });\n  if (msg && msg.length > 18) { let off = 0; const rate = Math.max(1, Number(pref(\"textScrollRate\")) || 8); const tick = () => { if (g !== gen || !assertObj) return; off = (off + 1) % msg.length; const t = msg.slice(off) + \"   \" + msg.slice(0, off); if (has(sec, \"swapInText:textColor:\")) Q(sec, \"swapInText:textColor:\", t.slice(0, 40), white()); else Q(sec, \"setText:\", t.slice(0, 40)); after(6 / rate, tick); }; after(1, tick); }\n  return true;\n}\nfunction bannerWillAppear(dest, p) {\n  const vc = Q(p, \"notificationViewController\") || Q(p, \"viewController\") || p;\n  const view = Q(vc, \"viewIfLoaded\") || Q(vc, \"view\");\n  const pv = Q(p, \"viewIfLoaded\") || Q(p, \"view\");\n  if (view) Q(view, \"setAlpha:\", 0);\n  if (pv && !same(pv, view)) Q(pv, \"setAlpha:\", 0);\n  const look = view ? (findIn(view, K(\"NCNotificationShortLookView\")) || findIn(view, K(\"PLPlatterView\"))) : null;\n  if (look) { if (has(look, \"setHasShadow:\")) Q(look, \"setHasShadow:\", false); if (has(look, \"setBackgroundHidden:\")) Q(look, \"setBackgroundHidden:\", true); }\n  iconSrc = view;\n  after(0.02, () => {\n    const req = Q(p, \"notificationRequest\") || Q(vc, \"notificationRequest\");\n    const content = Q(req, \"content\");\n    const bid = str(Q(req, \"sectionIdentifier\"));\n    const name = str(Q(content, \"title\")) || str(Q(content, \"header\")) || \"Notification\";\n    let msg = str(Q(content, \"message\")) || \"\";\n    const sub = str(Q(content, \"subtitle\"));\n    if (sub) msg = msg ? sub + \" · \" + msg : sub;\n    try { const intent = Q(content, \"intent\") || Q(req, \"intent\"); const sender = intent ? Q(intent, \"sender\") : null; const img = sender ? Q(sender, \"image\") : null; intentAvatar = img ? (Q(img, \"uiImage\") || Q(img, \"_uiImage\")) : null; say(\"intent avatar\", intentAvatar ? \"yes\" : \"no\"); } catch(e) {}\n    say(\"banner\", bid, name);\n    present(name, bid, msg.replace(/\\s*\\n+\\s*/g, \" \"), p, \"notification\");\n  });\n}\nhook(\"SBNotificationBannerDestination\", \"presentableWillAppearAsBanner:\", (self, orig, p) => { orig(); try { bannerWillAppear(self, p); } catch (e) { say(\"appear err\", String(e)); } });\nhook(\"SAUIElementViewController\", \"handleElementTap:\", (self, orig, t) => {\n  const r = orig();\n  if (assertObj) after(0.02, () => {\n    const eid = str(Q(Q(self, \"elementViewProvider\"), \"elementIdentifier\"));\n    if (eid && eid.startsWith(NATIVE_ID)) {\n      say(\"tapped\");\n      const own = owner, bid = ownerBid;\n      hide(\"tapped\");\n      const vc = own ? (Q(own, \"notificationViewController\") || Q(own, \"viewController\")) : null;\n      if (!(vc && Q(vc, \"_executeDefaultAction:\", true) !== null) && bid) Q(app(), \"launchApplicationWithIdentifier:suspended:\", bid, false);\n    }\n  });\n  return r;\n});\nlet lastTest = !!pref(\"test\");\nlet lastStyle = pref(\"DynamiclslandStyle\"); onPrefs(() => { const st2 = pref(\"DynamiclslandStyle\"); if (st2 !== lastStyle) { lastStyle = st2; iconSrc = null; present(\"灵动通知\", \"com.apple.Preferences\", \"样式预览：\" + st2, null, \"preview\"); } const t = !!pref(\"test\"); if (t !== lastTest) { lastTest = t; if (t) { iconSrc = null; present(\"灵动通知\", \"com.apple.Preferences\", \"测试消息，灵动岛展开正常\", null, \"test\"); } } });\nonSwitch(on => { if (!on) hide(\"off\"); });\nsay(\"ready\", VERSION);\n"
+}

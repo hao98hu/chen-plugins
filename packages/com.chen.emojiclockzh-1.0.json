@@ -1,0 +1,26 @@
+{
+ "id": "com.chen.emojiclockzh",
+ "name": "表情时钟 EmojiClock 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "状态栏时钟以钟面表情显示。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "状态栏与灵动岛",
+ "prefs": [
+  {
+   "key": "mode",
+   "title": "时钟模式",
+   "kind": "choice",
+   "default": "表情+分钟",
+   "options": [
+    "表情",
+    "表情+分钟",
+    "表情+时间"
+   ]
+  },
+  {
+   "kind": "note",
+   "title": "钟面表情显示小时。"
+  }
+ ],
+ "script": "// 007over汉化：选项中文值映射回原值，旧英文/原文值仍可识别（双值兼容）\nconst __ZH_CHOICE={\"mode\": {\"表情\": \"Emoji\", \"表情+分钟\": \"Emoji + minutes\", \"表情+时间\": \"Emoji + time\"}};\nfunction __zhChoice(k,def){const v=pref(k);const m=__ZH_CHOICE[k];return (m&&m[v])||v||def;}\nlet on = true;\nconst FACES = [\"🕛\", \"🕐\", \"🕑\", \"🕒\", \"🕓\", \"🕔\", \"🕕\", \"🕖\", \"🕗\", \"🕘\", \"🕙\", \"🕚\"];\nfunction pad(n) { return (n < 10 ? \"0\" : \"\") + n; }\nfunction clockText() {\n  const d = new Date();\n  const face = FACES[d.getHours() % 12];\n  const mode = __zhChoice(\"mode\") || \"Emoji + minutes\";\n  if (mode === \"Emoji\") return face;\n  if (mode === \"Emoji + time\") return face + \" \" + pad(d.getHours()) + \":\" + pad(d.getMinutes());\n  return face + \" \" + pad(d.getMinutes());\n}\nfunction plainTime() {\n  const d = new Date();\n  return pad(d.getHours()) + \":\" + pad(d.getMinutes());\n}\nhook(\"UIStatusBarTimeItemView\", \"setText:\", (self, orig, value) => {\n  if (on) return orig(clockText());\n  return orig(value);\n});\nfunction refresh() {\n  const text = on ? clockText() : plainTime();\n  for (const v of views(\"UIStatusBarTimeItemView\")) {\n    try { v.setText_(text); } catch (e) {}\n  }\n}\nrefresh();\nonPrefs(refresh);\nonSwitch(s => { on = s; refresh(); });\nevery(5, () => { if (on) refresh(); });\n"
+}

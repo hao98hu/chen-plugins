@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.nohapticszh",
+ "name": "关闭触感反馈 NoHaptics 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "关闭系统触感反馈振动。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "系统工具",
+ "prefs": [],
+ "script": "let on = true;\nhook(\"UIImpactFeedbackGenerator\", \"impactOccurred\", (self, orig) => {\n  if (on) return;\n  return orig();\n});\nhook(\"UIImpactFeedbackGenerator\", \"impactOccurredWithIntensity:\", (self, orig, intensity) => {\n  if (on) return;\n  return orig(intensity);\n});\nhook(\"UINotificationFeedbackGenerator\", \"notificationOccurred:\", (self, orig, type) => {\n  if (on) return;\n  return orig(type);\n});\nhook(\"UISelectionFeedbackGenerator\", \"selectionChanged\", (self, orig) => {\n  if (on) return;\n  return orig();\n});\nonSwitch(s => { on = s; });\n"
+}

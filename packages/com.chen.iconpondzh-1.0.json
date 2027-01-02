@@ -1,0 +1,90 @@
+{
+ "id": "com.chen.iconpondzh",
+ "name": "图标涟漪 IconPond 汉化版",
+ "version": "1.0",
+ "author": "Custom (emiralpturkyilmaz-dot) · 007over汉化（Chen整理）",
+ "description": "点主屏幕空白处泛起一圈圈涟漪，经过的图标像浮在水面上一样晃动；涟漪可从边缘反射，连点会互相交叠。 ⚠️实验性 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "key": "mode",
+   "title": "图标怎么动",
+   "kind": "choice",
+   "default": "水波",
+   "options": [
+    "水波",
+    "推开",
+    "跳跃",
+    "旋转",
+    "果冻"
+   ]
+  },
+  {
+   "key": "strength",
+   "title": "涟漪强度 (%)",
+   "kind": "slider",
+   "default": 100,
+   "min": 30,
+   "max": 200,
+   "step": 10
+  },
+  {
+   "key": "speed",
+   "title": "涟漪速度 (%)",
+   "kind": "slider",
+   "default": 100,
+   "min": 50,
+   "max": 200,
+   "step": 10
+  },
+  {
+   "key": "echo",
+   "title": "从边缘反射",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "ring",
+   "title": "显示涟漪环",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "colour",
+   "title": "涟漪环颜色",
+   "kind": "choice",
+   "default": "白色",
+   "options": [
+    "白色",
+    "黑色",
+    "蓝色",
+    "粉色",
+    "金色",
+    "随机"
+   ]
+  },
+  {
+   "key": "dock",
+   "title": "程序坞图标也动",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "widgets",
+   "title": "小组件也动",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "key": "haptic",
+   "title": "点按时轻微振动",
+   "kind": "switch",
+   "default": true
+  },
+  {
+   "kind": "note",
+   "title": "只在点图标之间的空白处时生效。图标位置与点按不变；编辑模式下暂停。"
+  }
+ ],
+ "script": "/* 007over汉化：中文选项值映射回原值，旧值直通（双值兼容） */\ntry { var __zhO = pref, __zhM = {\"mode\": {\"水波\": \"Su\", \"推开\": \"İtme\", \"跳跃\": \"Zıplama\", \"旋转\": \"Dönme\", \"果冻\": \"Jöle\"}, \"colour\": {\"白色\": \"Beyaz\", \"黑色\": \"Siyah\", \"蓝色\": \"Mavi\", \"粉色\": \"Pembe\", \"金色\": \"Altın\", \"随机\": \"Rastgele\"}}; pref = function (k) { var v = __zhO.apply(null, arguments), m = __zhM[k]; return m && Object.prototype.hasOwnProperty.call(m, v) ? m[v] : v; }; } catch (e) {}\n// IconPond: a tap on an empty spot sends a wave through the icons. The whole movement is worked out once, at the tap, and handed\n// to Core Animation: nothing runs afterwards, and nothing at all while nobody taps. Only animations are added to the icons (of their\n// sublayerTransform): where they are and what they are touched with stays as iOS set it.\nconst TAG = 0x504F4E44, KEY = \"pond.\", RATE = 30, LAST = 1.3, MOST = 5; let active = true, waves = [], moved = [], turn = 0, buzz = null;\nconst safely = (what, fn) => { try { return fn(); } catch (e) { log(what + \": \" + e); return null; } };\nconst can = (o, s) => !!o && !!o.respondsToSelector_(s);\nconst num = (k, d, a, b) => { const n = parseFloat(pref(k)); return Number.isFinite(n) ? Math.min(b, Math.max(a, n)) : d; };\nconst rootView = () => views(\"SBRootFolderView\")[0];\n\n// The height of the water t seconds after the front of a wave has arrived: a few swings that die away, and exactly 0 at the end.\nconst swing = t => t <= 0 || t >= LAST ? 0 : 1.45 * Math.sin(t * 13.8) * Math.exp(-t / 0.35) * (1 - t / LAST);\nconst soft = v => 1.6 * Math.tanh(v / 1.6);                       // however many waves meet, no icon goes too far\n// What an icon does with the water: [part of the transform, its value at rest, (height, sideways, down, force) => change]. \"force\" is smaller for a widget.\nconst MODES = {\n\"Su\": [[\"scale\", 1, (h, x, y, f) => 0.2 * f * soft(h)], [\"translation.x\", 0, (h, x) => 5 * soft(x)], [\"translation.y\", 0, (h, x, y) => 5 * soft(y)]],\n\"İtme\": [[\"translation.x\", 0, (h, x) => 22 * soft(x)], [\"translation.y\", 0, (h, x, y) => 22 * soft(y)]],\n\"Zıplama\": [[\"translation.y\", 0, h => -26 * Math.abs(soft(h))]],\n\"Dönme\": [[\"rotation.z\", 0, (h, x, y, f) => 0.55 * f * soft(h)]],\n\"Jöle\": [[\"scale.x\", 1, (h, x, y, f) => 0.22 * f * soft(h)], [\"scale.y\", 1, (h, x, y, f) => -0.22 * f * soft(h)]]\n};\nconst mode = () => MODES[pref(\"mode\")] || MODES[\"Su\"];\n// A wall that throws a wave back is a second wave, from the mirror image of the finger.\nfunction sources(x, y, w, h) { const s = [[x, y, 1]]; if (pref(\"echo\")) for (const [a, b] of [[-x, y], [2 * w - x, y], [x, -y], [x, 2 * h - y]]) s.push([a, b, 0.5]); return s; }\n// All waves that reach this icon, with the time (from now on) at which they do.\nfunction arrivals(icon, now) {\nconst list = []; for (const wave of waves) for (const [sx, sy, part] of wave.from) {\nconst dx = icon.x - sx, dy = icon.y - sy, d = Math.hypot(dx, dy); if (part < 1 && d > 900) continue;\nconst at = d / wave.pace - (now - wave.start) / 1000; if (at + LAST <= 0) continue;\nconst size = part / Math.sqrt(1 + d / 250), near = Math.max(d, 12); list.push({ at, size, x: dx / near, y: dy / near });\n}\nreturn list;\n}\n// The movement of one icon from now until the last wave has passed: a list of values for each part.\nfunction course(icon, now, parts, power) {\nconst list = arrivals(icon, now); if (!list.length) return null;\nconst seconds = Math.max(...list.map(a => a.at)) + LAST, n = Math.ceil(seconds * RATE), out = parts.map(() => []), force = Math.min(1, 70 / icon.size);\nfor (let i = 0; i <= n; i++) {\nlet h = 0, x = 0, y = 0; const t = i / n * seconds;\nif (i < n) for (const a of list) { const v = swing(t - a.at); if (v) { const s = v * a.size; h += s; x += s * a.x; y += s * a.y; } }\nparts.forEach((p, k) => out[k].push(h || x || y ? p[1] + power * p[2](h, x, y, force) : p[1]));\n}\nreturn { seconds, values: out };\n}\nfunction collect(root, w, h) {\nconst icons = [], D = cls(\"SBDockView\"), dock = pref(\"dock\") || !D ? null : views(\"SBDockView\")[0], big = !!pref(\"widgets\");\nfor (const view of views(\"SBIconView\")) safely(\"icon\", () => {\nif (view.isHidden() || !view.isDescendantOfView_(root)) return;\nconst [x, y, a, b] = root.convertRect_fromView_(view.bounds(), view), size = Math.max(a, b); if (a < 20 || x + a < 0 || x > w || y + b < 0 || y > h || size > 110 && !big || dock && view.isDescendantOfView_(dock)) return;\nicons.push({ layer: view.layer(), x: x + a / 2, y: y + b / 2, size });\n});\nreturn icons;\n}\nfunction move(icon, now, parts, power) {\nconst c = course(icon, now, parts, power); if (!c) return; moved.push([icon.layer, parts]);\nparts.forEach(([part, rest], k) => {\n// Another tweak may have made the icons larger or smaller for good: the wave then swings around that size.\nconst path = \"sublayerTransform.\" + part, own = rest ? Number(icon.layer.valueForKeyPath_(path)) : 0, base = own > 0.2 && own < 4 ? own : 1;\nconst a = cls(\"CAKeyframeAnimation\").animationWithKeyPath_(path); a.setValues_(base === 1 ? c.values[k] : c.values[k].map(v => v * base)); a.setDuration_(c.seconds);\nif (parts !== MODES[\"Zıplama\"]) a.setCalculationMode_(\"cubic\"); icon.layer.addAnimation_forKey_(a, KEY + part);\n});\n}\n\nconst COLOURS = { \"Siyah\": [0, 0, 0], \"Mavi\": [0.56, 0.75, 1], \"Pembe\": [0.92, 0.55, 1], \"Altın\": [0.12, 0.7, 1] };\nfunction rings(wave, root, w, h) {\nconst view = cls(\"UIView\").alloc().initWithFrame_([0, 0, w, h]), hsb = pref(\"colour\") === \"Rastgele\" ? [Math.random(), 0.6, 1] : COLOURS[pref(\"colour\")] || [0, 0, 1];\nview.setTag_(TAG); view.setUserInteractionEnabled_(false); view.setClipsToBounds_(true); const ink = cls(\"UIColor\").colorWithHue_saturation_brightness_alpha_(hsb[0], hsb[1], hsb[2], 1), far = 900, circle = cls(\"UIBezierPath\").bezierPathWithOvalInRect_([-far, -far, 2 * far, 2 * far]);\nconst draw = ([x, y, part], back, strong) => {\nconst l = cls(\"CAShapeLayer\").layer(); l.setPath_(circle.CGPath()); l.setFillColor_(null); l.setStrokeColor_(ink.CGColor()); l.setLineWidth_(7); l.setPosition_([x, y]); l.setOpacity_(0); view.layer().addSublayer_(l);\n// \"back\": so far behind the front. The ring starts below zero, which is a small ring that closes first, like water over a stone.\nfor (const [path, values] of [[\"transform.scale\", [-back / far, 1 - back / far]], [\"opacity\", [strong * part, strong * part * 0.35, 0]]]) { const a = cls(\"CAKeyframeAnimation\").animationWithKeyPath_(path); a.setValues_(values); a.setDuration_(far / wave.pace); l.addAnimation_forKey_(a, path); }\n};\nwave.from.forEach((s, i) => { draw(s, 0, 0.75); if (!i) draw(s, wave.pace * 0.11, 0.4); });\n// Above what other tweaks put behind the icons, but below the icons.\nconst pages = can(root, \"scrollView\") ? root.scrollView() : null, over = pages ? pages.superview() : null;\nif (over && over.isEqual_(root)) root.insertSubview_belowSubview_(view, pages); else root.insertSubview_atIndex_(view, 0); wave.view = view;\n}\nconst forget = wave => { if (wave.view) { const v = wave.view; wave.view = null; safely(\"ring\", () => v.removeFromSuperview()); } };\nfunction clear() {\nturn++; waves.forEach(forget); waves = []; const were = moved; moved = [];\nfor (const [layer, parts] of were) safely(\"rest\", () => parts.forEach(([part]) => layer.removeAnimationForKey_(KEY + part)));\nfor (const root of views(\"SBRootFolderView\")) for (let old; (old = root.viewWithTag_(TAG)); ) old.removeFromSuperview();\n}\nfunction editing() { const C = cls(\"SBIconController\"), c = can(C, \"sharedInstance\") ? C.sharedInstance() : null, m = can(c, \"iconManager\") ? c.iconManager() : null; return can(m, \"isEditing\") && !!m.isEditing(); }\nfunction drop(root, x, y) {\nconst now = Date.now(); waves = waves.filter(w => now < w.end || forget(w)); if (waves.length >= MOST) return;\nconst b = root.bounds(), w = b[2], h = b[3], icons = collect(root, w, h); if (!icons.length) return;\nconst pace = 700 * num(\"speed\", 100, 50, 200) / 100, wave = { start: now, pace, from: sources(x, y, w, h), view: null, end: 0 }; wave.end = now + (Math.max(900, Math.hypot(w, h)) / pace + LAST) * 1000; waves.push(wave);\nconst parts = mode(), power = num(\"strength\", 100, 30, 200) / 100; for (const icon of icons) safely(\"move\", () => move(icon, now, parts, power));\nif (pref(\"ring\")) safely(\"rings\", () => rings(wave, root, w, h));\nif (pref(\"haptic\") && cls(\"UIImpactFeedbackGenerator\")) safely(\"haptic\", () => { if (!buzz) buzz = cls(\"UIImpactFeedbackGenerator\").alloc().initWithStyle_(0); buzz.impactOccurred(); });\nconst mine = ++turn; after((wave.end - now) / 1000 + 0.1, () => { forget(wave); waves = waves.filter(o => o !== wave); if (mine === turn) moved = []; });\n}\nconst BUSY = [\"SBIconView\", \"SBDockView\", \"SBHSearchPillView\", \"SBIconListPageControl\", \"SBFloatyFolderView\", \"UIControl\"];\nfunction tapped(g) {\nif (!active) return; const root = g.view(), p = g.locationInView_(root); let hit = root.hitTest_withEvent_(p, null);\nfor (let i = 0; hit && i < 12; i++) { if (BUSY.some(n => cls(n) && hit.isKindOfClass_(cls(n)))) return; hit = hit.superview(); }\nif (!safely(\"editing\", editing)) drop(root, p[0], p[1]);\n}\nconst ear = typeof newClass === \"function\" ? safely(\"ear\", () => newClass(\"CustomPondEar\", \"NSObject\", { \"tapped:\": [\"v@:@\", (self, orig, g) => { safely(\"tap\", () => tapped(g)); }] }).alloc().init()) : null;\n// A tap that never stops another gesture: icons, page swipes and other tweaks come first.\nconst Tap = ear ? safely(\"class\", () => newClass(\"CustomPondTap\", \"UITapGestureRecognizer\", { \"canPreventGestureRecognizer:\": [\"B@:@\", () => false] })) : null; let tap = null, home = null;\nfunction attach() {\nif (!Tap) return false; const root = rootView(); if (!root || home && home.isEqual_(root)) return !!tap;\nif (tap) { clear(); home.removeGestureRecognizer_(tap); } tap = Tap.alloc().initWithTarget_action_(ear, \"tapped:\"); tap.setCancelsTouchesInView_(false); tap.setDelaysTouchesEnded_(false); tap.setEnabled_(active); root.addGestureRecognizer_(tap); home = root; return true;\n}\nlog(\"IconPond 1.0: \" + safely(\"start\", () => { clear(); return attach(); })); every(5, () => safely(\"attach\", attach));\nonPrefs(() => safely(\"prefs\", clear));\nonSwitch(s => { active = s; safely(\"switch\", () => { clear(); if (tap) tap.setEnabled_(s); if (s) attach(); }); });"
+}

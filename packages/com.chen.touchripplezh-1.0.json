@@ -1,0 +1,33 @@
+{
+ "id": "com.chen.touchripplezh",
+ "name": "点按涟漪 TouchRipple 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "点按处扩散涟漪圆环。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "趣味娱乐",
+ "prefs": [
+  {
+   "key": "color",
+   "title": "圆环颜色",
+   "kind": "choice",
+   "default": "白",
+   "options": [
+    "白",
+    "蓝",
+    "粉",
+    "绿",
+    "黄"
+   ]
+  },
+  {
+   "key": "size",
+   "title": "最终大小",
+   "kind": "slider",
+   "default": 70,
+   "min": 30,
+   "max": 140,
+   "step": 10
+  }
+ ],
+ "script": "// 007over汉化：选项中文值映射回原值，旧英文/原文值仍可识别（双值兼容）\nconst __ZH_CHOICE={\"color\": {\"白\": \"White\", \"蓝\": \"Blue\", \"粉\": \"Pink\", \"绿\": \"Green\", \"黄\": \"Yellow\"}};\nfunction __zhChoice(k,def){const v=pref(k);const m=__ZH_CHOICE[k];return (m&&m[v])||v||def;}\nlet on = true;\nconst colors = {\n  White: [1, 1, 1], Blue: [0.3, 0.65, 1], Pink: [1, 0.45, 0.75],\n  Green: [0.3, 0.9, 0.5], Yellow: [1, 0.9, 0.3],\n};\nfunction size() {\n  const v = Number(pref(\"size\"));\n  return Math.max(30, Math.min(140, isFinite(v) ? v : 70));\n}\nfunction spawn(win, x, y) {\n  try {\n    const s = size();\n    const c = colors[__zhChoice(\"color\")] || colors.White;\n    const ring = cls(\"UIView\").alloc().init();\n    ring.setFrame_([x - s / 2, y - s / 2, s, s]);\n    ring.setUserInteractionEnabled_(false);\n    ring.setBackgroundColor_(cls(\"UIColor\").clearColor());\n    const layer = ring.layer();\n    layer.setCornerRadius_(s / 2);\n    layer.setBorderWidth_(3);\n    layer.setBorderColor_(cls(\"UIColor\").colorWithRed_green_blue_alpha_(c[0], c[1], c[2], 0.9).CGColor());\n    win.addSubview_(ring);\n    const scale = cls(\"CAKeyframeAnimation\").animationWithKeyPath_(\"transform.scale\");\n    if (scale) {\n      scale.setValues_([0.15, 1]);\n      scale.setKeyTimes_([0, 1]);\n      scale.setDuration_(0.55);\n      scale.setTimingFunction_(cls(\"CAMediaTimingFunction\").functionWithName_(\"easeOut\"));\n      layer.addAnimation_forKey_(scale, \"DiditRippleScale\");\n    }\n    const fade = cls(\"CABasicAnimation\").animationWithKeyPath_(\"opacity\");\n    if (fade) {\n      fade.setFromValue_(0.9);\n      fade.setToValue_(0);\n      fade.setDuration_(0.55);\n      layer.addAnimation_forKey_(fade, \"DiditRippleFade\");\n    }\n    after(0.65, () => { try { ring.layer().removeAllAnimations(); ring.removeFromSuperview(); } catch (e) {} });\n  } catch (e) {}\n}\nhook(\"UIWindow\", \"sendEvent:\", (self, orig, event) => {\n  orig(event);\n  if (!on) return;\n  try {\n    const touches = event.allTouches();\n    if (!touches) return;\n    const list = touches.allObjects();\n    const count = Number(list.count());\n    for (let i = 0; i < count; i++) {\n      try {\n        const t = list.objectAtIndex_(i);\n        if (Number(t.phase()) !== 0) continue;\n        const p = t.locationInWindow();\n        if (p) spawn(self, p[0], p[1]);\n      } catch (e) {}\n    }\n  } catch (e) {}\n});\nonPrefs(() => {});\nonSwitch(s => { on = s; });\n"
+}

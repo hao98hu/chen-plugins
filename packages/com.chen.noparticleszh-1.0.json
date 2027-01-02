@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.noparticleszh",
+ "name": "关粒子特效 NoParticles 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "阻止新粒子特效，省图形开销。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "外观动画",
+ "prefs": [],
+ "script": "let on = true;\nhook(\"CAEmitterLayer\", \"setBirthRate:\", (self, orig, rate) => orig(on ? 0 : rate));\nhook(\"CAEmitterLayer\", \"setEmitterCells:\", (self, orig, cells) => orig(on ? null : cells));\nonSwitch(s => { on = s; });\n"
+}

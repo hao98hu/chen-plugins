@@ -1,0 +1,42 @@
+{
+ "id": "com.chen.skyhomezh",
+ "name": "天气主屏幕 SkyHome 汉化版",
+ "version": "1.0",
+ "author": "Custom (emiralpturkyilmaz-dot) · 007over汉化（Chen整理）",
+ "description": "按天气给主屏幕外观：阳光、雨或雪。不读取真实天气，手动选择，或自动按季节变化（冬天雪、夏天阳光）。 ⚠️实验性 不联网、不读定位，天气为手动/按季节 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [
+  {
+   "key": "mode",
+   "title": "外观",
+   "kind": "choice",
+   "default": "自动",
+   "options": [
+    "自动",
+    "阳光",
+    "雨",
+    "雪"
+   ]
+  },
+  {
+   "key": "amount",
+   "title": "强度",
+   "kind": "slider",
+   "default": 40,
+   "min": 10,
+   "max": 90,
+   "step": 5
+  },
+  {
+   "key": "front",
+   "title": "在图标前方（雨/雪）",
+   "kind": "switch",
+   "default": false
+  },
+  {
+   "kind": "note",
+   "title": "自动：11 月–3 月下雪，4 月–10 月阳光。雨只能手动选择。"
+  }
+ ],
+ "script": "/* 007over汉化：中文选项值映射回原值，旧值直通（双值兼容） */\ntry { var __zhO = pref, __zhM = {\"mode\": {\"自动\": \"Otomatik\", \"阳光\": \"Güneş\", \"雨\": \"Yağmur\", \"雪\": \"Kar\"}}; pref = function (k) { var v = __zhO.apply(null, arguments), m = __zhM[k]; return m && Object.prototype.hasOwnProperty.call(m, v) ? m[v] : v; }; } catch (e) {}\nconst TAG = 0x534B5931; let active = true, sky = null, mode = \"\";\nconst safely = (what, fn) => { try { return fn(); } catch (e) { log(what + \": \" + e); } };\nconst num = (k, d, a, b) => { const v = pref(k), n = Number(v); return v === null || v === \"\" || !Number.isFinite(n) ? d : Math.min(b, Math.max(a, n)); };\nconst between = (a, b) => a + Math.random() * (b - a);\nfunction flow(layer, path, from, to, seconds, loop, back, offset) {\nconst x = cls(\"CABasicAnimation\").animationWithKeyPath_(path); x.setFromValue_(from); x.setToValue_(to); x.setDuration_(seconds);\nx.setRepeatCount_(loop ? 1000000 : 1); x.setAutoreverses_(!!back); x.setRemovedOnCompletion_(false); x.setFillMode_(\"forwards\"); if (offset) x.setTimeOffset_(offset); layer.addAnimation_forKey_(x, path);\n}\nfunction resolve() { const m = pref(\"mode\") || \"Otomatik\"; if (m !== \"Otomatik\") return m; const mon = new Date().getMonth() + 1; return mon >= 11 || mon <= 3 ? \"Kar\" : \"Güneş\"; }\nfunction sun(view, b) {\nconst C = cls(\"UIColor\"), warm = C.colorWithHue_saturation_brightness_alpha_(0.12, 0.85, 1, 1), cx = b[2] * 0.8, cy = b[3] * 0.11;\nconst glow = cls(\"CALayer\").layer(), g = Math.min(b[2], b[3]) * 0.9; glow.setFrame_([cx - g / 2, cy - g / 2, g, g]); glow.setCornerRadius_(g / 2); glow.setBackgroundColor_(C.colorWithHue_saturation_brightness_alpha_(0.12, 0.7, 1, 0.16).CGColor()); view.layer().addSublayer_(glow);\nconst core = cls(\"CALayer\").layer(), d = 44; core.setFrame_([cx - d / 2, cy - d / 2, d, d]); core.setCornerRadius_(d / 2); core.setBackgroundColor_(warm.CGColor()); view.layer().addSublayer_(core);\nconst path = cls(\"UIBezierPath\").bezierPath(); for (let i = 0; i < 12; i++) { const a = i / 12 * 2 * Math.PI; path.moveToPoint_([Math.cos(a) * 30, Math.sin(a) * 30]); path.addLineToPoint_([Math.cos(a) * 48, Math.sin(a) * 48]); }\nconst rays = cls(\"CAShapeLayer\").layer(); rays.setPath_(path.CGPath()); rays.setStrokeColor_(warm.CGColor()); rays.setFillColor_(C.clearColor().CGColor()); rays.setLineWidth_(3); rays.setLineCap_(\"round\"); rays.setPosition_([cx, cy]); view.layer().addSublayer_(rays);\nflow(rays, \"transform.rotation.z\", 0, 2 * Math.PI, 20, true, false); flow(glow, \"opacity\", 0.75, 1, 3, true, true);\n}\nfunction rain(view, b) {\nconst C = cls(\"UIColor\"), n = Math.round(num(\"amount\", 40, 10, 90));\nfor (let i = 0; i < n; i++) {\nconst len = between(9, 18), drop = cls(\"UIView\").alloc().initWithFrame_([between(-10, b[2]), -len - 10, 1.6, len]);\ndrop.setBackgroundColor_(C.colorWithWhite_alpha_(0.85, between(0.25, 0.6))); drop.layer().setCornerRadius_(0.8); drop.setUserInteractionEnabled_(false);\nconst secs = between(0.45, 0.9); flow(drop.layer(), \"transform.translation.y\", 0, b[3] + len + 20, secs, true, false, between(0, secs)); flow(drop.layer(), \"transform.translation.x\", 0, -b[3] * 0.12, secs, true, false, 0); view.addSubview_(drop);\n}\n}\nfunction snow(view, b) {\nconst white = cls(\"UIColor\").whiteColor(), n = Math.round(num(\"amount\", 40, 10, 90));\nfor (let i = 0; i < n; i++) {\nconst size = between(6, 15), flake = cls(\"UILabel\").alloc().initWithFrame_([between(0, b[2]), -24, 24, 24]);\nflake.setText_(\"\\u2744\\uFE0E\"); flake.setTextColor_(white); flake.setFont_(cls(\"UIFont\").systemFontOfSize_(size)); flake.setTextAlignment_(1); flake.setAlpha_(between(0.4, 0.9)); flake.setUserInteractionEnabled_(false);\nconst secs = between(9, 18); flow(flake.layer(), \"transform.translation.y\", 0, b[3] + 48, secs, true, false, between(0, secs)); flow(flake.layer(), \"transform.translation.x\", -between(6, 20), between(6, 20), between(2, 5), true, true, 0); view.addSubview_(flake);\n}\n}\nfunction clearSky() { sky = null; for (const root of views(\"SBRootFolderView\")) { const old = root.viewWithTag_(TAG); if (old) old.removeFromSuperview(); } }\nfunction build() {\nclearSky(); if (!active) return \"kapalı\"; const root = views(\"SBRootFolderView\")[0]; if (!root) return \"root yok\"; const b = root.bounds();\nconst view = cls(\"UIView\").alloc().initWithFrame_(b); view.setTag_(TAG); view.setUserInteractionEnabled_(false); view.setAutoresizingMask_(18); view.setClipsToBounds_(true);\nmode = resolve(); if (mode === \"Güneş\") sun(view, b); else if (mode === \"Yağmur\") rain(view, b); else snow(view, b);\nconst front = pref(\"front\") && mode !== \"Güneş\"; front ? root.addSubview_(view) : root.insertSubview_atIndex_(view, 0); sky = { view }; return mode;\n}\nsafely(\"start\", () => log(\"SkyHome 1.0: \" + build()));\nevery(30, () => safely(\"tick\", () => { if (!active) return; if (!sky || !sky.view.window() || resolve() !== mode) build(); }));\nonPrefs(() => safely(\"prefs\", build)); onSwitch(s => { active = s; safely(\"switch\", build); });"
+}

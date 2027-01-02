@@ -1,0 +1,20 @@
+{
+ "id": "com.chen.lowbrightnesszh",
+ "name": "限制最高亮度 LowBrightness 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "限制屏幕最大亮度。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "系统工具",
+ "prefs": [
+  {
+   "key": "max",
+   "title": "最高亮度（%）",
+   "kind": "slider",
+   "default": 50,
+   "min": 10,
+   "max": 100,
+   "step": 5
+  }
+ ],
+ "script": "let on = true;\nfunction max() {\n  const v = Number(pref(\"max\"));\n  return Math.max(10, Math.min(100, isFinite(v) ? v : 50)) / 100;\n}\nfunction apply() {\n  if (!on) return;\n  try {\n    const screen = cls(\"UIScreen\").mainScreen();\n    const b = Number(screen.brightness());\n    if (isFinite(b) && b > max()) screen.setBrightness_(max());\n  } catch (e) {}\n}\napply();\nonPrefs(apply);\nonSwitch(s => { on = s; if (on) apply(); });\nevery(1.5, apply);\n"
+}

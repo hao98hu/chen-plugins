@@ -1,0 +1,10 @@
+{
+ "id": "com.chen.hidesearchpillzh",
+ "name": "隐藏搜索按钮 HideSearchPill 汉化版",
+ "version": "1.0",
+ "author": "Didi Tweaks · 007over汉化（Chen整理）",
+ "description": "去掉主屏幕底部搜索胶囊按钮。 基于原版 1.0 汉化，功能不变（未装机验证）。",
+ "section": "主屏幕",
+ "prefs": [],
+ "script": "let on = true;\nconst classes = [\"SBSearchPillView\", \"SBSpotlightSearchPillView\", \"SBIconSearchPillView\", \"SBSearchButtonView\"];\nfunction apply() {\n  for (const c of classes) {\n    for (const v of views(c)) {\n      try { v.setHidden_(on); } catch (e) {}\n    }\n  }\n}\napply();\nonSwitch(s => { on = s; apply(); });\nevery(2, () => { if (on) apply(); });\n"
+}
