@@ -1,0 +1,81 @@
+name: temp-unzip-758-v29
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip, verify and clean
+        run: |
+          set -euo pipefail
+          rm -rf /tmp/unzip && mkdir -p /tmp/unzip
+          unzip -o chen-source-upload-758-v29.zip -d /tmp/unzip >/dev/null
+          echo "--- zip contents (top) ---"
+          find /tmp/unzip -maxdepth 2 | sort | head -n 100
+          SRC="$(dirname "$(find /tmp/unzip -name repo.json -print -quit)")"
+          echo "SRC=$SRC"
+          test -f "$SRC/repo.json"
+          test -f "$SRC/icon.png"
+          test -d "$SRC/packages"
+          test -d "$SRC/icons"
+          rm -rf packages icons
+          cp -a "$SRC/repo.json" repo.json
+          cp -a "$SRC/icon.png" icon.png
+          cp -a "$SRC/packages" packages
+          cp -a "$SRC/icons" icons
+          python3 - <<'PY'
+          import json, hashlib, os, collections, pathlib
+          data=json.load(open('repo.json',encoding='utf-8'))
+          pkgs=data['packages']
+          print('entries',len(pkgs))
+          assert len(pkgs)==758, len(pkgs)
+          ids=[p['id'] for p in pkgs]
+          dup=[k for k,v in collections.Counter(ids).items() if v>1]
+          print('unique ids',len(set(ids)),'duplicates',dup)
+          assert not dup
+          fw=[p for p in pkgs if p['id']=='com.chen.floatingwindow']
+          print('floatingwindow',[(p.get('name'),p.get('version'),p.get('file')) for p in fw])
+          assert len(fw)==1 and str(fw[0].get('version'))=='2.9', fw
+          referenced=set()
+          if data.get('icon'): referenced.add(data['icon'])
+          bad=[]
+          for p in pkgs:
+              f=p.get('file'); ic=p.get('icon')
+              if f: referenced.add(f)
+              if ic: referenced.add(ic)
+              if not f or not os.path.isfile(f):
+                  bad.append((p['id'],'missing file',f)); continue
+              h=hashlib.sha256(open(f,'rb').read()).hexdigest()
+              if h.lower()!=str(p.get('sha256','')).lower():
+                  bad.append((p['id'],'sha256 mismatch',f,h,p.get('sha256')))
+              if ic and not os.path.isfile(ic):
+                  bad.append((p['id'],'missing icon',ic))
+          print('sha256/file/icon errors',len(bad))
+          for b in bad[:50]: print(b)
+          
+          assert not bad
+          removed=[]
+          for root in ('packages','icons'):
+              for dirpath,_,files in os.walk(root):
+                  for fn in files:
+                      path=os.path.join(dirpath,fn)
+                      if path not in referenced:
+                          removed.append(path); os.remove(path)
+          print('removed unreferenced',len(removed))
+          for r in removed[:100]: print('removed',r)
+          # prune empty dirs
+          for root in ('packages','icons'):
+              for dirpath,dirs,files in os.walk(root,topdown=False):
+                  if dirpath!=root and not os.listdir(dirpath): os.rmdir(dirpath)
+          print('VERIFY OK 758 entries, no duplicate ids, floatingwindow 2.9, all sha256 match')
+          PY
+          rm -f chen-source-upload-758-v29.zip .github/workflows/temp-unzip-758-v29.yml
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short | head -n 100
+          git commit -m "Update Chen plugin source (758 entries, floating window 2.9)"
+          git push
