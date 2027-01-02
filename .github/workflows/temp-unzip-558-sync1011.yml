@@ -1,0 +1,158 @@
+name: temp-unzip-558-sync1011
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Unzip, validate, overwrite, cleanup and commit
+        shell: bash
+        run: |
+          set -euo pipefail
+          cat > /tmp/validate.py <<'PY'
+          import collections, hashlib, json, pathlib, sys
+          root = pathlib.Path(sys.argv[1])
+          label = sys.argv[2]
+          errors = []
+          repo_file = root / 'repo.json'
+          if not repo_file.is_file():
+              print(f'FAIL {label}: repo.json missing')
+              sys.exit(1)
+          if not (root / 'icon.png').is_file():
+              errors.append('icon.png missing')
+          data = json.loads(repo_file.read_text(encoding='utf-8'))
+          pkgs = data.get('packages') if isinstance(data, dict) else data
+          if not isinstance(pkgs, list):
+              print(f'FAIL {label}: packages is not a list')
+              sys.exit(1)
+          if len(pkgs) != 558:
+              errors.append(f'expected 558 entries, got {len(pkgs)}')
+          ids = [p.get('id') for p in pkgs if isinstance(p, dict)]
+          if len(ids) != len(pkgs) or any(not i for i in ids):
+              errors.append('entry without id present')
+          dups = [i for i, c in collections.Counter(ids).items() if c > 1]
+          if dups:
+              errors.append(f'duplicate ids: {dups}')
+          fw = [p for p in pkgs if isinstance(p, dict) and p.get('id') == 'com.chen.floatingwindow']
+          if len(fw) != 1:
+              errors.append(f'com.chen.floatingwindow count={len(fw)}, expected 1')
+          elif str(fw[0].get('version')) != '1.4':
+              errors.append(f"com.chen.floatingwindow version={fw[0].get('version')!r}, expected '1.4'")
+          def check_file(entry, kind, sha_keys):
+              value = entry.get(kind)
+              if not value or not isinstance(value, str):
+                  errors.append(f"{entry.get('id')}: missing {kind}")
+                  return
+              if '://' in value or value.startswith('/') or '..' in pathlib.PurePosixPath(value).parts:
+                  errors.append(f"{entry.get('id')}: invalid {kind} path {value!r}")
+                  return
+              path = root / value
+              if not path.is_file():
+                  errors.append(f"{entry.get('id')}: {kind} file missing: {value}")
+                  return
+              expected = None
+              for key in sha_keys:
+                  if entry.get(key):
+                      expected = str(entry[key]).lower()
+                      break
+              if sha_keys and sha_keys[0] == 'sha256' and not expected:
+                  errors.append(f"{entry.get('id')}: missing sha256")
+                  return
+              if expected:
+                  actual = hashlib.sha256(path.read_bytes()).hexdigest()
+                  if actual != expected:
+                      errors.append(f"{entry.get('id')}: {kind} sha256 mismatch for {value}: expected {expected}, got {actual}")
+          for entry in pkgs:
+              if not isinstance(entry, dict):
+                  errors.append('non-object entry present')
+                  continue
+              check_file(entry, 'file', ['sha256'])
+              check_file(entry, 'icon', ['icon_sha256', 'iconSha256', 'sha256_icon'])
+          if isinstance(data, dict) and data.get('icon'):
+              top_icon = str(data['icon'])
+              if '://' not in top_icon and not (root / top_icon).is_file():
+                  errors.append(f'top-level icon missing: {top_icon}')
+          if errors:
+              print(f'FAIL {label}:')
+              for e in errors:
+                  print(' -', e)
+              sys.exit(1)
+          print(f'OK {label}: 558 entries, ids unique, com.chen.floatingwindow version=1.4, all file/icon exist and sha256 match')
+          PY
+          cat > /tmp/cleanup.py <<'PY'
+          import json, pathlib
+          data = json.loads(pathlib.Path('repo.json').read_text(encoding='utf-8'))
+          pkgs = data.get('packages') if isinstance(data, dict) else data
+          refs = set()
+          for p in pkgs:
+              for kind in ('file', 'icon'):
+                  value = p.get(kind)
+                  if value and isinstance(value, str) and '://' not in value:
+                      refs.add(pathlib.PurePosixPath(value).as_posix())
+          removed = []
+          for base in ('packages', 'icons'):
+              root = pathlib.Path(base)
+              if not root.is_dir():
+                  continue
+              for path in sorted(root.rglob('*'), reverse=True):
+                  if (path.is_file() or path.is_symlink()) and path.as_posix() not in refs:
+                      path.unlink()
+                      removed.append(path.as_posix())
+              for path in sorted((p for p in root.rglob('*') if p.is_dir()), reverse=True):
+                  try:
+                      path.rmdir()
+                  except OSError:
+                      pass
+          print(f'Removed {len(removed)} unreferenced files from packages/ and icons/:')
+          for item in removed:
+              print(' -', item)
+          PY
+          ZIP='chen-source-upload-558-sync1011.zip'
+          test -f "$ZIP"
+          rm -rf /tmp/src
+          mkdir -p /tmp/src
+          unzip -q "$ZIP" -d /tmp/src
+          SRC='/tmp/src'
+          if [ ! -f "$SRC/repo.json" ]; then
+            mapfile -t FOUND < <(find /tmp/src -maxdepth 2 -name repo.json -type f)
+            if [ "${#FOUND[@]}" -ne 1 ]; then
+              echo 'FAIL: repo.json not at zip root and not uniquely nested'
+              find /tmp/src -maxdepth 2 -print
+              exit 1
+            fi
+            SRC="$(dirname "${FOUND[0]}")"
+          fi
+          echo "Source dir: $SRC"
+          test -f "$SRC/repo.json"
+          test -f "$SRC/icon.png"
+          test -d "$SRC/packages"
+          test -d "$SRC/icons"
+          python3 /tmp/validate.py "$SRC" 'extracted source'
+          cp -a "$SRC/repo.json" ./repo.json
+          cp -a "$SRC/icon.png" ./icon.png
+          mkdir -p packages icons
+          cp -a "$SRC/packages/." packages/
+          cp -a "$SRC/icons/." icons/
+          python3 /tmp/cleanup.py
+          rm -f "$ZIP" .github/workflows/temp-unzip-558-sync1011.yml
+          rmdir .github/workflows .github 2>/dev/null || true
+          python3 /tmp/validate.py . 'repository after overwrite'
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git status --short
+          if git diff --cached --quiet; then
+            echo 'FAIL: no changes to commit'
+            exit 1
+          fi
+          git commit -m 'Update Chen plugin source (558 entries, floating window 1.4)'
+          git push origin HEAD:main
