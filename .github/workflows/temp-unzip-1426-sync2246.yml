@@ -17,11 +17,12 @@ jobs:
           ls -lh chen-source-upload-1426-sync2246.zip.00*
           cat chen-source-upload-1426-sync2246.zip.000 chen-source-upload-1426-sync2246.zip.001 chen-source-upload-1426-sync2246.zip.002 chen-source-upload-1426-sync2246.zip.003 > /tmp/chen-source-upload-1426-sync2246.zip
           ls -lh /tmp/chen-source-upload-1426-sync2246.zip
-          unzip -t /tmp/chen-source-upload-1426-sync2246.zip | tail -5
+          unzip -t /tmp/chen-source-upload-1426-sync2246.zip > /tmp/unzip-test.txt
+          tail -5 /tmp/unzip-test.txt
           rm -rf /tmp/chen-src
           mkdir -p /tmp/chen-src
           unzip -q -o /tmp/chen-source-upload-1426-sync2246.zip -d /tmp/chen-src
-          find /tmp/chen-src -maxdepth 3 -print | head -100
+          ls -la /tmp/chen-src
           python3 - <<'PY'
           import hashlib, json, os, shutil
           from pathlib import Path
@@ -82,7 +83,10 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add -A
-          git status --short | head -200
-          git diff --cached --stat | tail -20
+          git status --short > /tmp/status.txt
+          wc -l /tmp/status.txt
+          sed -n '1,200p' /tmp/status.txt
+          git diff --cached --stat > /tmp/diffstat.txt
+          tail -20 /tmp/diffstat.txt
           git commit -m "Update Chen plugin source (1426 entries)"
           git push origin HEAD:main
