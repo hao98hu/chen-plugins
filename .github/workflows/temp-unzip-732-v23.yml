@@ -1,0 +1,131 @@
+name: temp-unzip-732-v23
+"on":
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  unzip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Unzip, validate and prune
+        run: |
+          python3 - <<'PY'
+          import hashlib, json, os, shutil, sys, tempfile, zipfile
+          from collections import Counter
+          from pathlib import Path
+          root = Path.cwd()
+          zip_path = root / 'chen-source-upload-732-v23.zip'
+          wf_path = root / '.github/workflows/temp-unzip-732-v23.yml'
+          assert zip_path.is_file(), f'missing zip: {zip_path}'
+          tmp = Path(tempfile.mkdtemp(prefix='chen-unzip-'))
+          with zipfile.ZipFile(zip_path) as z:
+              for m in z.infolist():
+                  dest = (tmp / m.filename).resolve()
+                  assert str(dest).startswith(str(tmp.resolve())), f'unsafe zip path: {m.filename}'
+              z.extractall(tmp)
+          candidates = sorted(tmp.rglob('repo.json'), key=lambda p: (len(p.parts), str(p)))
+          assert candidates, 'repo.json not found in zip'
+          src = candidates[0].parent
+          print(f'zip source root: {src.relative_to(tmp) if src != tmp else "."}')
+          for name in ('repo.json', 'icon.png'):
+              assert (src / name).is_file(), f'missing in zip: {name}'
+              shutil.copy2(src / name, root / name)
+              print(f'overwrote {name}')
+          for name in ('packages', 'icons'):
+              assert (src / name).is_dir(), f'missing dir in zip: {name}'
+              shutil.copytree(src / name, root / name, dirs_exist_ok=True)
+              print(f'overwrote {name}/')
+          def sha256(p):
+              h = hashlib.sha256()
+              with open(p, 'rb') as f:
+                  for chunk in iter(lambda: f.read(1024 * 1024), b''):
+                      h.update(chunk)
+              return h.hexdigest()
+          def validate(label):
+              data = json.loads((root / 'repo.json').read_text(encoding='utf-8'))
+              pkgs = data['packages'] if isinstance(data, dict) else data
+              assert isinstance(pkgs, list), 'packages is not a list'
+              errors = []
+              if len(pkgs) != 732:
+                  errors.append(f'entry count {len(pkgs)} != 732')
+              ids = [str(p.get('id', '')) for p in pkgs]
+              if any(not i for i in ids):
+                  errors.append('empty id present')
+              dups = [i for i, c in Counter(ids).items() if c > 1]
+              if dups:
+                  errors.append(f'duplicate ids: {dups}')
+              floating = [p for p in pkgs if p.get('id') == 'com.chen.floatingwindow']
+              if len(floating) != 1:
+                  errors.append(f'com.chen.floatingwindow count {len(floating)} != 1')
+              elif str(floating[0].get('version')) != '2.3':
+                  errors.append(f"floatingwindow version {floating[0].get('version')} != 2.3")
+              referenced = set()
+              if isinstance(data, dict) and data.get('icon'):
+                  referenced.add(str(data['icon']).lstrip('./'))
+              for p in pkgs:
+                  pid = p.get('id')
+                  for key in ('file', 'icon'):
+                      rel = p.get(key)
+                      if not rel:
+                          errors.append(f'{pid}: missing {key}')
+                          continue
+                      rel = str(rel).lstrip('./')
+                      referenced.add(rel)
+                      if not (root / rel).is_file():
+                          errors.append(f'{pid}: {key} not found: {rel}')
+                  rel = p.get('file')
+                  expected = p.get('sha256')
+                  if not expected:
+                      errors.append(f'{pid}: missing sha256')
+                  elif rel and (root / str(rel).lstrip('./')).is_file():
+                      actual = sha256(root / str(rel).lstrip('./'))
+                      if actual.lower() != str(expected).lower():
+                          errors.append(f'{pid}: sha256 mismatch for {rel}: {actual} != {expected}')
+                  for key in ('icon_sha256', 'iconSha256'):
+                      if p.get(key) and p.get('icon') and (root / str(p['icon']).lstrip('./')).is_file():
+                          actual = sha256(root / str(p['icon']).lstrip('./'))
+                          if actual.lower() != str(p[key]).lower():
+                              errors.append(f'{pid}: icon sha256 mismatch')
+              if not (root / 'icon.png').is_file():
+                  errors.append('root icon.png missing')
+              print(f'[{label}] entries={len(pkgs)} unique_ids={len(set(ids))} floating={[(p.get("version"), p.get("file"), p.get("sha256")) for p in floating]} referenced={len(referenced)} errors={len(errors)}')
+              for e in errors[:50]:
+                  print('ERROR:', e)
+              assert not errors, f'{label} validation failed with {len(errors)} errors'
+              return referenced
+          referenced = validate('before-prune')
+          pruned = []
+          for dirname in ('packages', 'icons'):
+              base = root / dirname
+              for p in sorted(base.rglob('*')):
+                  if p.is_file():
+                      rel = p.relative_to(root).as_posix()
+                      if rel not in referenced:
+                          p.unlink()
+                          pruned.append(rel)
+              for p in sorted(base.rglob('*'), reverse=True):
+                  if p.is_dir() and not any(p.iterdir()):
+                      p.rmdir()
+          print(f'pruned unreferenced files: {len(pruned)}')
+          for rel in pruned:
+              print('pruned:', rel)
+          validate('after-prune')
+          zip_path.unlink()
+          print('deleted chen-source-upload-732-v23.zip')
+          if wf_path.is_file():
+              wf_path.unlink()
+              print('deleted .github/workflows/temp-unzip-732-v23.yml')
+          for d in (root / '.github/workflows', root / '.github'):
+              if d.is_dir() and not any(d.iterdir()):
+                  d.rmdir()
+          print('VALIDATION OK: 732 entries, no duplicate ids, com.chen.floatingwindow unique version=2.3, all file/icon exist, sha256 matched')
+          PY
+      - name: Commit and push
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git status --short
+          git commit -m "Update Chen plugin source (732 entries, floating window 2.3)"
+          git push
